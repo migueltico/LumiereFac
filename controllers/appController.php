@@ -121,7 +121,7 @@ class appController
                     $tiene('historial_diario_modulo') ? array('titulo' => 'Historial de Facturas', 'ruta' => '/app/facturacion/historial', 'disponible' => true) : null,
                     $tiene('Apartados_modulo') ? array('titulo' => 'Apartados', 'ruta' => '/app/facturacion/apartados', 'disponible' => false) : null,
                     $tiene('reprint_modulo') ? array('titulo' => 'Reimpresión de facturas', 'ruta' => '/app/facturacion/reprint', 'disponible' => true) : null,
-                    $tiene('reportes_modulo') ? array('titulo' => 'Reportes', 'ruta' => '/app/reportes', 'disponible' => false) : null,
+                    $tiene('reportes_modulo') ? array('titulo' => 'Reportes', 'ruta' => '/app/reportes', 'disponible' => true) : null,
                 )),
             ),
             array(
@@ -169,6 +169,7 @@ class appController
         }));
     }
 }
+
 
 
 
