@@ -414,3 +414,4 @@ class reportesController extends view
     echo view::renderElement('reportes/Rxtipo/Etiquetas/etiquetasTallaEstilo', $datos);
   }
 }
+
