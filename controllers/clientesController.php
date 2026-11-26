@@ -98,6 +98,29 @@ class clientesController extends view
     }
 
     /**
+     * Deshabilita un cliente (eliminación lógica, reversible).
+     */
+    public function deleteCliente()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($id <= 0) {
+            echo json_encode(array('error' => 'CLIENTE00004', 'msg' => 'El cliente no es válido'));
+            return;
+        }
+
+        $resultado = cliente::deleteCliente($id, (int) $_SESSION['id']);
+
+        if (($resultado['error'] ?? '') === '00000') {
+            admin::saveLog('Eliminar', 'Clientes', 'Se deshabilitó el cliente ' . $id, json_encode(array('id' => $id)), $_SESSION['id']);
+            echo json_encode(array('error' => '00000', 'msg' => 'Cliente eliminado'));
+        } else {
+            echo json_encode(array('error' => $resultado['error'] ?? 'ERROR', 'msg' => 'No se pudo eliminar el cliente'));
+        }
+    }
+
+    /**
      * Lista de clientes en JSON para la interfaz Lumi (solo lectura).
      * Endpoint aditivo: no reemplaza a /clientes/refreshClients.
      */

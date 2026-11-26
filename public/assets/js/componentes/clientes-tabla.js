@@ -14,6 +14,7 @@ import {
   createQuery,
   when,
   jsonFetch,
+  postForm,
 } from '/js/lumi/index.js';
 import '/js/lumi/ui/index.js';
 
@@ -64,21 +65,68 @@ defineComponent('clientes-tabla', {
     window.addEventListener('clientes:actualizados', recargar);
     onCleanup(() => window.removeEventListener('clientes:actualizados', recargar));
 
+    const escapar = (texto) =>
+      String(texto ?? '').replace(/[&<>"]/g, (caracter) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[caracter]));
+
+    /** Eliminación lógica (estado = 0), con confirmación para evitar accidentes. */
+    const borrar = async (cliente) => {
+      const nombre = escapar(cliente.nombre || 'el cliente');
+
+      if (window.Swal) {
+        const confirmacion = await window.Swal.fire({
+          title: '¿Eliminar cliente?',
+          html: `Se deshabilitará <strong>${nombre}</strong>.<br><small>Sus facturas se conservan.</small>`,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Sí, eliminar',
+          cancelButtonText: 'Cancelar',
+          confirmButtonColor: '#dc2626',
+        });
+        if (!confirmacion.isConfirmed) return;
+      } else if (!window.confirm(`¿Eliminar a ${cliente.nombre}?`)) {
+        return;
+      }
+
+      try {
+        const respuesta = await postForm('/clientes/deleteCliente', { id: cliente.idcliente });
+        if (respuesta && respuesta.error === '00000') {
+          if (window.Swal) {
+            window.Swal.fire({ title: 'Cliente eliminado', icon: 'success', timer: 1600, showConfirmButton: false });
+          }
+          consulta.refresh();
+        } else if (window.Swal) {
+          window.Swal.fire({ title: 'No se pudo eliminar', text: (respuesta && respuesta.msg) || '', icon: 'error' });
+        }
+      } catch (error) {
+        if (window.Swal) {
+          window.Swal.fire({ title: 'Error de conexión', text: String((error && error.message) || error), icon: 'error' });
+        }
+      }
+    };
+
     const irAPagina = (evento) => setPagina(evento.detail.page);
     const cambiarLimite = (evento) => {
       setLimite(evento.detail.limit);
       setPagina(1);
     };
 
-    return { pagina, busqueda, limite, consulta, alBuscar, recargar, irAPagina, cambiarLimite };
+    return { pagina, busqueda, limite, consulta, alBuscar, recargar, borrar, irAPagina, cambiarLimite };
   },
 
-  html({ pagina, busqueda, limite, consulta, alBuscar, recargar, irAPagina, cambiarLimite }) {
+  html({ pagina, busqueda, limite, consulta, alBuscar, recargar, borrar, irAPagina, cambiarLimite }) {
     const datos = consulta.data() || { items: [], total: 0, pages: 1 };
     const filas = datos.items || [];
     const total = datos.total || 0;
     const totalPaginas = datos.pages || 1;
     const cargandoSinDatos = consulta.loading() && filas.length === 0;
+
+    const paginador = () => html`<lumi-pagination
+      .page=${pagina()}
+      .total=${totalPaginas}
+      .limit=${limite()}
+      @cambio=${irAPagina}
+      @limite=${cambiarLimite}
+    ></lumi-pagination>`;
 
     const columnas = [
       { key: 'idcliente', label: 'ID', align: 'center', width: '70px', type: 'number' },
@@ -105,7 +153,11 @@ defineComponent('clientes-tabla', {
               </svg>
             </button>
             <button type="button" class="btn btn-danger btn-sm clientes_deleteBtn"
-                    data-id=${cliente.idcliente} title="Eliminar cliente">
+                    data-id=${cliente.idcliente} title="Eliminar cliente"
+                    @click=${(evento) => {
+                      evento.stopPropagation();
+                      borrar(cliente);
+                    }}>
               <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="pointer-events:none">
                 <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
                 <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4z"/>
@@ -141,6 +193,8 @@ defineComponent('clientes-tabla', {
         </div>`
       )}
 
+      ${when(totalPaginas > 1, () => html`<div class="mb-3">${paginador()}</div>`)}
+
       <lumi-table
         .columns=${columnas}
         .rows=${filas}
@@ -150,18 +204,7 @@ defineComponent('clientes-tabla', {
         sortable
       ></lumi-table>
 
-      ${when(
-        totalPaginas > 1,
-        () => html`<div class="mt-3">
-          <lumi-pagination
-            .page=${pagina()}
-            .total=${totalPaginas}
-            .limit=${limite()}
-            @cambio=${irAPagina}
-            @limite=${cambiarLimite}
-          ></lumi-pagination>
-        </div>`
-      )}
+      ${when(totalPaginas > 1, () => html`<div class="mt-3">${paginador()}</div>`)}
     `;
   },
 });

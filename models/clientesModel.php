@@ -24,13 +24,13 @@ class clientesModel
         $search = trim(str_replace("'", "''", $search));
         $cantToshow = $limit;
 
-        $total = $con->SQR_ONEROW("SELECT COUNT(c.idcliente) AS cantidad FROM cliente AS c WHERE (c.nombre LIKE '%$search%' OR c.cedula LIKE '%$search%')");
+        $total = $con->SQR_ONEROW("SELECT COUNT(c.idcliente) AS cantidad FROM cliente AS c WHERE (c.nombre LIKE '%$search%' OR c.cedula LIKE '%$search%') AND c.estado = 1");
         $totalRows = $total['data']['cantidad'];
         $paginacion = help::paginacion($totalRows, $cantToshow, $nowPage);
         $paginacion['limit'] = $cantToshow;
         $init = $paginacion['InitLimit'];
 
-        $result = $con->SQND("SELECT c.idcliente, c.nombre, c.cedula, c.telefono, c.email, c.direccion FROM cliente AS c WHERE (c.nombre LIKE '%$search%' OR c.cedula LIKE '%$search%') ORDER BY c.idcliente ASC LIMIT $init, $cantToshow");
+        $result = $con->SQND("SELECT c.idcliente, c.nombre, c.cedula, c.telefono, c.email, c.direccion FROM cliente AS c WHERE (c.nombre LIKE '%$search%' OR c.cedula LIKE '%$search%') AND c.estado = 1 ORDER BY c.idcliente ASC LIMIT $init, $cantToshow");
 
         return array(
             "data" => $result['data'],
@@ -69,6 +69,17 @@ class clientesModel
     {
         $con = new conexion();
         return $con->SPCALLNR("CALL sp_updateClienteById(:nombre, :cedula, :telefono, :direccion, :email, :id, :idcliente)", $datos);
+    }
+    /**
+     * Deshabilita un cliente (no se borra: conserva su historial de facturas).
+     */
+    public static function deleteCliente($id, $userId)
+    {
+        $con = new conexion();
+        return $con->SQ(
+            "UPDATE cliente SET estado = 0, modificado_por = :usuario WHERE idcliente = :id",
+            array(':id' => (int) $id, ':usuario' => (int) $userId)
+        );
     }
     /**
      * obtiene todos los productos segun el resultado
