@@ -400,11 +400,9 @@ class reportesController extends view
     $dompdf->loadHtml(ob_get_clean());
     // (Optional) Setup the paper size and orientation
     $dompdf->render();
-    $pdf = $dompdf->output();
-    $filename = "Etiquetas";
-    file_put_contents($filename, $pdf);
-    // Output the generated PDF to Browser
-    $dompdf->stream($filename);
+    // Se envía el PDF directo al navegador; antes además escribía el archivo
+    // "Etiquetas" en la raíz del proyecto.
+    $dompdf->stream("Etiquetas", array("Attachment" => false));
   }
   public function etiquetasTallaEstiloPost()
   {
