@@ -208,3 +208,14 @@
 .app-subcabecera h2 { font-size: 17px; margin: 0; }
 .app-subcabecera .btn { margin-left: auto; }
 .app-acciones-fila { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.app-gastos-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.app-tarjeta-total, .app-tarjeta-meta { border-radius: 10px; padding: 12px 14px; color: #fff; display: flex; flex-direction: column; gap: 4px; }
+.app-tarjeta-total { background: linear-gradient(135deg, #0d6efd, #0b5ed7); }
+.app-tarjeta-meta { background: #475569; }
+.app-tarjeta-total span, .app-tarjeta-meta span { font-size: 12px; opacity: 0.85; }
+.app-tarjeta-total strong, .app-tarjeta-meta strong { font-size: 20px; }
+.app-gastos-lista { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.app-gastos-fila { display: grid; grid-template-columns: minmax(0, 1fr) 180px auto; gap: 8px; align-items: center; }
+.app-gastos-monto { display: flex; align-items: center; gap: 6px; }
+.app-gastos-monto span { color: #64748b; font-weight: 600; }

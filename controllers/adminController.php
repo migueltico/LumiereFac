@@ -250,6 +250,50 @@ class adminController extends view
         view::renderElement('categoriasTallas/categoriasTallas', $data);
     }
     /**
+     * Información general del negocio para la SPA.
+     */
+    public function generalJson()
+    {
+        $general = admin::getGeneralInfo();
+        $data = (is_array($general) && isset($general['data']) && is_array($general['data'])) ? $general['data'] : array();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('data' => $data), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Gastos mensuales para la SPA.
+     */
+    public function gastosJson()
+    {
+        $gastos = admin::getGastos();
+        $fila = (is_array($gastos) && isset($gastos['data']) && is_array($gastos['data'])) ? $gastos['data'] : array();
+
+        $items = array();
+        $texto = trim((string) ($fila['gastos'] ?? ''));
+        if ($texto !== '') {
+            foreach (explode(',', $texto) as $parte) {
+                $trozos = explode(':', $parte, 2);
+                if (count($trozos) === 2) {
+                    $items[] = array('nombre' => trim($trozos[0]), 'valor' => (float) $trozos[1]);
+                }
+            }
+        }
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array(
+            'items' => $items,
+            'total' => (float) ($fila['total'] ?? 0),
+            'efectivo' => (float) ($fila['efectivo'] ?? 0),
+            'tarjeta' => (float) ($fila['tarjeta'] ?? 0),
+            'transferencia' => (float) ($fila['transferencia'] ?? 0),
+            'mes' => $fila['mes'] ?? '',
+            'nombre' => $fila['nombre'] ?? '',
+            'usuario' => $fila['usuario'] ?? '',
+            'fecha' => $fila['fecha'] ?? '',
+        ), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
      * Catálogo de categorías de precios para la SPA.
      */
     public function categoriasPreciosJson()

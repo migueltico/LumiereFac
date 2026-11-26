@@ -34,6 +34,8 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     //+++++++++++ ADMIN +++++++++++//
     route::group('admin', function () {
         route::post('/gastos', 'adminController@indexGastos');
+        route::get('/gastos.json', 'adminController@gastosJson');
+        route::get('/general.json', 'adminController@generalJson');
         route::post('/gastos/saveGastos', 'adminController@saveGastos');
         route::post('/general', 'adminController@general');
 

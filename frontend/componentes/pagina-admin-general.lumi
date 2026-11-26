@@ -1,0 +1,193 @@
+<script>
+import { signal, createForm } from '/js/lumi/index.js';
+
+const sesion = window.__LUMI_SESION__ || {};
+const permisos = Array.isArray(sesion.permisos) ? sesion.permisos : [];
+const puedeGuardar = permisos.includes('general_guardar');
+
+const [cargando, setCargando] = signal(true);
+const [aviso, setAviso] = signal('');
+const [errorGuardar, setErrorGuardar] = signal('');
+const [guardando, setGuardando] = signal(false);
+
+const form = createForm(
+  {
+    sucursal: '',
+    razon: '',
+    juridica: '',
+    telefono: '',
+    direccion: '',
+    mail_info: '',
+    mail_ventas: '',
+    msj_footer: '',
+    msj_info: '',
+    logo: '',
+    idclienteGenerico: '0',
+  },
+  {
+    sucursal: (valor) => (valor && valor.trim() ? '' : 'El nombre de la sucursal es obligatorio'),
+    idclienteGenerico: (valor) =>
+      Number.isFinite(Number(valor)) && Number(valor) >= 0 ? '' : 'Id de cliente inválido',
+  }
+);
+
+let temporizador = null;
+const mostrarAviso = (texto) => {
+  setAviso(texto);
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => setAviso(''), 3500);
+};
+onCleanup(() => clearTimeout(temporizador));
+
+const exito = (datos) => Boolean(datos) && (datos.error === '00000' || datos.error === 0 || datos.estado === true);
+
+const cargar = async () => {
+  setCargando(true);
+  try {
+    const respuesta = await fetch('/admin/general.json', { headers: { Accept: 'application/json' } });
+    const datos = await respuesta.json();
+    const info = datos.data || {};
+    form.reset({
+      sucursal: info.nombre_local || '',
+      razon: info.razon_social || '',
+      juridica: info.cedula_juridica || '',
+      telefono: info.telefono || '',
+      direccion: info.direccion || '',
+      mail_info: info.correo_info || '',
+      mail_ventas: info.correo_venta || '',
+      msj_footer: info.mensaje_footer_fac || '',
+      msj_info: info.mensaje_restricciones || '',
+      logo: info.url_logo || '',
+      idclienteGenerico: String(info.idclienteGenerico ?? '0'),
+    });
+  } catch (error) {
+    mostrarAviso('No se pudo cargar la información general');
+  } finally {
+    setCargando(false);
+  }
+};
+cargar();
+
+const guardar = async () => {
+  if (!form.validate()) return;
+
+  const valores = { ...form.values };
+  setGuardando(true);
+  setErrorGuardar('');
+
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append(':sucursal', valores.sucursal);
+    cuerpo.append(':razon', valores.razon);
+    cuerpo.append(':juridica', valores.juridica);
+    cuerpo.append(':telefono', valores.telefono);
+    cuerpo.append(':direccion', valores.direccion);
+    cuerpo.append(':mail_info', valores.mail_info);
+    cuerpo.append(':mail_ventas', valores.mail_ventas);
+    cuerpo.append(':msj_footer', valores.msj_footer);
+    cuerpo.append(':msj_info', valores.msj_info);
+    cuerpo.append(':logo', valores.logo);
+    cuerpo.append(':idclienteGenerico', valores.idclienteGenerico);
+
+    const respuesta = await fetch('/admin/general/SaveGeneralInfo', { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+
+    if (exito(datos)) {
+      mostrarAviso('Información general guardada');
+    } else {
+      setErrorGuardar((datos && datos.msg) || 'No se pudo guardar la información');
+    }
+  } catch (error) {
+    setErrorGuardar('Error de conexión al guardar');
+  } finally {
+    setGuardando(false);
+  }
+};
+</script>
+
+<section class="app-pagina">
+  <header class="app-cabecera">
+    <h1>Información general</h1>
+    <div class="app-cabecera-acciones">
+      {#if puedeGuardar}
+        <button type="button" class="btn btn-primary btn-sm" on:click={guardar} disabled={guardando()}>
+          {guardando() ? 'Guardando…' : 'Guardar cambios'}
+        </button>
+      {/if}
+      <button type="button" class="btn btn-outline-secondary btn-sm" on:click={cargar}>Recargar</button>
+    </div>
+  </header>
+
+  {#if aviso()}
+    <div class="app-aviso">{aviso()}</div>
+  {/if}
+
+  {#if cargando()}
+    <p class="app-nota">Cargando información…</p>
+  {:else}
+    <div class="app-campos">
+      <label class="app-campo">
+        <span>Nombre de sucursal *</span>
+        <input class="form-control" value={form.values.sucursal}
+               on:input={form.input('sucursal')} on:blur={form.blur('sucursal')} />
+        {#if form.errors.sucursal}<small class="app-error">{form.errors.sucursal}</small>{/if}
+      </label>
+
+      <label class="app-campo">
+        <span>Razón social</span>
+        <input class="form-control" value={form.values.razon} on:input={form.input('razon')} />
+      </label>
+
+      <label class="app-campo">
+        <span>Cédula jurídica</span>
+        <input class="form-control" value={form.values.juridica} on:input={form.input('juridica')} />
+      </label>
+
+      <label class="app-campo">
+        <span>Teléfono</span>
+        <input class="form-control" value={form.values.telefono} on:input={form.input('telefono')} />
+      </label>
+
+      <label class="app-campo ancho">
+        <span>Dirección</span>
+        <input class="form-control" value={form.values.direccion} on:input={form.input('direccion')} />
+      </label>
+
+      <label class="app-campo">
+        <span>Correo informativo</span>
+        <input class="form-control" type="email" value={form.values.mail_info} on:input={form.input('mail_info')} />
+      </label>
+
+      <label class="app-campo">
+        <span>Correo de ventas</span>
+        <input class="form-control" type="email" value={form.values.mail_ventas} on:input={form.input('mail_ventas')} />
+      </label>
+
+      <label class="app-campo ancho">
+        <span>Mensaje pie de página (tickets)</span>
+        <input class="form-control" value={form.values.msj_footer} on:input={form.input('msj_footer')} />
+      </label>
+
+      <label class="app-campo ancho">
+        <span>Mensaje informativo (tickets)</span>
+        <input class="form-control" value={form.values.msj_info} on:input={form.input('msj_info')} />
+      </label>
+
+      <label class="app-campo ancho">
+        <span>Logo (URL de la imagen)</span>
+        <input class="form-control" value={form.values.logo} on:input={form.input('logo')} />
+      </label>
+
+      <label class="app-campo">
+        <span>Id cliente genérico *</span>
+        <input class="form-control" type="number" min="0" value={form.values.idclienteGenerico}
+               on:input={form.input('idclienteGenerico')} on:blur={form.blur('idclienteGenerico')} />
+        {#if form.errors.idclienteGenerico}<small class="app-error">{form.errors.idclienteGenerico}</small>{/if}
+      </label>
+    </div>
+
+    {#if errorGuardar()}
+      <div class="app-error" style="margin-top: 12px">{errorGuardar()}</div>
+    {/if}
+  {/if}
+</section>

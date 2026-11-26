@@ -129,8 +129,8 @@ class appController
                 'titulo' => 'Admin',
                 'icono' => $icons['gear'],
                 'items' => array_filter(array(
-                    $tiene('general_modulo') ? array('titulo' => 'General', 'ruta' => '/app/admin/general', 'disponible' => false) : null,
-                    $tiene('gastos_modulo') ? array('titulo' => 'Gastos', 'ruta' => '/app/admin/gastos', 'disponible' => false) : null,
+                    $tiene('general_modulo') ? array('titulo' => 'General', 'ruta' => '/app/admin/general', 'disponible' => true) : null,
+                    $tiene('gastos_modulo') ? array('titulo' => 'Gastos', 'ruta' => '/app/admin/gastos', 'disponible' => true) : null,
                     $tiene('catpre_modulo') ? array('titulo' => 'Categorías de precios', 'ruta' => '/app/admin/categorias-precios', 'disponible' => true) : null,
                     $tiene('cattalla_modulo') ? array('titulo' => 'Categorías y Tallas', 'ruta' => '/app/admin/categorias-tallas', 'disponible' => true) : null,
                     $tiene('descuento_modulo') ? array('titulo' => 'Descuentos', 'ruta' => '/app/admin/descuentos', 'disponible' => false) : null,
@@ -169,5 +169,6 @@ class appController
         }));
     }
 }
+
 
 

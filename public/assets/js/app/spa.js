@@ -12,6 +12,8 @@ import '/js/app/componentes/pagina-inicio.js';
 import '/js/app/componentes/pagina-clientes.js';
 import '/js/app/componentes/pagina-usuarios.js';
 import '/js/app/componentes/pagina-productos.js';
+import '/js/app/componentes/pagina-admin-general.js';
+import '/js/app/componentes/pagina-admin-gastos.js';
 import '/js/app/componentes/pagina-admin-categorias-precios.js';
 import '/js/app/componentes/pagina-admin-categorias-tallas.js';
 import '/js/app/componentes/seccion-pendiente.js';
@@ -24,6 +26,8 @@ const RUTAS = [
   { path: '/app/clientes', component: 'pagina-clientes', titulo: 'Clientes' },
   { path: '/app/usuarios', component: 'pagina-usuarios', titulo: 'Usuarios' },
   { path: '/app/productos', component: 'pagina-productos', titulo: 'Productos' },
+  { path: '/app/admin/general', component: 'pagina-admin-general', titulo: 'Información general' },
+  { path: '/app/admin/gastos', component: 'pagina-admin-gastos', titulo: 'Gastos' },
   { path: '/app/admin/categorias-precios', component: 'pagina-admin-categorias-precios', titulo: 'Categorías de precios' },
   { path: '/app/admin/categorias-tallas', component: 'pagina-admin-categorias-tallas', titulo: 'Categorías y tallas' },
   { path: '*', component: 'seccion-pendiente', titulo: 'En migración' },
@@ -96,6 +100,7 @@ async function arrancar() {
 }
 
 arrancar().catch((error) => mostrarError(error && error.message ? error.message : error));
+
 
 
 
