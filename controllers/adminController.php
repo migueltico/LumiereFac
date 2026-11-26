@@ -249,6 +249,31 @@ class adminController extends view
         $data['tallas'] = $getTallas['data'];
         view::renderElement('categoriasTallas/categoriasTallas', $data);
     }
+    /**
+     * Catálogo de categorías de precios para la SPA.
+     */
+    public function categoriasPreciosJson()
+    {
+        $cat = admin::getCategoriaPrecios();
+        $items = (is_array($cat) && isset($cat['data']) && is_array($cat['data'])) ? $cat['data'] : array();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('items' => $items), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Categorías y tallas para la SPA.
+     */
+    public function categoriasTallasJson()
+    {
+        $categorias = admin::getCategorias();
+        $tallas = admin::getTallas();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array(
+            'categorias' => (is_array($categorias) && isset($categorias['data'])) ? $categorias['data'] : array(),
+            'tallas' => (is_array($tallas) && isset($tallas['data'])) ? $tallas['data'] : array(),
+        ), JSON_UNESCAPED_UNICODE);
+    }
+
     public function tableCategoriaPrecios($var)
     {
         $cat_precios = admin::getCategoriaPrecios();

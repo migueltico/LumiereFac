@@ -40,6 +40,8 @@ route::middleware(['loginMiddleware@updateSession'], function () {
         route::post('/general/SaveGeneralInfo', 'adminController@SaveGeneralInfo');
 
         route::post('/categoriaprecios', 'adminController@indexCategoriaPrecios');
+        route::get('/categorias-precios.json', 'adminController@categoriasPreciosJson');
+        route::get('/categorias-tallas.json', 'adminController@categoriasTallasJson');
         route::post('/categoriastallas', 'adminController@indexCategoriasTallas');
         route::post('/categoriastallas/AddCategoria', 'adminController@AddCategoria');
         route::post('/categoriastallas/AddTalla', 'adminController@AddTalla');
