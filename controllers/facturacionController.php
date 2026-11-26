@@ -231,6 +231,55 @@ class facturacionController extends view
         echo json_encode(array('items' => is_array($result) ? $result : array()), JSON_UNESCAPED_UNICODE);
     }
 
+    /**
+     * Cajas + usuarios para la SPA.
+     */
+    public function cajasJson()
+    {
+        $cajas = fac::getCajas();
+        $cajasMes = fac::getLastMonthCajas();
+        $users = user::getUsers();
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array(
+            'cajas' => (is_array($cajas) && isset($cajas['data'])) ? $cajas['data'] : array(),
+            'cajaslast' => (is_array($cajasMes) && isset($cajasMes['data'])) ? $cajasMes['data'] : array(),
+            'users' => (is_array($users) && isset($users['data'])) ? $users['data'] : array(),
+        ), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Estado de una caja (totales del sistema) para la SPA.
+     */
+    public function cajaEstadoJson()
+    {
+        $id = (int) ($_GET['idcaja'] ?? 0);
+        $result = fac::obtenerEstadoCajaEstadoPagos(array(':idcaja' => $id));
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($result, JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Últimas facturas reimprimibles del usuario.
+     */
+    public function reprintJson()
+    {
+        $result = fac::lastFactRePrint();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('items' => is_array($result) ? $result : array()), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Factura completa (para reporte/reimpresión en la SPA).
+     */
+    public function facturaJson()
+    {
+        $fac = (int) ($_GET['fac'] ?? 0);
+        $result = fac::searchFacByNumber($fac);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('items' => is_array($result) ? $result : array()), JSON_UNESCAPED_UNICODE);
+    }
+
     public function pendientes()
     {
         $icon = help::icon();

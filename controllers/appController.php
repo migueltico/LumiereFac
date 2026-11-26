@@ -116,11 +116,11 @@ class appController
                 'icono' => $icons['calc'],
                 'items' => array_filter(array(
                     $tiene('fac_modulo') ? array('titulo' => 'Facturar', 'ruta' => '/app/facturacion/facturar', 'disponible' => false) : null,
-                    $tiene('caja_modulo') ? array('titulo' => 'Cajas', 'ruta' => '/app/facturacion/cajas', 'disponible' => false) : null,
+                    $tiene('caja_modulo') ? array('titulo' => 'Cajas', 'ruta' => '/app/facturacion/cajas', 'disponible' => true) : null,
                     $tiene('fac_pend_modulo') ? array('titulo' => 'Facturas Pendientes', 'ruta' => '/app/facturacion/pendientes', 'disponible' => true) : null,
                     $tiene('historial_diario_modulo') ? array('titulo' => 'Historial de Facturas', 'ruta' => '/app/facturacion/historial', 'disponible' => true) : null,
                     $tiene('Apartados_modulo') ? array('titulo' => 'Apartados', 'ruta' => '/app/facturacion/apartados', 'disponible' => false) : null,
-                    $tiene('reprint_modulo') ? array('titulo' => 'Reimpresión de facturas', 'ruta' => '/app/facturacion/reprint', 'disponible' => false) : null,
+                    $tiene('reprint_modulo') ? array('titulo' => 'Reimpresión de facturas', 'ruta' => '/app/facturacion/reprint', 'disponible' => true) : null,
                     $tiene('reportes_modulo') ? array('titulo' => 'Reportes', 'ruta' => '/app/reportes', 'disponible' => false) : null,
                 )),
             ),
@@ -169,6 +169,7 @@ class appController
         }));
     }
 }
+
 
 
 

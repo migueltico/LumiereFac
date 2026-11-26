@@ -274,3 +274,14 @@
 .app-detalle-totales span { font-size: 11px; color: #64748b; }
 .app-subtitulo-detalle { font-size: 14px; margin: 14px 0 8px; }
 .app-lista-abonos { margin: 0; padding-left: 18px; font-size: 13px; color: #334155; }
+
+.app-cajas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.app-caja-card { border-radius: 10px; padding: 14px; color: #fff; display: flex; flex-direction: column; gap: 4px; min-height: 150px; }
+.app-caja-card header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.app-caja-card p { margin: 0; font-size: 13px; }
+.app-caja-fecha { opacity: 0.85; font-size: 12px; }
+.app-caja-card-0 { background: #b91c1c; }
+.app-caja-card-1 { background: #15803d; }
+.app-caja-card-2 { background: #b45309; }
+.app-caja-acciones { margin-top: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.app-subtitulo { font-size: 17px; margin: 18px 0 10px; }
