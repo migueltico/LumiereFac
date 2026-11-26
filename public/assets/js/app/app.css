@@ -219,3 +219,7 @@
 .app-gastos-fila { display: grid; grid-template-columns: minmax(0, 1fr) 180px auto; gap: 8px; align-items: center; }
 .app-gastos-monto { display: flex; align-items: center; gap: 6px; }
 .app-gastos-monto span { color: #64748b; font-weight: 600; }
+
+.app-ayuda { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; }
+.app-ayuda p { margin: 4px 0; }
+.app-modal-ancho { max-width: 720px; }

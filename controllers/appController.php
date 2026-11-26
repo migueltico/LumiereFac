@@ -133,9 +133,9 @@ class appController
                     $tiene('gastos_modulo') ? array('titulo' => 'Gastos', 'ruta' => '/app/admin/gastos', 'disponible' => true) : null,
                     $tiene('catpre_modulo') ? array('titulo' => 'Categorías de precios', 'ruta' => '/app/admin/categorias-precios', 'disponible' => true) : null,
                     $tiene('cattalla_modulo') ? array('titulo' => 'Categorías y Tallas', 'ruta' => '/app/admin/categorias-tallas', 'disponible' => true) : null,
-                    $tiene('descuento_modulo') ? array('titulo' => 'Descuentos', 'ruta' => '/app/admin/descuentos', 'disponible' => false) : null,
+                    $tiene('descuento_modulo') ? array('titulo' => 'Descuentos', 'ruta' => '/app/admin/descuentos', 'disponible' => true) : null,
                     $tiene('descuento_lote_modulo') ? array('titulo' => 'Descuentos por Lote', 'ruta' => '/app/admin/descuentos-lote', 'disponible' => false) : null,
-                    $tiene('ofertas_modulo') ? array('titulo' => 'Ofertas', 'ruta' => '/app/admin/ofertas', 'disponible' => false) : null,
+                    $tiene('ofertas_modulo') ? array('titulo' => 'Ofertas', 'ruta' => '/app/admin/ofertas', 'disponible' => true) : null,
                 )),
             ),
             array(
@@ -169,6 +169,7 @@ class appController
         }));
     }
 }
+
 
 
 

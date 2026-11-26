@@ -48,6 +48,8 @@ route::middleware(['loginMiddleware@updateSession'], function () {
         route::post('/categoriastallas/AddCategoria', 'adminController@AddCategoria');
         route::post('/categoriastallas/AddTalla', 'adminController@AddTalla');
         route::post('/descuentos', 'adminController@descuentos');
+        route::get('/descuentos.json', 'adminController@descuentosJson');
+        route::get('/ofertas.json', 'adminController@ofertasJson');
         route::post('/descuentos/lote', 'adminController@descuentosPorLote');
         route::post('/descuentos/addnewDescuento', 'adminController@addnewDescuento');
         route::post('/descuentos/EditarDescuento', 'adminController@EditarDescuento');

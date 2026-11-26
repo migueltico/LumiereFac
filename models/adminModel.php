@@ -124,6 +124,10 @@ class adminModel
     public static function deleteOferta($id)
     {
         $con = new conexion();
+        $id = (int) $id;
+        // Limpia la referencia de los productos antes de borrar la oferta:
+        // antes quedaban apuntando a una oferta inexistente.
+        $con->SQNDNR("UPDATE producto SET idOferta = 0 WHERE idOferta = $id");
         return $con->SQNDNR("DELETE FROM ofertas WHERE idOferta = $id");
     }
     public static function getOfertasById($id)

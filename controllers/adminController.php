@@ -250,6 +250,28 @@ class adminController extends view
         view::renderElement('categoriasTallas/categoriasTallas', $data);
     }
     /**
+     * Descuentos para la SPA.
+     */
+    public function descuentosJson()
+    {
+        $descuentos = admin::descuentos();
+        $items = (is_array($descuentos) && isset($descuentos['data']) && is_array($descuentos['data'])) ? $descuentos['data'] : array();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('items' => $items), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Ofertas para la SPA.
+     */
+    public function ofertasJson()
+    {
+        $ofertas = admin::getAllOfertas();
+        $items = (is_array($ofertas) && isset($ofertas['data']) && is_array($ofertas['data'])) ? $ofertas['data'] : array();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('items' => $items), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
      * Información general del negocio para la SPA.
      */
     public function generalJson()
