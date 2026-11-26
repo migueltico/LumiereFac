@@ -173,7 +173,7 @@ const alFondo = (evento) => {
     <div class="app-aviso">{aviso()}</div>
   {/if}
 
-  <usuarios-tabla on:editar={abrirEditar} on:enlace={abrirEnlace}></usuarios-tabla>
+  <usuarios-tabla .puedeEditar=${puedeEditar} on:editar={abrirEditar} on:enlace={abrirEnlace}></usuarios-tabla>
 </section>
 
 {#if modal() === 'nuevo' || modal() === 'editar'}
@@ -263,6 +263,7 @@ const alFondo = (evento) => {
     </div>
   </div>
 {/if}
+
 
 
 

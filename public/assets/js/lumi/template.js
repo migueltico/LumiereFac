@@ -463,16 +463,32 @@ function applyPart(part, values) {
 function renderTo(container, result) {
   const { fragment, parts, hasCustom } = build(result);
 
-  // Se inserta primero (adopta los nodos en el documento real) y luego se
-  // upgraden los custom elements: si no, asignar .prop en un hijo se pierde.
-  container.replaceChildren(fragment);
-
+  // Los nodos creados desde <template> pertenecen a un documento sin registry,
+  // así que no se pueden upgradear ahí. Se adoptan en un contenedor del
+  // documento real y se upgraden ANTES de aplicar las props: de este modo el
+  // setup/render de un componente hijo ya ve sus props al conectarse.
+  let staging = null;
   if (hasCustom && typeof customElements !== 'undefined' && typeof customElements.upgrade === 'function') {
-    customElements.upgrade(container);
+    staging = document.createElement('div');
+    staging.appendChild(fragment);
+    customElements.upgrade(staging);
   }
 
   const instance = { strings: result.strings, parts, container };
-  for (const part of parts) applyPart(part, result.values);
+
+  for (const part of parts) {
+    if (part.kind !== 'ref' && part.kind !== 'child') applyPart(part, result.values);
+  }
+
+  if (staging) container.replaceChildren(...staging.childNodes);
+  else container.replaceChildren(fragment);
+
+  // Las partes de contenido y refs se aplican ya insertadas (los portales y
+  // las listas necesitan nodos conectados al documento).
+  for (const part of parts) {
+    if (part.kind === 'ref' || part.kind === 'child') applyPart(part, result.values);
+  }
+
   return instance;
 }
 

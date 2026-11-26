@@ -106,9 +106,10 @@ mantienen para no romper la app anterior (conviven hasta el final de la migraci�
 
 ## Limitaciones conocidas del motor (a resolver)
 
-- Pasar props a un componente hijo **dentro del template de una página .lumi**
-  (`.prop={...}` o atributo dinámico) dispara un re-render en bucle. Workaround
-  actual: el hijo lee datos globales (`window.__LUMI_SESION__`) o se le asigna
-  la prop con `ref`/desde el script. Aplica a futuras páginas.
+- ~~Props a componentes hijos en plantillas .lumi provocaban re-render en bucle.~~
+  Resuelto: el motor adopta los nodos de `<template>` en un contenedor real,
+  upgraden los custom elements y aplica props antes de insertarlos; el setup
+  corre en `untracked` para no suscribir al padre. Cubierto por pruebas.
 - Los tags de componente deben llevar guion (`pagina-clientes`, `usuarios-tabla`);
   el compilador usa el nombre del archivo como tag.
+

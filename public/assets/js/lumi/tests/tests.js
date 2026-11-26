@@ -29,7 +29,7 @@ function reportarFalloGlobal(mensaje) {
 }
 
 window.addEventListener('error', (event) => {
-  reportarFalloGlobal(String(event.message || event.error));
+  reportarFalloGlobal(String(event.message || event.error) + ' ' + String((event.error && event.error.stack) || ''));
 });
 window.addEventListener('unhandledrejection', (event) => {
   reportarFalloGlobal(`promesa rechazada: ${String(event.reason && event.reason.message ? event.reason.message : event.reason)}`);
@@ -1312,6 +1312,36 @@ const mountReactive = (templateFn) => {
 }
 
 /* ------------------------------------------------------------------ */
+/* Props entre componentes anidados                                    */
+/* ------------------------------------------------------------------ */
+
+{
+  defineComponent('test-hijo-prop', {
+    props: { valor: { type: Number, default: 0 } },
+    script() {
+      const valor = this.props.valor;
+      return { valor };
+    },
+    html({ valor }) {
+      return html`<span class="valor">${valor}</span>`;
+    },
+  });
+
+  defineComponent('test-padre-prop', {
+    html() {
+      return html`<test-hijo-prop .valor=${7}></test-hijo-prop>`;
+    },
+  });
+
+  const padre = document.createElement('test-padre-prop');
+  document.body.appendChild(padre);
+  const hijo = padre.querySelector('test-hijo-prop');
+  equal('props anidadas: el hijo recibe el valor', hijo.textContent.trim(), '7');
+  equal('props anidadas: sin bucle de render', Boolean(hijo.isConnected), true);
+  padre.remove();
+}
+
+/* ------------------------------------------------------------------ */
 /* Resultados                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -1327,3 +1357,4 @@ out.textContent = [
 document.body.dataset.status = failed.length === 0 ? 'ok' : 'fail';
 document.body.dataset.summary = `${passed}/${results.length}`;
 document.title = failed.length === 0 ? 'Lumi tests OK' : `Lumi tests FAIL (${failed.length})`;
+

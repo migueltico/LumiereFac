@@ -17,7 +17,7 @@
  *   });
  */
 
-import { effect, reactive } from './reactivity.js';
+import { effect, reactive, untracked } from './reactivity.js';
 import { render, update, unmount } from './template.js';
 import { provideOn, injectFrom } from './context.js';
 import {
@@ -181,7 +181,10 @@ export function defineComponent(tag, options = {}) {
             if (typeof fn === 'function') this._cleanups.push(fn);
           },
         };
-        this.setup = scriptFn.call(this, context);
+        // El setup de un hijo corre durante el render del padre: sin untracked,
+        // leer props ahí suscribiría al padre y el padre entraría en bucle al
+        // volver a asignar esas props.
+        this.setup = untracked(() => scriptFn.call(this, context));
       }
 
       if (!this._renderStop) {

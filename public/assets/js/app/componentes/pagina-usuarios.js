@@ -178,7 +178,7 @@ const alFondo = (evento) => {
     <div class="app-aviso">${aviso()}</div>
   `)}
 
-  <usuarios-tabla @editar=${abrirEditar} @enlace=${abrirEnlace}></usuarios-tabla>
+  <usuarios-tabla .puedeEditar="$${puedeEditar}" @editar=${abrirEditar} @enlace=${abrirEnlace}></usuarios-tabla>
 </section>
 
 ${__when(modal() === 'nuevo' || modal() === 'editar', () => __html`
