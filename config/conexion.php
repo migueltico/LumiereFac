@@ -266,7 +266,7 @@ class conexion
 			return array("rows" => $cuenta, "data" => $row, "SQL" => $this->statement, 'estado' => false, 'error' => $this->statement->errorCode(), 'errorMsg' => $this->statement->errorInfo());
 		} catch (\PDOException $e) {
 			$this->disconnect();
-			return $e;
+			return array('rows' => 0, 'data' => array(), 'SQL' => null, 'estado' => false, 'error' => $e->getCode(), 'errorMsg' => array($e->getCode(), $e->getMessage()), 'generalError' => $e);
 		}
 	}
 	/**
@@ -469,3 +469,4 @@ class conexion
 		}
 	}
 }
+

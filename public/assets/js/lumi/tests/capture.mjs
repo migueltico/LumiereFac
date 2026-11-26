@@ -94,6 +94,9 @@ async function main() {
       socket.addEventListener('error', reject);
     });
 
+    // Necesario para Page.addScriptToEvaluateOnNewDocument (errores de consola).
+    await send(socket, 1, 'Page.enable');
+
     // Edge headless reporta screen.width=800, lo que activa media queries de
     // tablet y descoloca el layout de la app. Con LUMI_EMULATE=1 se fuerza una
     // pantalla del tamaño de la ventana para capturar fielmente.
@@ -108,6 +111,22 @@ async function main() {
       });
       await send(socket, 7, 'Page.navigate', { url: targetUrl });
       await sleep(900);
+    }
+
+    // Opcional: recoge errores de consola/promesas de la página para que las
+    // pruebas detecten fallos que no se ven en la captura.
+    if (process.env.LUMI_COLLECT_ERRORS) {
+      await send(socket, 8, 'Page.addScriptToEvaluateOnNewDocument', {
+        source: `window.__lumiErrors = [];
+          window.addEventListener('error', function (event) {
+            window.__lumiErrors.push(String(event.message || event.error));
+          });
+          window.addEventListener('unhandledrejection', function (event) {
+            window.__lumiErrors.push('promesa: ' + String((event.reason && event.reason.message) || event.reason));
+          });`,
+      });
+      await send(socket, 9, 'Page.navigate', { url: targetUrl });
+      await sleep(700);
     }
 
     // Sesión opcional para capturas de secciones que requieren login.
@@ -147,7 +166,6 @@ async function main() {
     }
 
     await sleep(waitMs);
-    await send(socket, 1, 'Page.enable');
 
     const info = await send(socket, 3, 'Runtime.evaluate', {
       expression: `JSON.stringify({
@@ -155,6 +173,7 @@ async function main() {
         error: document.body.dataset.error || null,
         status: document.body.dataset.status || null,
         summary: document.body.dataset.summary || null,
+        errors: window.__lumiErrors || null,
         text: (document.body.innerText || '').replace(/\\s+/g, ' ').slice(0, 400),
         nodes: document.querySelectorAll('*').length,
         rows: document.querySelectorAll('tbody tr').length

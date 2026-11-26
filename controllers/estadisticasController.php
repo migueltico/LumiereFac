@@ -18,32 +18,48 @@ class estadisticasController extends view
     public function getMoreSalesPerMonth()
     {
         $result = estadisticas::getMoreSalesPerMonth();
+        $json = array('columns' => array(), 'cantidad' => array());
 
-        $rows = $result['data'];
-        $columnsName=[];
-        $Cantidad=[];
-        foreach ($rows as $key => $value) {
-            array_push($columnsName,strtoupper($value['descripcion']." - COD:".$value['codigo']));
-            array_push($Cantidad,$value['cantidad_Total']);
+        if (!is_array($result) || !isset($result['data']) || !is_array($result['data'])) {
+            http_response_code(200);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('columns' => array(), 'cantidad' => array(), 'error' => 'No se pudieron cargar las estadísticas'));
+            return;
         }
-        $json['columns'] =$columnsName;
-        $json['cantidad'] =$Cantidad;
-        header('Content-Type: application/json');
-        echo json_encode($json);
+
+        if (isset($result['error']) && $result['error'] !== '00000') {
+            $json['error'] = 'No se pudieron cargar las estadísticas';
+        }
+
+        foreach ($result['data'] as $value) {
+            $json['columns'][] = strtoupper(($value['descripcion'] ?? '') . ' - COD:' . ($value['codigo'] ?? ''));
+            $json['cantidad'][] = (int) ($value['cantidad_Total'] ?? 0);
+        }
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($json, JSON_UNESCAPED_UNICODE);
     }
     public function getLastWeekSales()
     {
         $result = estadisticas::getLastWeekSales();
-        $dias =["Lunes","Martes","Miercoles","Jueves","Viernes","Sabado","Domingo"];
-        $rows = $result['data'];
-        $columnsName=[];
-        $Cantidad=[];
-        foreach ($rows as $key => $value) {
-            array_push($Cantidad,$value['cantidad']);
+        $dias = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"];
+        $json = array('columns' => $dias, 'cantidad' => array());
+
+        if (!is_array($result) || !isset($result['data']) || !is_array($result['data'])) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('columns' => $dias, 'cantidad' => array(), 'error' => 'No se pudieron cargar las estadísticas'));
+            return;
         }
-        $json['columns'] =$dias;
-        $json['cantidad'] =$Cantidad;
-        header('Content-Type: application/json');
-        echo json_encode($json);
+
+        if (isset($result['error']) && $result['error'] !== '00000') {
+            $json['error'] = 'No se pudieron cargar las estadísticas';
+        }
+
+        foreach ($result['data'] as $value) {
+            $json['cantidad'][] = (int) ($value['cantidad'] ?? 0);
+        }
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($json, JSON_UNESCAPED_UNICODE);
     }
 }

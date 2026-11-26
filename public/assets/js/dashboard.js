@@ -3,8 +3,12 @@ $(document).ready(function () {
         let data1 = await getMoreSalesPerMonth()
         let data2 = await getLastWeekSales()
         //console.log(data1, data2)
-        let ctx1 = document.getElementById("getMoreSalesPerMonth").getContext("2d");
-        let ctx2 = document.getElementById("getLastWeekSales").getContext("2d");
+        let canvas1 = document.getElementById("getMoreSalesPerMonth");
+        let canvas2 = document.getElementById("getLastWeekSales");
+        if (!canvas1 || !canvas2) return;
+        let ctx1 = canvas1.getContext("2d");
+        let ctx2 = canvas2.getContext("2d");
+        if (!ctx1 || !ctx2) return;
         let columnsName = []
 
 
@@ -100,23 +104,38 @@ $(document).ready(function () {
             }
         });
     }
-    startChars()
+    startChars().catch(function (error) {
+        console.error('[dashboard] no se pudieron dibujar los gráficos', error)
+    })
 
 
 })
+async function jsonSeguro(url, vacio) {
+    try {
+        let data = await fetch(url, {
+            method: "POST"
+        })
+        let tipo = data.headers.get("content-type") || ""
+        if (!data.ok || !tipo.includes("application/json")) return vacio
+        let json = await data.json()
+        if (!json || !Array.isArray(json.cantidad)) return vacio
+        return json
+    } catch (error) {
+        //console.log('[dashboard] sin estadísticas', error)
+        return vacio
+    }
+}
 async function getMoreSalesPerMonth() {
-    let data = await fetch("/estadisticas/getMoreSalesPerMonth", {
-        method: "POST"
+    return jsonSeguro("/estadisticas/getMoreSalesPerMonth", {
+        columns: [],
+        cantidad: []
     })
-    let json = await data.json()
-    return json
 }
 async function getLastWeekSales() {
-    let data = await fetch("/estadisticas/getLastWeekSales", {
-        method: "POST"
+    return jsonSeguro("/estadisticas/getLastWeekSales", {
+        columns: [],
+        cantidad: []
     })
-    let json = await data.json()
-    return json
 }
 
 function randColor() {

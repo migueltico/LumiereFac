@@ -10,16 +10,15 @@ class estadisticasModel
     public static function getMoreSalesPerMonth()
     {
         $con = new conexion();
-        $sql="SELECT df.idproducto AS id, p.descripcion_short AS descripcion, p.codigo,p.marca, p.estilo, p.idcategoria, SUM(df.cantidad) AS cantidad_Total, SUM(df.total) AS total, f.formatDate AS fecha
-        FROM detalle_factura AS df 
-        INNER JOIN facturas AS f 
-        ON df.idfactura = f.consecutivo 
-        INNER JOIN producto AS  p 
-        ON df.idproducto = p.idproducto
-        WHERE f.formatDate > NOW() - INTERVAL 1 MONTH	
-        GROUP BY p.idproducto
-        ORDER BY cantidad_total DESC 
-        LIMIT 6";
+        $sql = "SELECT p.idproducto AS id, p.descripcion_short AS descripcion, p.codigo,
+            SUM(df.cantidad) AS cantidad_Total
+            FROM detalle_factura AS df
+            INNER JOIN facturas AS f ON df.idfactura = f.consecutivo
+            INNER JOIN producto AS p ON df.idproducto = p.idproducto
+            WHERE f.formatDate > NOW() - INTERVAL 1 MONTH
+            GROUP BY p.idproducto, p.descripcion_short, p.codigo
+            ORDER BY cantidad_total DESC
+            LIMIT 6";
         return $con->SQND("$sql");
     }
     public static function getLastWeekSales()
