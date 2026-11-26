@@ -85,11 +85,11 @@ class appController
 
         $grupos = array(
             array(
-                'id' => 'inicio',
-                'titulo' => 'Inicio',
+                'id' => 'dashboard',
+                'titulo' => 'Dashboard',
                 'icono' => $icons['dashboard'],
                 'items' => array(
-                    array('titulo' => 'Inicio', 'ruta' => '/app/inicio', 'disponible' => true),
+                    array('titulo' => 'General', 'ruta' => '/app/dashboard', 'disponible' => true),
                 ),
             ),
             array(
@@ -169,6 +169,7 @@ class appController
         }));
     }
 }
+
 
 
 

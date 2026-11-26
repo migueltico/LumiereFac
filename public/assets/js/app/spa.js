@@ -9,6 +9,7 @@ import { createRouter, createRouterView, effect } from '/js/lumi/index.js';
 import '/js/lumi/ui/index.js';
 import '/js/app/componentes/app-shell.js';
 import '/js/app/componentes/pagina-inicio.js';
+import '/js/app/componentes/pagina-dashboard.js';
 import '/js/app/componentes/pagina-clientes.js';
 import '/js/app/componentes/pagina-usuarios.js';
 import '/js/app/componentes/pagina-productos.js';
@@ -25,8 +26,9 @@ import '/js/app/componentes/seccion-pendiente.js';
 const raiz = document.getElementById('lumi-app');
 
 const RUTAS = [
-  { path: '/app', redirect: '/app/inicio' },
+  { path: '/app', redirect: '/app/dashboard' },
   { path: '/app/inicio', component: 'pagina-inicio', titulo: 'Inicio' },
+  { path: '/app/dashboard', component: 'pagina-dashboard', titulo: 'Dashboard' },
   { path: '/app/clientes', component: 'pagina-clientes', titulo: 'Clientes' },
   { path: '/app/usuarios', component: 'pagina-usuarios', titulo: 'Usuarios' },
   { path: '/app/productos', component: 'pagina-productos', titulo: 'Productos' },
@@ -108,6 +110,7 @@ async function arrancar() {
 }
 
 arrancar().catch((error) => mostrarError(error && error.message ? error.message : error));
+
 
 
 

@@ -240,3 +240,24 @@
 .app-permiso-activo { background: #eff6ff; }
 .app-permiso input { margin-top: 2px; }
 .app-contador { font-size: 14px; color: #0b5ed7; }
+
+.app-aviso-error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.app-tarjetas-resumen { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.app-resumen-card { border-radius: 10px; padding: 14px 16px; background: linear-gradient(135deg, #eff6ff, #e0f2fe); border: 1px solid #bfdbfe; display: flex; flex-direction: column; gap: 4px; }
+.app-resumen-card span { font-size: 12px; color: #475569; }
+.app-resumen-card strong { font-size: 24px; color: #0b5ed7; }
+.app-dashboard-paneles { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.app-panel { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; }
+.app-panel-cabecera h2 { font-size: 16px; margin: 0 0 14px; }
+.app-donut-contenedor { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.app-donut { width: 200px; height: 200px; flex: 0 0 auto; }
+.app-leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; flex: 1 1 220px; }
+.app-leyenda li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.app-leyenda-color { width: 12px; height: 12px; border-radius: 3px; flex: 0 0 auto; }
+.app-leyenda-nombre { flex: 1; color: #334155; }
+.app-barras { display: flex; align-items: flex-end; gap: 12px; height: 240px; padding-top: 10px; }
+.app-barra-columna { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; }
+.app-barra-valor { font-size: 12px; color: #475569; }
+.app-barra-fondo { flex: 1; width: 100%; max-width: 46px; background: #f1f5f9; border-radius: 6px; display: flex; align-items: flex-end; overflow: hidden; }
+.app-barra-relleno { width: 100%; background: linear-gradient(180deg, #3b82f6, #0b5ed7); border-radius: 6px 6px 0 0; }
+.app-barra-dia { font-size: 12px; color: #64748b; }
