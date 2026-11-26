@@ -9,3 +9,7 @@ Reporte Total Facturas diarias
 
 # CodeGraph (índice local del código, no se versiona)
 .codegraph/
+# Caché generada por Dompdf al renderizar PDFs
+vendor/dompdf/dompdf/lib/fonts/*.afm.php
+vendor/dompdf/dompdf/lib/fonts/*.ufm
+
