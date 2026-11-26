@@ -1,0 +1,47 @@
+<script>
+import { signal } from '/js/lumi/index.js';
+
+const [veces, setVeces] = signal(0);
+const sumar = () => setVeces(veces() + 1);
+
+const [items, setItems] = signal([
+  { id: 1, nombre: 'Uno' },
+  { id: 2, nombre: 'Dos' },
+]);
+
+const agregar = () => setItems([...items(), { id: Date.now(), nombre: `Item ${items().length + 1}` }]);
+const quitar = (id) => setItems(items().filter((item) => item.id !== id));
+</script>
+
+<div class="demo-lumi">
+  <p>
+    <button type="button" class="btn-demo" on:click={sumar}>
+      Pulsado {veces()} {veces() === 1 ? 'vez' : 'veces'}
+    </button>
+  </p>
+
+  {#if veces() > 3}
+    <p class="aviso">Vas bien, sigue así</p>
+  {:else}
+    <p class="nota">Pulsa el botón varias veces</p>
+  {/if}
+
+  <ul class="lista-demo">
+    {#each items() as item, indice (item.id)}
+      <li class:destacado={indice === 0}>
+        {indice + 1}. {item.nombre}
+        <button type="button" on:click={() => quitar(item.id)}>Quitar</button>
+      </li>
+    {/each}
+  </ul>
+
+  <button type="button" on:click={agregar}>Agregar</button>
+</div>
+
+<style>
+  & .demo-lumi { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; }
+  & .demo-lumi ul { margin: 12px 0; padding-left: 20px; }
+  & .aviso { color: #166534; font-weight: 600; }
+  & .nota { color: #64748b; }
+  & .destacado { font-weight: 700; color: #0369a1; }
+</style>

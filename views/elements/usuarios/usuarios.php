@@ -11,7 +11,7 @@
 
         <div class="card-body">
             <div data-lumi="usuarios-tabla"
-                data-lumi-module="/js/componentes/usuarios-tabla.js"
+                data-lumi-module="/js/app/componentes/usuarios-tabla.js"
                 data-props='{"puedeEditar": <?= array_key_exists("usuarios_editar", $_SESSION["permisos"]) ? "true" : "false" ?>}'></div>
         </div>
 
@@ -22,3 +22,4 @@
 </div>
 
 <script src="/js/lumi/boot.js"></script>
+

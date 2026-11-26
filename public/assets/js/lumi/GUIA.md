@@ -159,8 +159,83 @@ const stop = renderEffect(document.querySelector('#raiz'), () => html`<p>${hora(
 
 ## 4. Componentes
 
-Estructura recomendada: tres secciones legibles — **css**, **script** y **html** — más
-los props. `html()` recibe los bindings que devuelve `script()`, así no hace falta
+### Componentes en archivo `.lumi` (estilo Svelte)
+
+El formato recomendado es un archivo `.lumi` con **markup, `<script>` y `<style>`**,
+igual que Svelte:
+
+```html
+<script>
+import { signal } from '/js/lumi/index.js';
+import '/js/lumi/ui/index.js';
+
+export let titulo = 'Contador';          // prop (estilo Svelte)
+
+const [total, setTotal] = signal(0);
+const sumar = () => setTotal(total() + 1);
+onCleanup(() => console.log('fuera'));   // limpieza al desmontar
+
+const items = () => ['uno', 'dos'];
+</script>
+
+<section class="tarjeta">
+  <h3>{titulo}</h3>
+  <button on:click={sumar}>Pulsado {total()} veces</button>
+
+  {#if total() > 3}
+    <p class="aviso">Vas bien</p>
+  {:else}
+    <p class="nota">Sigue</p>
+  {/if}
+
+  <ul>
+    {#each items() as item, indice (item)}
+      <li class:primero={indice === 0}>{item}</li>
+    {/each}
+  </ul>
+</section>
+
+<style>
+  & .tarjeta { padding: 16px; }
+  & .aviso { color: #166534; }
+</style>
+```
+
+Sintaxis soportada:
+
+| Sintaxis | Significado |
+|---|---|
+| `{expresión}` | interpolación en texto o atributos |
+| `on:evento={fn}` | evento (se compila a `@evento`) |
+| `class:nombre={cond}` | clase condicional |
+| `atributo={expr}` | atributo; en `value`/`checked`/`selected` va como propiedad |
+| `disabled={expr}` y booleanos conocidos | atributo booleano |
+| `{#if}{:else if}{:else}{/if}` | condicionales |
+| `{#each lista as item, indice (clave)}{/each}` | listas con clave |
+| `{@html expr}` | HTML crudo (contenido de confianza) |
+| `export let nombre = valor;` | prop del componente |
+| `onCleanup(fn)` | limpieza al desmontar |
+
+El markup se compila **dentro** del script, así que ve sus variables sin
+`return` ni `this.setup`.
+
+Compilación (sin dependencias, salida legible):
+
+```powershell
+npm run lumi:build     # compila una vez
+npm run lumi:watch     # recompila al guardar
+```
+
+- Fuente: `frontend/componentes/*.lumi`
+- Salida: `public/assets/js/app/componentes/*.js` (se versiona)
+- **Producción**: se sirve el JS ya compilado; el servidor no necesita Node.
+  El despliegue puede ejecutar `npm run lumi:build` antes de publicar.
+  Nunca se compila en el navegador.
+
+### Componentes en JavaScript (defineComponent)
+
+Estructura de tres secciones — **css**, **script** y **html** — más los props.
+`html()` recibe los bindings que devuelve `script()`, así no hace falta
 `this.setup`.
 
 ```js

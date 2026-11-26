@@ -39,12 +39,23 @@
   <div class="contenedor">
     <h1>Catálogo de Lumi</h1>
     <p class="intro">
-      Componentes y utilidades funcionando con datos de ejemplo. Todo es la misma librería,
-      sin dependencias ni compilación.
+      Componentes y utilidades con datos de ejemplo. Sin dependencias: los componentes
+      <code>.lumi</code> se compilan con un script propio (<code>npm run lumi:build</code>).
     </p>
     <catalog-page></catalog-page>
+
+    <section class="tarjeta">
+      <h2>Componente .lumi (estilo Svelte)</h2>
+      <p class="nota">
+        Archivo <code>frontend/componentes/demo-svelte.lumi</code> con markup, <code>&lt;script&gt;</code>
+        y <code>&lt;style&gt;</code>: <code>{expresión}</code>, <code>on:click</code>,
+        <code>class:destacado</code>, <code>{#if}</code> y <code>{#each}</code>.
+      </p>
+      <demo-svelte></demo-svelte>
+    </section>
   </div>
 
+  <script type="module" src="/js/app/componentes/demo-svelte.js"></script>
   <script type="module" src="./catalog.js"></script>
 </body>
 </html>

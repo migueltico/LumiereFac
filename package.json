@@ -1,0 +1,9 @@
+{
+  "name": "lumiere-frontend",
+  "private": true,
+  "description": "Componentes .lumi y su compilador (sin dependencias).",
+  "scripts": {
+    "lumi:build": "node tools/lumi/compilar.mjs",
+    "lumi:watch": "node tools/lumi/compilar.mjs --watch"
+  }
+}

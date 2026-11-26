@@ -2,6 +2,9 @@
 
 Pequeño framework para construir interfaces con **web components nativos**, reactividad
 fina y rutas, sin compilación, sin dependencias y sin árbol virtual.
+Los componentes se escriben en archivos .lumi (markup + <script> + <style>, estilo Svelte) y se compilan con 
+pm run lumi:build (sin dependencias); el JS compilado se versiona y se sirve estático.
+
 El núcleo pesa ~82 KB sin minificar (19 módulos: reactividad, plantillas, componentes,
 router, store, persistencia, contexto, consultas, formularios, montaje, devtools y
 utilidades de prueba). Los componentes de interfaz (`ui/`) suman ~19 KB aparte.
@@ -427,3 +430,4 @@ El framework ya permite migrar sin tocar la vista completa:
    comportamiento y rendimiento antes de seguir.
 6. Mantener las rutas actuales de PHP; el router de Lumi se usa dentro de una
    sección o cuando se migre a una SPA por módulos.
+
