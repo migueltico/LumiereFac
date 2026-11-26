@@ -296,3 +296,14 @@
 .app-cargar-mas { display: flex; justify-content: center; margin: 14px 0; }
 .app-log-datos { margin: 0; font-size: 10px; max-height: 70px; overflow: auto; white-space: pre-wrap; color: #475569; max-width: 340px; }
 .app-input-cantidad { max-width: 90px; margin: 0 auto; }
+
+.app-campo-check { flex-direction: row; align-items: center; gap: 8px; }
+.app-campo-check span { margin: 0; }
+.app-tabla-stock td, .app-tabla-stock th { vertical-align: middle; }
+.app-tabla-stock-producto { min-width: 220px; }
+.app-input-precio { min-width: 110px; }
+.app-input-stock { max-width: 90px; margin: 0 auto; }
+.app-precio-sugerido { display: block; font-size: 12px; color: #0b5ed7; margin-bottom: 2px; }
+.app-tabla-stock-acciones { display: flex; flex-direction: column; gap: 4px; min-width: 110px; }
+.app-paginacion { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 16px 0; }
+.app-paginacion span { font-size: 13px; color: #475569; }

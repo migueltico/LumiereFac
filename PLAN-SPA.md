@@ -143,3 +143,4 @@ Pendiente antes de retirar el shell PHP antiguo:
 - El shell antiguo (`/dashboard` + `views/elements/*`) se conserva mientras
   existan esas dos secciones; el resto de secciones ya no depende de él.
 
+
