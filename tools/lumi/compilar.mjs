@@ -441,7 +441,7 @@ function compilarSegmento(texto, inicio, fin, paradas) {
 
 /** Busca el cierre correspondiente a un bloque abierto, respetando anidados. */
 function buscarCierre(texto, inicio, fin, tipo) {
-  let profundidad = 1;
+  const pila = [tipo];
   let i = inicio;
 
   while (i < fin) {
@@ -449,11 +449,13 @@ function buscarCierre(texto, inicio, fin, tipo) {
       const llave = leerLlave(texto, i);
       const contenido = llave.contenido.trim();
 
-      if (contenido.startsWith('#if') || contenido.startsWith('#each')) profundidad += 1;
-      else if (contenido === '/if' && tipo === 'if') profundidad -= 1;
-      else if (contenido === '/each' && tipo === 'each') profundidad -= 1;
-
-      if (profundidad === 0) return { contenido, inicio: i, fin: llave.fin };
+      if (contenido.startsWith('#if')) pila.push('if');
+      else if (contenido.startsWith('#each')) pila.push('each');
+      else if (contenido === '/if' || contenido === '/each') {
+        const esperado = contenido.slice(1);
+        if (pila[pila.length - 1] === esperado) pila.pop();
+        if (pila.length === 0) return { contenido, inicio: i, fin: llave.fin };
+      }
 
       i = llave.fin;
       continue;
@@ -501,7 +503,7 @@ function compilarIf(texto, inicioToken, fin) {
     }
 
     if (contenido.startsWith('#if') || contenido.startsWith('#each')) {
-      const cierre = buscarCierre(texto, i, fin, contenido.startsWith('#if') ? 'if' : 'each');
+      const cierre = buscarCierre(texto, llave.fin, fin, contenido.startsWith('#if') ? 'if' : 'each');
       i = cierre.fin;
       continue;
     }

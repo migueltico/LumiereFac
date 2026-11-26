@@ -1,0 +1,186 @@
+<script>
+import { signal, createForm } from '/js/lumi/index.js';
+import '/js/app/componentes/clientes-tabla.js';
+
+const sesion = window.__LUMI_SESION__ || {};
+
+const [modal, setModal] = signal(null); // null | 'nuevo' | 'editar'
+const [guardando, setGuardando] = signal(false);
+const [clienteId, setClienteId] = signal('');
+const [aviso, setAviso] = signal('');
+const [errorGuardar, setErrorGuardar] = signal('');
+
+const form = createForm(
+  { nombre: '', cedula: '', tel: '', email: '', direccion: '', direccion2: '' },
+  {
+    nombre: (valor) => (valor && valor.trim() ? '' : 'El nombre es obligatorio'),
+  }
+);
+
+let temporizador = null;
+const mostrarAviso = (texto) => {
+  setAviso(texto);
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => setAviso(''), 3500);
+};
+onCleanup(() => clearTimeout(temporizador));
+
+const abrirNuevo = () => {
+  form.reset();
+  setClienteId('');
+  setErrorGuardar('');
+  setModal('nuevo');
+};
+
+const cerrar = () => {
+  if (guardando()) return;
+  setModal(null);
+};
+
+/** El botón Editar de la tabla emite `editar` con el cliente. */
+const abrirEditar = async (evento) => {
+  const cliente = evento.detail;
+  if (!cliente) return;
+
+  setClienteId(cliente.idcliente);
+  setErrorGuardar('');
+  setModal('editar');
+
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('id', cliente.idcliente);
+    const respuesta = await fetch('/clientes/getClienteById', { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+    const encontrado = datos.data || {};
+    const direccion = String(encontrado.direccion || '').split(';');
+
+    form.reset({
+      nombre: encontrado.nombre || '',
+      cedula: encontrado.cedula || '',
+      tel: encontrado.telefono || '',
+      email: encontrado.email || '',
+      direccion: direccion[0] || '',
+      direccion2: direccion[1] || '',
+    });
+  } catch (error) {
+    setErrorGuardar('No se pudo cargar el cliente');
+  }
+};
+
+const guardar = async () => {
+  if (!form.validate()) return;
+
+  const valores = { ...form.values };
+  const editando = modal() === 'editar';
+  setGuardando(true);
+  setErrorGuardar('');
+
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('nombre', valores.nombre);
+    cuerpo.append('cedula', valores.cedula);
+    cuerpo.append('tel', valores.tel);
+    cuerpo.append('email', valores.email);
+    cuerpo.append('direccion', valores.direccion);
+    cuerpo.append('direccion2', valores.direccion2);
+
+    let url = '/clientes/addNewClient';
+    if (editando) {
+      url = '/clientes/updateClienteById';
+      cuerpo.append('idcliente', clienteId());
+    }
+
+    const respuesta = await fetch(url, { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+
+    if (datos.error === '00000') {
+      setModal(null);
+      mostrarAviso(editando ? 'Cliente actualizado' : 'Cliente agregado');
+      window.dispatchEvent(new CustomEvent('clientes:actualizados'));
+    } else {
+      setErrorGuardar(datos.msg || 'No se pudo guardar el cliente');
+    }
+  } catch (error) {
+    setErrorGuardar('Error de conexión al guardar');
+  } finally {
+    setGuardando(false);
+  }
+};
+
+const alFondo = (evento) => {
+  if (evento.target === evento.currentTarget) cerrar();
+};
+</script>
+
+<section class="app-pagina">
+  <header class="app-cabecera">
+    <h1>Clientes</h1>
+    <div class="app-cabecera-acciones">
+      <button type="button" class="btn btn-primary btn-sm" on:click={abrirNuevo}>+ Nuevo cliente</button>
+    </div>
+  </header>
+
+  {#if aviso()}
+    <div class="app-aviso">{aviso()}</div>
+  {/if}
+
+  <clientes-tabla on:editar={abrirEditar}></clientes-tabla>
+</section>
+
+{#if modal()}
+  <div class="app-modal-fondo" on:click={alFondo}>
+    <div class="app-modal" role="dialog" aria-modal="true" aria-label="Formulario de cliente">
+      <header class="app-modal-cabecera">
+        <h2>{modal() === 'nuevo' ? 'Nuevo cliente' : 'Editar cliente'}</h2>
+        <button type="button" class="app-modal-cerrar" aria-label="Cerrar" on:click={cerrar}>×</button>
+      </header>
+
+      <div class="app-modal-cuerpo">
+        <div class="app-campos">
+          <label class="app-campo ancho">
+            <span>Nombre *</span>
+            <input class="form-control" value={form.values.nombre}
+                   on:input={form.input('nombre')} on:blur={form.blur('nombre')} />
+            {#if form.errors.nombre}<small class="app-error">{form.errors.nombre}</small>{/if}
+          </label>
+
+          <label class="app-campo">
+            <span>Cédula</span>
+            <input class="form-control" value={form.values.cedula} on:input={form.input('cedula')} />
+          </label>
+
+          <label class="app-campo">
+            <span>Teléfono</span>
+            <input class="form-control" value={form.values.tel} on:input={form.input('tel')} />
+          </label>
+
+          <label class="app-campo ancho">
+            <span>Correo</span>
+            <input class="form-control" type="email" value={form.values.email} on:input={form.input('email')} />
+          </label>
+
+          <label class="app-campo ancho">
+            <span>Dirección</span>
+            <input class="form-control" value={form.values.direccion} on:input={form.input('direccion')} />
+          </label>
+
+          <label class="app-campo ancho">
+            <span>Dirección 2</span>
+            <input class="form-control" value={form.values.direccion2} on:input={form.input('direccion2')} />
+          </label>
+        </div>
+
+        {#if errorGuardar()}
+          <div class="app-error" style="margin-top: 12px">{errorGuardar()}</div>
+        {/if}
+      </div>
+
+      <footer class="app-modal-pie">
+        <button type="button" class="btn btn-secondary btn-sm" on:click={cerrar} disabled={guardando()}>Cancelar</button>
+        <button type="button" class="btn btn-primary btn-sm" on:click={guardar} disabled={guardando()}>
+          {guardando() ? 'Guardando…' : 'Guardar cambios'}
+        </button>
+      </footer>
+    </div>
+  </div>
+{/if}

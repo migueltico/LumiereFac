@@ -1,0 +1,90 @@
+/**
+ * Lumi · arranque de la SPA
+ * ------------------------------------------------------------------
+ * PHP entrega sesión/menú por API y un HTML mínimo; aquí se crea el router
+ * de Lumi (histórico) y se monta el shell con la vista de cada ruta.
+ */
+
+import { createRouter, createRouterView, effect } from '/js/lumi/index.js';
+import '/js/lumi/ui/index.js';
+import '/js/app/componentes/app-shell.js';
+import '/js/app/componentes/pagina-inicio.js';
+import '/js/app/componentes/pagina-clientes.js';
+import '/js/app/componentes/seccion-pendiente.js';
+
+const raiz = document.getElementById('lumi-app');
+
+const RUTAS = [
+  { path: '/app', redirect: '/app/inicio' },
+  { path: '/app/inicio', component: 'pagina-inicio', titulo: 'Inicio' },
+  { path: '/app/clientes', component: 'pagina-clientes', titulo: 'Clientes' },
+  { path: '*', component: 'seccion-pendiente', titulo: 'En migración' },
+];
+
+function mostrarError(mensaje) {
+  if (!raiz) return;
+  raiz.innerHTML =
+    '<div class="app-arranque"><p>No se pudo iniciar la aplicación.</p><p>' +
+    String(mensaje || '') +
+    '</p><p><a href="/dashboard">Abrir la aplicación anterior</a></p></div>';
+}
+
+async function arrancar() {
+  const [respuestaSesion, respuestaMenu] = await Promise.all([
+    fetch('/api/sesion', { headers: { Accept: 'application/json' } }),
+    fetch('/api/menu', { headers: { Accept: 'application/json' } }),
+  ]);
+
+  if (respuestaSesion.status === 401) {
+    window.location.href = '/';
+    return;
+  }
+
+  if (!respuestaSesion.ok || !respuestaMenu.ok) {
+    throw new Error('El servidor no devolvió la sesión o el menú (HTTP ' + respuestaSesion.status + ').');
+  }
+
+  const sesion = await respuestaSesion.json();
+  const menu = await respuestaMenu.json();
+
+  const router = createRouter({
+    mode: 'history',
+    routes: RUTAS,
+    scrollToTop: true,
+  });
+
+  const shell = document.createElement('app-shell');
+  shell.sesion = sesion;
+  shell.menu = menu;
+  raiz.replaceChildren(shell);
+
+  shell.addEventListener('navegar', (evento) => {
+    if (evento.detail) router.navigate(evento.detail);
+  });
+
+  // Los enlaces internos usan el router (SPA), sin recargar.
+  document.addEventListener('click', (evento) => {
+    const enlace = evento.target && evento.target.closest ? evento.target.closest('a[href^="/app"]') : null;
+    if (!enlace) return;
+    if (enlace.target === '_blank' || evento.metaKey || evento.ctrlKey || evento.shiftKey) return;
+    evento.preventDefault();
+    router.navigate(enlace.getAttribute('href'));
+  });
+
+  const vista = createRouterView(router);
+
+  effect(() => {
+    const matched = router.current();
+    if (!matched) return;
+
+    shell.ruta = matched.route.path || matched.path;
+    if (matched.route.titulo) document.title = matched.route.titulo + ' · Lumiere';
+
+    const host = document.getElementById('vista');
+    if (host) host.replaceChildren(vista());
+    else document.querySelector('.app-contenido')?.replaceChildren(vista());
+  });
+}
+
+arrancar().catch((error) => mostrarError(error && error.message ? error.message : error));
+

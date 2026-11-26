@@ -1,0 +1,87 @@
+<script>
+import { signal, effect } from '/js/lumi/index.js';
+
+export let sesion = {};
+export let menu = [];
+export let ruta = '';
+
+const [menuAbierto, setMenuAbierto] = signal(false);
+const [abiertos, setAbiertos] = signal(new Set(['inicio', 'clientes']));
+
+const estaAbierto = (id) => abiertos().has(id);
+
+const alternarGrupo = (id) => {
+  const siguiente = new Set(abiertos());
+  if (siguiente.has(id)) siguiente.delete(id);
+  else siguiente.add(id);
+  setAbiertos(siguiente);
+};
+
+const alternarMenu = () => setMenuAbierto(!menuAbierto());
+
+const navegar = (destino) => {
+  setMenuAbierto(false);
+  this.emit('navegar', destino);
+};
+
+// Al cambiar de ruta, abre el grupo del menú que la contiene.
+onCleanup(effect(() => {
+  const actual = this.props.ruta;
+  if (!actual) return;
+  const grupos = this.props.menu || [];
+  const grupo = grupos.find((candidato) =>
+    (candidato.items || []).some((item) => item.ruta === actual)
+  );
+  if (grupo && !abiertos().has(grupo.id)) {
+    setAbiertos(new Set([...abiertos(), grupo.id]));
+  }
+}));
+</script>
+
+<header class="app-topbar">
+  <button type="button" class="app-hamburguesa" aria-label="Abrir menú" on:click={alternarMenu}>☰</button>
+  <div class="app-marca">Lumiere</div>
+  <div class="app-topbar-derecha">
+    <div>
+      <strong>{sesion.nombre || sesion.usuario}</strong>
+      <small>{sesion.rolname} · {sesion.db}</small>
+    </div>
+    <a class="app-salir" href="/logout">Cerrar sesión</a>
+  </div>
+</header>
+
+<aside class="app-lateral" class:abierto={menuAbierto()}>
+  <div class="app-sucursal">{sesion.db || 'Sucursal'}</div>
+
+  {#each menu as grupo (grupo.id)}
+    <div class="app-grupo">
+      <button type="button" class="app-grupo-titulo" on:click={() => alternarGrupo(grupo.id)}>
+        {@html grupo.icono}
+        <span>{grupo.titulo}</span>
+      </button>
+
+      {#if estaAbierto(grupo.id)}
+        <ul>
+          {#each grupo.items as item (item.ruta)}
+            <li>
+              {#if item.disponible}
+                <button
+                  type="button"
+                  class="app-item"
+                  class:activo={item.ruta === ruta}
+                  on:click={() => navegar(item.ruta)}
+                >{item.titulo}</button>
+              {:else}
+                <span class="app-item pendiente">{item.titulo}<small>en migración</small></span>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+  {/each}
+</aside>
+
+<main class="app-contenido">
+  <div id="vista"></div>
+</main>

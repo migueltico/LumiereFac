@@ -1,0 +1,19 @@
+<script>
+const sesion = window.__LUMI_SESION__ || {};
+</script>
+
+<section class="app-pagina">
+  <header class="app-cabecera">
+    <h1>Sección en migración</h1>
+  </header>
+
+  <p>
+    Esta sección todavía no tiene su componente <code>.lumi</code>. Sigue disponible
+    en la aplicación anterior mientras se migra.
+  </p>
+
+  <p>
+    <a class="btn btn-primary btn-sm" href="/app/inicio">Volver al inicio</a>
+    <a class="btn btn-outline-secondary btn-sm" href="/dashboard">Abrir aplicación anterior</a>
+  </p>
+</section>

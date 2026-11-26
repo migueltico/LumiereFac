@@ -8,6 +8,12 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::get('/change-password/:db/user/:user', 'loginController@changePasswordUser');
     route::get('/makeBackupDB', 'adminController@makeBackupDB');
     route::get('/', 'loginController@index', ['loginMiddleware@auth']);
+    //+++++++++++ APP SPA (PHP solo API/shell) +++++++++++//
+    route::get('/app', 'appController@shell', ['loginMiddleware@auth']);
+    route::get('/app/:seccion', 'appController@shell', ['loginMiddleware@auth']);
+    route::get('/app/:seccion/:id', 'appController@shell', ['loginMiddleware@auth']);
+    route::get('/api/sesion', 'appController@sesion');
+    route::get('/api/menu', 'appController@menu');
     route::get('/updateTotalFacturadoCajas', 'facturacionController@updateTotalFacturadoCajas');
     //+++++++++++ LOGIN +++++++++++//
     route::post('/validateauth', 'loginController@validar');
