@@ -58,6 +58,17 @@ class usuariosController extends view
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(array('items' => $items, 'total' => count($items)), JSON_UNESCAPED_UNICODE);
     }
+    /**
+     * Catálogo de roles para el formulario de la SPA.
+     */
+    public function rolesJson()
+    {
+        $roles = rols::getRols();
+        $items = (is_array($roles) && isset($roles['data']) && is_array($roles['data'])) ? $roles['data'] : array();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('items' => $items), JSON_UNESCAPED_UNICODE);
+    }
+
     public function setUser($var)
     {
         $nombre = explode(" ", $_POST['nombre']);

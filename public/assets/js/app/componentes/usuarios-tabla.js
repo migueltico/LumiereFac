@@ -18,6 +18,9 @@ __defineComponent("usuarios-tabla", {
 
 let puedeEditar = this.props.puedeEditar;
 
+const sesionActual = window.__LUMI_SESION__ || {};
+const puedeEditarReal = puedeEditar || (Array.isArray(sesionActual.permisos) && sesionActual.permisos.includes('usuarios_editar'));
+
 const ESTADOS = ['inhabilitado', 'habilitado', 'nuevoState'];
 
 const escapar = (texto) =>
@@ -117,11 +120,15 @@ const columnas = [
     sortable: false,
     render: (usuario) => html`
       <div class="btn-group usuarios-acciones" role="group" aria-label="Acciones del usuario">
-        ${when(puedeEditar, () => html`<button type="button" class="btn btn-success btn-sm btnEditUserId"
+        ${when(puedeEditarReal, () => html`<button type="button" class="btn btn-success btn-sm btnEditUserId"
           data-toggle="modal" data-target="#usuarios_editUsuario"
-          data-id=${usuario.idusuario} title="Editar usuario">${unsafeHTML(ICONO_EDITAR)}</button>`)}
+          data-id=${usuario.idusuario} title="Editar usuario"
+          @click=${(evento) => { evento.stopPropagation(); this.emit('editar', usuario); }}>
+          ${unsafeHTML(ICONO_EDITAR)}</button>`)}
         ${when(Boolean(usuario.identificador), () => html`<button type="button" class="btn btn-info btn-sm seeLinkBtnUser"
-          data-id=${usuario.idusuario} title="Link para contraseña">${unsafeHTML(ICONO_ENLACE)}</button>`)}
+          data-id=${usuario.idusuario} title="Link para contraseña"
+          @click=${(evento) => { evento.stopPropagation(); this.emit('enlace', usuario); }}>
+          ${unsafeHTML(ICONO_ENLACE)}</button>`)}
         <button type="button" class="btn btn-danger btn-sm usuarios_deshabilitarBtn"
           title="Deshabilitar usuario"
           @click=${(evento) => { evento.stopPropagation(); deshabilitar(usuario); }}>

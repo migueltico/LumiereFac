@@ -143,7 +143,7 @@ class appController
                 'titulo' => 'Usuarios',
                 'icono' => $icons['users'],
                 'items' => $tiene('usuarios_modulo') ? array(
-                    array('titulo' => 'Lista de Usuarios', 'ruta' => '/app/usuarios', 'disponible' => false),
+                    array('titulo' => 'Lista de Usuarios', 'ruta' => '/app/usuarios', 'disponible' => true),
                 ) : array(),
             ),
             array(

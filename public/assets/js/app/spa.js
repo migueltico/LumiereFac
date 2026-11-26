@@ -10,6 +10,7 @@ import '/js/lumi/ui/index.js';
 import '/js/app/componentes/app-shell.js';
 import '/js/app/componentes/pagina-inicio.js';
 import '/js/app/componentes/pagina-clientes.js';
+import '/js/app/componentes/pagina-usuarios.js';
 import '/js/app/componentes/seccion-pendiente.js';
 
 const raiz = document.getElementById('lumi-app');
@@ -18,6 +19,7 @@ const RUTAS = [
   { path: '/app', redirect: '/app/inicio' },
   { path: '/app/inicio', component: 'pagina-inicio', titulo: 'Inicio' },
   { path: '/app/clientes', component: 'pagina-clientes', titulo: 'Clientes' },
+  { path: '/app/usuarios', component: 'pagina-usuarios', titulo: 'Usuarios' },
   { path: '*', component: 'seccion-pendiente', titulo: 'En migración' },
 ];
 
@@ -46,6 +48,7 @@ async function arrancar() {
 
   const sesion = await respuestaSesion.json();
   const menu = await respuestaMenu.json();
+  window.__LUMI_SESION__ = sesion;
 
   const router = createRouter({
     mode: 'history',
@@ -87,4 +90,5 @@ async function arrancar() {
 }
 
 arrancar().catch((error) => mostrarError(error && error.message ? error.message : error));
+
 

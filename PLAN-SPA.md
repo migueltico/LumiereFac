@@ -80,7 +80,7 @@ mantienen para no romper la app anterior (conviven hasta el final de la migraci�
 | Inicio | ✅ | `pagina-inicio.lumi` |
 | Clientes (lista + alta + edición) | ✅ | `pagina-clientes.lumi` + `clientes-tabla.lumi` |
 | Productos | tabla migrada; falta página con modales | `productos-tabla.lumi` |
-| Usuarios | tabla migrada; falta página con modales | `usuarios-tabla.lumi` |
+| Usuarios | ✅ página con alta/edición, roles y link de contraseña | `pagina-usuarios.lumi` + `usuarios-tabla.lumi` |
 | Dashboard, Admin, Facturación, Roles, Historial, Reportes | pendiente | — |
 
 ## Orden siguiente
@@ -103,3 +103,12 @@ mantienen para no romper la app anterior (conviven hasta el final de la migraci�
 - Captura con `LUMI_LOGIN`, `LUMI_EMULATE=1` y `LUMI_COLLECT_ERRORS=1`:
   `errors: []`, datos reales y navegación con router (recarga incluida).
 - Revisión visual contra la app anterior (`/dashboard`) para no perder funciones.
+
+## Limitaciones conocidas del motor (a resolver)
+
+- Pasar props a un componente hijo **dentro del template de una página .lumi**
+  (`.prop={...}` o atributo dinámico) dispara un re-render en bucle. Workaround
+  actual: el hijo lee datos globales (`window.__LUMI_SESION__`) o se le asigna
+  la prop con `ref`/desde el script. Aplica a futuras páginas.
+- Los tags de componente deben llevar guion (`pagina-clientes`, `usuarios-tabla`);
+  el compilador usa el nombre del archivo como tag.
