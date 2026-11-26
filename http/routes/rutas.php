@@ -114,6 +114,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     });
     //+++++++++++ CLIENTES +++++++++++//
     route::group('clientes', function () {
+        route::get('/lista.json', 'clientesController@listaJson');
         route::post('/lista', 'clientesController@index');
         route::post('/addcliente', 'clientesController@addNewClient');
         route::post('/getClienteById', 'clientesController@getClienteById');

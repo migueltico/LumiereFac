@@ -94,6 +94,22 @@ async function main() {
       socket.addEventListener('error', reject);
     });
 
+    // Edge headless reporta screen.width=800, lo que activa media queries de
+    // tablet y descoloca el layout de la app. Con LUMI_EMULATE=1 se fuerza una
+    // pantalla del tamaño de la ventana para capturar fielmente.
+    if (process.env.LUMI_EMULATE) {
+      await send(socket, 6, 'Emulation.setDeviceMetricsOverride', {
+        width,
+        height,
+        deviceScaleFactor: 1,
+        mobile: false,
+        screenWidth: width,
+        screenHeight: height,
+      });
+      await send(socket, 7, 'Page.navigate', { url: targetUrl });
+      await sleep(900);
+    }
+
     // Sesión opcional para capturas de secciones que requieren login.
     if (process.env.LUMI_LOGIN) {
       const [user, pass] = process.env.LUMI_LOGIN.split(':');

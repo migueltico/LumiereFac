@@ -156,6 +156,11 @@ $("#bodyContent").on("click", "#clientes_RefreshClientes", refreshClients)
 
 // Paginacion de la lista de clientes
 function refreshClients() {
+    // Si la tabla Lumi está montada, ella se encarga de recargar.
+    if (document.querySelector('clientes-tabla')) {
+        window.dispatchEvent(new CustomEvent('clientes:actualizados'));
+        return;
+    }
     let search = document.getElementById('clientes_Search')
     loadClientesTable(1, search ? search.value : "")
 }

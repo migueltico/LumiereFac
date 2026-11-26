@@ -96,4 +96,27 @@ class clientesController extends view
         header('Content-Type: application/json');
         echo json_encode($clientes);
     }
+
+    /**
+     * Lista de clientes en JSON para la interfaz Lumi (solo lectura).
+     * Endpoint aditivo: no reemplaza a /clientes/refreshClients.
+     */
+    public function listaJson()
+    {
+        $page   = max(1, (int) ($_GET['page'] ?? 1));
+        $limit  = help::perPage($_GET['limit'] ?? 20);
+        $search = (string) ($_GET['search'] ?? '');
+
+        $clientes = cliente::getClientesPaginados($search, $page, $limit);
+        $total = (int) ($clientes['cantidad'] ?? 0);
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array(
+            'items' => $clientes['data'] ?: array(),
+            'total' => $total,
+            'page'  => $page,
+            'limit' => $limit,
+            'pages' => $limit > 0 ? (int) ceil($total / $limit) : 1,
+        ), JSON_UNESCAPED_UNICODE);
+    }
 }
