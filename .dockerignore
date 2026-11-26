@@ -1,0 +1,9 @@
+.git
+.gitignore
+.nexus
+htdocs.zip
+*.sql
+*.md
+Etiquetas
+mysql-conf
+000webhost data.txt

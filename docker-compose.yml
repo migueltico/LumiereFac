@@ -2,7 +2,7 @@ services:
   web:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: dockerfile
     container_name: lumiere_alajuela
     restart: unless-stopped
     ports:
@@ -16,9 +16,14 @@ services:
       - .:/var/www/html
     depends_on:
       - db
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       main_network:
-        ipv4_address: 172.19.0.2  # IP estática
+        ipv4_address: 172.19.0.2  # IP estatica
 
   db:
     image: mysql:8.4.4
@@ -33,9 +38,37 @@ services:
       - "3305:3306"
     networks:
       main_network:
-        ipv4_address: 172.19.0.3  # IP estática
+        ipv4_address: 172.19.0.3  # IP estatica
     volumes:
       - db_data:/var/lib/mysql
+      - ./mysql-conf:/etc/mysql/conf.d:ro
+    labels:
+      autoheal: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Reinicia contenedores cuyo healthcheck falle (p. ej. si Docker deja el
+  # estado en "running" pero el proceso mysqld ya murio por OOM).
+  autoheal:
+    image: willfarrell/autoheal:latest
+    container_name: autoheal
+    restart: always
+    environment:
+      AUTOHEAL_INTERVAL: "10"
+      AUTOHEAL_START_PERIOD: "60"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - main_network
 
 networks:
   main_network:
