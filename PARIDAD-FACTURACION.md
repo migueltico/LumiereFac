@@ -1,0 +1,35 @@
+# Paridad de Facturación (SPA Lumi vs app anterior)
+
+Regla de esta etapa: la app anterior (`/dashboard`) es la **referencia de flujo**.
+Cada pantalla Lumi debe replicar las mismas acciones, botones y comportamiento;
+solo se permiten mejoras visuales mínimas. El legacy **no se retira** hasta que
+el usuario apruebe cada sección.
+
+Validación por pantalla: captura legacy + captura SPA, mismas acciones y datos,
+consola limpia (`LUMI_COLLECT_ERRORS=1`) y suite Lumi.
+
+## Estado
+
+| Pantalla | Flujo legacy | Estado SPA Lumi |
+|---|---|---|
+| **Facturas Pendientes** | Tabla con indicadores Pago (Envío)/Estado; botón ₡ (ver productos si envío sin pagar), botón Ver productos siempre, botón ✓ (cambiar estado si envío pagado); modal de productos con columnas #ID/Cantidad/Descripción/IVA/Talla/Precio/Descuento/Total | ✅ **Igualada y verificada** (ronda 1). Mismas columnas, indicadores y 3 acciones; `changeStateFac` probado con factura real, recargó lista y actualizó estado. |
+| Cajas | Tarjetas por estado (pendiente/abierta/cerrada), abrir/cerrar/ver estado, cajas del último mes | ⏳ Revisar diferencias y ajustar al flujo legacy |
+| Historial de Facturas | Filtro de fechas, filas del día con detalle de productos/abonos e impresión | ⏳ Rehacer 1:1 |
+| Reimpresión de facturas | Búsqueda por # y últimas 100, modal de impresión | ⏳ Rehacer 1:1 |
+| Apartados | Se crean desde POS (selector Apartado + abono) y se abonan desde el mismo POS; listado de pendientes | ⏳ Rehacer flujo: apartado desde POS y abono como en legacy |
+| POS / Facturar | Búsqueda de productos (modal), cliente (modal), carrito, descuentos, tipo Local/Envío/Apartado, pagos y multipago (modal), cambio/devoluciones, envío, cierre, impresión | ⏳ **Prioridad**: reconstruir paso a paso igual al legacy (la versión actual es un flujo simplificado y no es aceptable) |
+
+## Checklist para aprobar cada pantalla
+
+- [ ] Mismas columnas/indicadores y botones que la app anterior.
+- [ ] Mismas acciones y mismo orden del flujo (modales, confirmaciones, impresión).
+- [ ] Captura lado a lado legacy vs SPA.
+- [ ] Suite Lumi 175/175.
+- [ ] Aprobación explícita del usuario antes de retirar el legacy de esa sección.
+
+## Siguiente
+
+1. POS: inventario de pasos legacy (modales de producto/cliente/pago, tipos de venta, multipago, devoluciones) y reconstrucción 1:1.
+2. Cajas e Historial.
+3. Reimpresión y Apartados.
+4. Secciones fuera de Facturación en el mismo esquema.

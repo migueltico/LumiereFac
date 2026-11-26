@@ -15,6 +15,7 @@ const [cargando, setCargando] = signal(true);
 const [aviso, setAviso] = signal('');
 const [detalle, setDetalle] = signal(null);
 const [detalleCargando, setDetalleCargando] = signal(false);
+const [procesando, setProcesando] = signal(null);
 
 let temporizador = null;
 const mostrarAviso = (texto) => {
@@ -39,11 +40,15 @@ const cargar = async () => {
 cargar();
 
 const formatoMoneda = (valor) =>
-  `₡ ${Number(valor || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `₡${Number(valor || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const indicador = (valor, titulo) =>
+  html`<div class="${Number(valor) === 1 ? 'habilitado' : 'inhabilitado'}" title=${titulo}></div>`;
 
 const cerrarDetalle = () => setDetalle(null);
 
-const abrirDetalle = async (factura) => {
+/** Mismo flujo que el legacy: consultar productos de la factura y abrir el modal. */
+const abrirProductos = async (factura) => {
   setDetalle({ factura, productos: [] });
   setDetalleCargando(true);
 
@@ -60,29 +65,69 @@ const abrirDetalle = async (factura) => {
   }
 };
 
-const totalDetalle = () =>
-  (detalle()?.productos || []).reduce((total, producto) => total + (Number(producto.total) || 0), 0);
+/** Mismo flujo que el legacy para facturas de envío ya pagadas. */
+const cambiarEstado = async (factura) => {
+  setProcesando(factura.consecutivo);
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('id', factura.consecutivo);
+
+    const respuesta = await fetch('/facturacion/pendientes/changeStateFac', { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+
+    if (datos && datos.error === '00000') {
+      await cargar();
+      mostrarAviso(`Se actualizó el estado de la factura pendiente #${factura.consecutivo}`);
+    } else {
+      mostrarAviso('No se pudo actualizar el estado de la factura');
+    }
+  } catch (error) {
+    mostrarAviso('Error de conexión al actualizar la factura');
+  } finally {
+    setProcesando(null);
+  }
+};
+
+const botonesAccion = (fila) => {
+  const tipo = Number(fila.tipo);
+  const cancelado = Number(fila.cancelado) === 1;
+  const ocupado = procesando() === fila.consecutivo;
+
+  return html`<div class="btn-group Editbuttons" role="group">
+    ${tipo === 2 && !cancelado
+      ? html`<button type="button" class="btn btn-primary btn-sm" title="Ver productos" data-accion="productos" data-id=${fila.consecutivo} disabled=${ocupado}>₡</button>`
+      : null}
+    <button type="button" class="btn btn-success btn-sm" title="Ver productos" data-accion="productos" data-id=${fila.consecutivo} disabled=${ocupado}>Ver</button>
+    ${tipo === 2 && cancelado
+      ? html`<button type="button" class="btn btn-info btn-sm" title="Actualizar estado" data-accion="estado" data-id=${fila.consecutivo} disabled=${ocupado}>✓</button>`
+      : null}
+  </div>`;
+};
 
 const columnas = [
-  { key: 'consecutivo', label: '# Factura', align: 'center', width: '100px', type: 'number' },
+  { key: 'consecutivo', label: '# factura', align: 'center', width: '110px', type: 'number' },
   { key: 'nombre', label: 'Cliente' },
   { key: 'tipo', label: 'Tipo', align: 'center', render: (fila) => TIPOS[Number(fila.tipo) - 1] || fila.tipo },
   { key: 'fecha', label: 'Fecha', align: 'center' },
-  { key: 'cancelado', label: 'Pago (envío)', align: 'center', render: (fila) => (Number(fila.cancelado) === 1 ? 'Sí' : 'No') },
-  { key: 'total', label: 'Total', align: 'right', type: 'number', render: (fila) => formatoMoneda(fila.total) },
+  {
+    key: 'cancelado',
+    label: 'Pago (Envío)',
+    align: 'center',
+    render: (fila) => indicador(fila.cancelado, Number(fila.cancelado) === 1 ? 'Pago cancelado antes del envío' : 'Pago pendiente'),
+  },
+  { key: 'total', label: 'Total', align: 'center', type: 'number', render: (fila) => formatoMoneda(fila.total) },
   {
     key: 'fac_estado',
     label: 'Estado',
     align: 'center',
-    render: (fila) => (Number(fila.fac_estado) === 0 ? 'Pendiente' : 'Pagada'),
+    render: (fila) => indicador(fila.fac_estado, Number(fila.fac_estado) === 1 ? 'Habilitado' : 'Inhabilitado'),
   },
   {
     key: 'acciones',
     label: 'Acción',
-    width: '100px',
+    width: '150px',
     sortable: false,
-    render: (fila) =>
-      html`<button type="button" class="btn btn-success btn-sm" data-accion="detalle" data-id=${fila.consecutivo}>Ver</button>`,
+    render: botonesAccion,
   },
 ];
 
@@ -91,12 +136,15 @@ const alClicTabla = (evento) => {
   if (!boton) return;
 
   const factura = items().find((fila) => String(fila.consecutivo) === String(boton.dataset.id));
-  if (factura) abrirDetalle(factura);
+  if (!factura) return;
+
+  if (boton.dataset.accion === 'estado') cambiarEstado(factura);
+  else abrirProductos(factura);
 };
 
     const __plantilla = () => __html`<section @click=${alClicTabla} class="app-pagina">
   <header class="app-cabecera">
-    <h1>Facturas pendientes</h1>
+    <h1>Facturas Pendientes</h1>
     <div class="app-cabecera-acciones">
       <button type="button" @click=${cargar} class="btn btn-outline-secondary btn-sm">Actualizar</button>
     </div>
@@ -111,9 +159,9 @@ const alClicTabla = (evento) => {
 
 ${__when(detalle(), () => __html`
   <div @click=${(evento) => { if (evento.target === evento.currentTarget) cerrarDetalle(); }} class="app-modal-fondo">
-    <div role="dialog" aria-modal="true" aria-label="Detalle de factura" class="app-modal app-modal-ancho">
+    <div role="dialog" aria-modal="true" aria-label="Productos de la factura pendiente" class="app-modal app-modal-ancho">
       <header class="app-modal-cabecera">
-        <h2>Factura #${detalle().factura.consecutivo} · ${detalle().factura.nombre}</h2>
+        <h2>Productos de la factura #${detalle().factura.consecutivo}</h2>
         <button type="button" aria-label="Cerrar" @click=${cerrarDetalle} class="app-modal-cerrar">×</button>
       </header>
 
@@ -127,33 +175,32 @@ ${__when(detalle(), () => __html`
             <table class="table table-sm">
               <thead>
                 <tr>
-                  <th>Código</th>
-                  <th>Descripción</th>
-                  <th>Talla</th>
-                  <th class="text-right">Precio</th>
+                  <th>#ID</th>
                   <th class="text-center">Cantidad</th>
-                  <th class="text-center">Desc.</th>
+                  <th>Descripción</th>
                   <th class="text-center">IVA</th>
-                  <th class="text-right">Total</th>
+                  <th class="text-center">Talla</th>
+                  <th class="text-center">Precio</th>
+                  <th class="text-center">Descuento</th>
+                  <th class="text-center">Total</th>
                 </tr>
               </thead>
               <tbody>
                 ${__repeat(detalle().productos, (producto, __indice) => producto.idproducto + '-' + producto.codigo, (producto, __indice) => __html`
                   <tr>
-                    <td>${producto.codigo}</td>
-                    <td>${producto.descripcion}</td>
-                    <td>${producto.talla}</td>
-                    <td class="text-right">${formatoMoneda(producto.precio)}</td>
+                    <td>${producto.idproducto}</td>
                     <td class="text-center">${producto.cantidad}</td>
-                    <td class="text-center">${producto.descuento}%</td>
-                    <td class="text-center">${producto.iva}%</td>
-                    <td class="text-right">${formatoMoneda(producto.total)}</td>
+                    <td>${producto.descripcion}</td>
+                    <td class="text-center">${indicador(producto.iva, 'Verde: tiene IVA | Gris: no tiene')}</td>
+                    <td class="text-center">${producto.talla}</td>
+                    <td class="text-center">${formatoMoneda(producto.precio)}</td>
+                    <td class="text-center">${indicador(producto.descuento, 'Verde: tiene descuento | Gris: no tiene')}</td>
+                    <td class="text-center">${formatoMoneda(producto.total)}</td>
                   </tr>
                 `)}
               </tbody>
             </table>
           </div>
-          <p class="app-total-detalle">Total productos: <strong>${formatoMoneda(totalDetalle())}</strong></p>
         `))}
       </div>
 
