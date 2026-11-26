@@ -222,6 +222,12 @@ class helper
     $paginas = ceil($cantidadRows / $maxPerPage);
     return array('paginas' => $paginas, 'InitLimit' => $InitLimit);
   }
+  public static function perPage($value, $default = 20)
+  {
+    $allowed = array(20, 50, 100, 500);
+    $value = (int) $value;
+    return in_array($value, $allowed, true) ? $value : $default;
+  }
   public static function uploadImage($index)
   {
     if ($_FILES['file']['error'] == 0) {

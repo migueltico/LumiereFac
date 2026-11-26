@@ -6,3 +6,6 @@ launch.json
 Reporte Total Facturas diarias
 /resource/
 /backups/
+
+# CodeGraph (índice local del código, no se versiona)
+.codegraph/

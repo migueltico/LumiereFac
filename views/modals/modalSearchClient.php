@@ -18,7 +18,7 @@
 
                 </div>
                 <nav aria-label="Page navigation example">
-                    <ul id="paginationModalCliente" data-init="0" class="pagination">
+                    <ul id="paginationModalCliente" data-init="0" class="pagination modern-pagination">
 
                     </ul>
                 </nav>

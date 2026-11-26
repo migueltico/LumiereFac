@@ -326,7 +326,7 @@ class facturacionController extends view
 
     public function searchProductCtrlQ()
     {
-        $product = product::searchCodeProductCtrlQ($_POST['toSearch'], $_POST['initLimit']);
+        $product = product::searchCodeProductCtrlQ($_POST['toSearch'], $_POST['initLimit'], help::perPage(isset($_POST['limit']) ? $_POST['limit'] : 20));
         header('Content-Type: application/json');
         echo json_encode($product);
     }

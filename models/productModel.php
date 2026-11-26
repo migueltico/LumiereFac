@@ -386,14 +386,15 @@ class productModel
      *
      * @return void
      */
-    public static function searchCodeProductCtrlQ($data, $nowPage)
+    public static function searchCodeProductCtrlQ($data, $nowPage, $limit = 20)
     {
         try {
             $con = new conexion();
-            $cantToshow = 50;
-            $totalRows = $con->SQR_ONEROW("SELECT COUNT(p.idproducto) AS cantidad FROM producto AS p WHERE p.descripcion LIKE '%$data%' OR p.marca LIKE '%$data%' AND p.estado = 1");
+            $cantToshow = $limit;
+            $totalRows = $con->SQR_ONEROW("SELECT COUNT(p.idproducto) AS cantidad FROM producto AS p WHERE (p.descripcion LIKE '%$data%' OR p.marca LIKE '%$data%' OR p.estilo LIKE '%$data%' OR p.codigo LIKE '%$data%') AND p.estado = 1");
             $totalRows = $totalRows['data']['cantidad'];
             $paginacion = helper::paginacion($totalRows, $cantToshow, $nowPage);
+            $paginacion['limit'] = $cantToshow;
             $init = $paginacion['InitLimit'];
 
             if (strpos($data, '%') !== false) {
@@ -443,11 +444,11 @@ class productModel
      *
      * @return void
      */
-    public static function searchProduct($data, $nowPage, $estado)
+    public static function searchProduct($data, $nowPage, $estado, $limit = 20)
     {
         try {
 
-            $cantToshow = 100;
+            $cantToshow = $limit;
             $data = trim($data);
             $con = new conexion();
             $totalRows = $con->SQR_ONEROW("SELECT COUNT(p.idproducto) AS cantidad FROM producto AS p WHERE (p.descripcion LIKE '%$data%' OR p.marca  LIKE '%$data%' OR p.estilo LIKE '%$data%' OR p.codigo LIKE '%$data%') AND p.estado = $estado");
@@ -455,6 +456,7 @@ class productModel
             // $totalRows = $con->SQR_ONEROW("sp_SearchProduct_Inventario('%$data%')");
             $totalRows = $totalRows['data']['cantidad'];
             $paginacion = helper::paginacion($totalRows, $cantToshow, $nowPage);
+            $paginacion['limit'] = $cantToshow;
             $init = $paginacion['InitLimit'];
             $result = [];
             if (strpos($data, '%') !== false) {

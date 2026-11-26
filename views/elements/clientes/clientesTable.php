@@ -1,3 +1,7 @@
+<?php $paginationContext = 'clientes'; ?>
+<div class="urlPagination" data-url="clientes/refreshClients">
+    <?php include(self::block('pagination')) ?>
+</div>
 <div class="table-responsive">
     <table class="table sort" id="sortable">
         <thead>
@@ -42,4 +46,7 @@
             <?php endforeach; ?>
         </tbody>
     </table>
+</div>
+<div class="urlPagination" data-url="clientes/refreshClients">
+    <?php include(self::block('pagination')) ?>
 </div>

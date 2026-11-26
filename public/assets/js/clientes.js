@@ -154,14 +154,48 @@ $("#bodyContent").on("click", "#clientes_edit_btnAddCliente", function (e) {
 })
 $("#bodyContent").on("click", "#clientes_RefreshClientes", refreshClients)
 
+// Paginacion de la lista de clientes
 function refreshClients() {
+    let search = document.getElementById('clientes_Search')
+    loadClientesTable(1, search ? search.value : "")
+}
+
+function loadClientesTable(page = 1, search = "", limit = null) {
     let img = ` <div class = "loading"><img src ="/public/assets/img/loading.gif" ></div>`;
     $(".loadTable").html('')
     $(".loadTable").append(img)
+    if (limit === null) {
+        let selector = document.querySelector('.pagination_clientes .paginationPerPage')
+        limit = selector ? selector.value : 20
+    }
+    let formData = new FormData()
+    formData.append("pagination", page)
+    formData.append("toSearch", search)
+    formData.append("limit", limit)
     fetch("clientes/refreshClients", {
-            method: "POST"
+            method: "POST",
+            body: formData
         }).then(resp => resp.text())
         .then(resp => {
             $(".loadTable").html(resp)
         })
 }
+
+$("#bodyContent").on("click", ".pagination_clientes .paginationItem", function () {
+    if ($(this).hasClass("disabled")) return
+    let search = document.getElementById('clientes_Search')
+    loadClientesTable(this.dataset.page, search ? search.value : "")
+})
+bindPaginationJump(".pagination_clientes", function (page) {
+    let search = document.getElementById('clientes_Search')
+    loadClientesTable(page, search ? search.value : "")
+})
+bindPaginationLimit(".pagination_clientes", function (limit) {
+    let search = document.getElementById('clientes_Search')
+    loadClientesTable(1, search ? search.value : "", limit)
+})
+$("#bodyContent").on("keypress", "#clientes_Search", function (e) {
+    if (e.charCode == 13) {
+        loadClientesTable(1, this.value)
+    }
+})

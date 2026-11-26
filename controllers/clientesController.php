@@ -21,9 +21,14 @@ class clientesController extends view
     public function index()
     {
         $icon = help::icon();
-        $clientes = cliente::getClientes();
+        $page = isset($_POST['pagination']) ? (int) $_POST['pagination'] : 1;
+        $limit = help::perPage(isset($_POST['limit']) ? $_POST['limit'] : 20);
+        $search = isset($_POST['toSearch']) ? $_POST['toSearch'] : '';
+        $clientes = cliente::getClientesPaginados($search, $page, $limit);
         $data["icons"] =  $icon['icons'];
         $data["clientes"] =  $clientes['data'];
+        unset($clientes['data']);
+        $data["paginationInfo"] = $clientes;
         echo view::renderElement('clientes/clientes', $data);
     }
     public function getClienteById()
@@ -75,14 +80,19 @@ class clientesController extends view
     public function refreshClients()
     {
         $icon = help::icon();
-        $clientes = cliente::getClientes();
+        $page = isset($_POST['pagination']) ? (int) $_POST['pagination'] : 1;
+        $limit = help::perPage(isset($_POST['limit']) ? $_POST['limit'] : 20);
+        $search = isset($_POST['toSearch']) ? $_POST['toSearch'] : '';
+        $clientes = cliente::getClientesPaginados($search, $page, $limit);
         $data["icons"] =  $icon['icons'];
         $data["clientes"] =  $clientes['data'];
+        unset($clientes['data']);
+        $data["paginationInfo"] = $clientes;
         echo view::renderElement('clientes/clientesTable', $data);
     }
     public function searchClient()
     {
-        $clientes = cliente::searchClient($_POST['toSearch'], $_POST['initLimit']);
+        $clientes = cliente::searchClient($_POST['toSearch'], $_POST['initLimit'], help::perPage(isset($_POST['limit']) ? $_POST['limit'] : 20));
         header('Content-Type: application/json');
         echo json_encode($clientes);
     }

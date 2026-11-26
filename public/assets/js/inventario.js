@@ -235,14 +235,23 @@ $('#bodyContent').on("click", ".devolucionTrasladoBtn", async function (e) {
 
 })
 //Pagination Inventario
-$('#bodyContent').on("click", ".paginationInventario", function (e) {
+$('#bodyContent').on("click", ".pagination_inventario .paginationItem", function (e) {
     let page = this.dataset.page
-    let search = document.getElementsByClassName('inputSearchPagination')[0].value
+    let search = document.getElementsByClassName('inputSearchPagination')[0]
 
-    //console.log(this.dataset.page)
     if (!$(this).hasClass("disabled")) {
-        loadTable(e, page, search)
+        loadTable(e, page, search ? search.value : "")
     }
+})
+//Salto directo: escribir el numero de pagina y presionar Ir (o Enter)
+bindPaginationJump(".pagination_inventario", function (page) {
+    let search = document.getElementsByClassName('inputSearchPagination')[0]
+    loadTable(null, page, search ? search.value : "")
+})
+//Filas por pagina: al cambiar, vuelve a la pagina 1
+bindPaginationLimit(".pagination_inventario", function (limit) {
+    let search = document.getElementsByClassName('inputSearchPagination')[0]
+    loadTable(null, 1, search ? search.value : "", limit)
 })
 //SE EJECUTA AL PRESIONAR ENTER EN EL INPUT DE BUSQUEDA EN INVENTARIO
 $('#bodyContent').on("keypress", "#productSearch", function (e) {
@@ -257,6 +266,8 @@ $('#bodyContent').on("keypress", "#productSearch", function (e) {
         let formData = new FormData()
         formData.append("toSearch", toSearch)
         formData.append('estado', (estado.checked ? 0 : 1))
+        let selectorLimit = document.querySelector('.pagination_inventario .paginationPerPage')
+        formData.append('limit', selectorLimit ? selectorLimit.value : 20)
         // formData.append('pagination', pagination)
         fetch("/inventario/search", {
             method: "POST",
@@ -692,15 +703,20 @@ function generarCodigo(e, modalId) {
         });
 }
 
-function loadTable(e, pagination, search = "") {
+function loadTable(e, pagination, search = "", limit = null) {
     let img = ` <div class = "loading"><img src ="/public/assets/img/loading.gif" ></div>`;
     let formData = new FormData()
     let url = document.getElementsByClassName('urlPagination')[0].dataset.url
     let estado = document.getElementById('checkestado')
+    if (limit === null) {
+        let selector = document.querySelector('.pagination_inventario .paginationPerPage')
+        limit = selector ? selector.value : 20
+    }
     //console.log(url);
     formData.append('estado', (estado.checked ? 0 : 1))
     formData.append('pagination', pagination)
     formData.append('toSearch', search)
+    formData.append('limit', limit)
     //console.log("To search: " + search);
     $(".loadTable").html('')
     $(".loadTable").append(img)

@@ -16,6 +16,35 @@ class clientesModel
         return $con->SQND("SELECT * FROM cliente");
     }
     /**
+     * Obtiene la lista de clientes paginada (con busqueda opcional)
+     */
+    public static function getClientesPaginados($search, $nowPage, $limit = 20)
+    {
+        $con = new conexion();
+        $search = trim(str_replace("'", "''", $search));
+        $cantToshow = $limit;
+
+        $total = $con->SQR_ONEROW("SELECT COUNT(c.idcliente) AS cantidad FROM cliente AS c WHERE (c.nombre LIKE '%$search%' OR c.cedula LIKE '%$search%')");
+        $totalRows = $total['data']['cantidad'];
+        $paginacion = help::paginacion($totalRows, $cantToshow, $nowPage);
+        $paginacion['limit'] = $cantToshow;
+        $init = $paginacion['InitLimit'];
+
+        $result = $con->SQND("SELECT c.idcliente, c.nombre, c.cedula, c.telefono, c.email, c.direccion FROM cliente AS c WHERE (c.nombre LIKE '%$search%' OR c.cedula LIKE '%$search%') ORDER BY c.idcliente ASC LIMIT $init, $cantToshow");
+
+        return array(
+            "data" => $result['data'],
+            "rows" => $result['rows'],
+            "cantidad" => $totalRows,
+            "nowPage" => $nowPage,
+            "paginacion" => $paginacion,
+            "nextpage" => (int) $nowPage + 1,
+            "previouspage" => (int) $nowPage - 1,
+            "error" => 0,
+            "msg" => "Se encontro resultado"
+        );
+    }
+    /**
      * Obtiene el cliente
      */
     public static function getClienteById($id)
@@ -46,14 +75,16 @@ class clientesModel
      *
      * @return void
      */
-    public static function searchClient($data, $nowPage)
+    public static function searchClient($data, $nowPage, $limit = 20)
     {
         $con = new conexion();
-        $totalRows = $con->SQR_ONEROW("SELECT COUNT(c.idcliente) AS cantidad FROM cliente AS c WHERE c.nombre LIKE '%$data%' OR c.cedula LIKE '%$data%' AND c.estado = 1");
+        $cantToshow = $limit;
+        $totalRows = $con->SQR_ONEROW("SELECT COUNT(c.idcliente) AS cantidad FROM cliente AS c WHERE (c.nombre LIKE '%$data%' OR c.cedula LIKE '%$data%') AND c.estado = 1");
         $totalRows = $totalRows['data']['cantidad'];
-        $paginacion = help::paginacion($totalRows, 16, $nowPage);
+        $paginacion = help::paginacion($totalRows, $cantToshow, $nowPage);
+        $paginacion['limit'] = $cantToshow;
         $init = $paginacion['InitLimit'];
-        $result = $con->SPCALL("CALL sp_searchClient('%$data%',$init ,16)");
+        $result = $con->SPCALL("CALL sp_searchClient('%$data%',$init ,$cantToshow)");
 
         if ($result['error'] == '00000'  &&  $result['rows'] > 0) {
             return array("data" =>  $result['data'], "rows" => $result['rows'], "cantidad" => $totalRows, "paginacion" => $paginacion, "nextpage" => (int) $nowPage + 1, "previouspage" => (int) $nowPage - 1, "error" => 0, "msg" => "Se encontro resultado");

@@ -661,12 +661,18 @@ function EditarDescuento() {
 		})
 }
 
-function SearchProductModalGeneral(toSearch, page) {
+function SearchProductModalGeneral(toSearch, page, limit) {
 	let formData = new FormData()
 	let initLimit = page
 
+	if (limit === undefined || limit === null) {
+		let selector = document.querySelector('#SearchProductModalGeneral .paginationPerPage')
+		limit = selector ? selector.value : 20
+	}
+
 	formData.append("toSearch", toSearch)
 	formData.append("initLimit", initLimit)
+	formData.append("limit", limit)
 	fetch("/facturacion/search/product/ctrlq", {
 			method: "POST",
 			body: formData
@@ -674,13 +680,7 @@ function SearchProductModalGeneral(toSearch, page) {
 		.then(resp => {
 			$('#contentSearchGeneral').html('')
 			let paginacion = resp.paginacion
-			let items = `<li class="page-item pre_nex ${resp.previouspage <= 0? 'disabled' : ''}" data-minpage="1" data-page="${resp.previouspage <= 0 ? 1 : resp.previouspage}"><p class="page-link">Previous</p></li>`
-			for (let index = 0; index < paginacion.paginas; index++) {
-				let pageNow = index + 1
-				items += `<li class="page-item paginationBtn ${pageNow == page? 'active' : ''}" data-page="${index+1}"><a class="page-link" href="#">${index+1}</a></li>`
-
-			}
-			items += `<li class="page-item pre_nex ${resp.nextpage > paginacion.paginas ? 'disabled' : ''}" data-maxpage="${paginacion.paginas }" data-page="${resp.nextpage >= paginacion.paginas ? paginacion.paginas : resp.nextpage}"><p class="page-link">Next</p></li>`
+			let items = buildPaginationItems(page, paginacion.paginas, { itemClass: "paginationBtn", navClass: "pre_nex", limit: paginacion.limit })
 
 			resp.data.map((el, i) => {
 				let url = el.image_url.split(',')
@@ -729,6 +729,17 @@ $('#bodyContent').on("click", "#paginationModal .pre_nex", function (e) {
 
 	SearchProductModalGeneral(valueInput, this.dataset.page)
 
+})
+
+//Salto directo a una pagina del modal de productos (general)
+bindPaginationJump("#SearchProductModalGeneral", function (page) {
+	let input = document.getElementById('SearchProductInputCtrlQGeneral')
+	SearchProductModalGeneral(input ? input.value : "", page)
+})
+//Filas por pagina en el modal (general)
+bindPaginationLimit("#SearchProductModalGeneral", function (limit) {
+	let input = document.getElementById('SearchProductInputCtrlQGeneral')
+	SearchProductModalGeneral(input ? input.value : "", 1, limit)
 })
 $('#bodyContent').on("click", ".deleteProductoDescuentoBtn", function (e) {
 	let id = this.dataset.id

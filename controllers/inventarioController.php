@@ -352,7 +352,7 @@ class inventarioController extends view
     $icon = help::icon();
     $categorias = product::getCategory();
     $tallas = product::getTallas();
-    $products = product::searchProduct('', (isset($_POST['pagination']) ? $_POST['pagination'] : 1), $estado);
+    $products = product::searchProduct('', (isset($_POST['pagination']) ? $_POST['pagination'] : 1), $estado, help::perPage(isset($_POST['limit']) ? $_POST['limit'] : 20));
     $cat_precios = admin::getCategoriaPrecios();
     $descuentos = product::getDescuentos();
     $data["products"] = $products['data'];
@@ -379,7 +379,7 @@ class inventarioController extends view
     $toSearch = $_POST['toSearch'];
     $estado = $_POST['estado'];
     $icon = help::icon();
-    $products = product::searchProduct($toSearch, (isset($_POST['pagination']) ? $_POST['pagination'] : 1), (isset($estado) ? $estado : 1));
+    $products = product::searchProduct($toSearch, (isset($_POST['pagination']) ? $_POST['pagination'] : 1), (isset($estado) ? $estado : 1), help::perPage(isset($_POST['limit']) ? $_POST['limit'] : 20));
     $categorias = product::getCategory();
     $tallas = product::getTallas();
     $cat_precios = admin::getCategoriaPrecios();

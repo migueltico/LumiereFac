@@ -2414,6 +2414,25 @@ $("#bodyContent").on(
 		searchClient(valueInput, this.dataset.page);
 	}
 );
+
+//Salto directo a una pagina en los modales de facturacion
+bindPaginationJump("#SearchProductModal", function (page) {
+	let input = document.getElementById("SearchProductInputCtrlQ");
+	SearchProductModalFact(input ? input.value : "", page);
+});
+bindPaginationJump("#SearchClientModal", function (page) {
+	let input = document.getElementById("SearchClient_input");
+	searchClient(input ? input.value : "", page);
+});
+//Filas por pagina en los modales de facturacion
+bindPaginationLimit("#SearchProductModal", function (limit) {
+	let input = document.getElementById("SearchProductInputCtrlQ");
+	SearchProductModalFact(input ? input.value : "", 1, limit);
+});
+bindPaginationLimit("#SearchClientModal", function (limit) {
+	let input = document.getElementById("SearchClient_input");
+	searchClient(input ? input.value : "", 1, limit);
+});
 $("#bodyContent").on("click", ".codeToAddInputSearch", function (e) {
 	$("#bodyContent #ScanCode").val("");
 	$("#bodyContent #ScanCode").val(this.innerText);
@@ -2542,12 +2561,18 @@ function saldoDevoluciones(fac) {
 		});
 }
 
-function SearchProductModalFact(toSearch, page) {
+function SearchProductModalFact(toSearch, page, limit) {
 	let formData = new FormData();
 	let initLimit = page;
 
+	if (limit === undefined || limit === null) {
+		let selector = document.querySelector("#SearchProductModal .paginationPerPage");
+		limit = selector ? selector.value : 20;
+	}
+
 	formData.append("toSearch", toSearch);
 	formData.append("initLimit", initLimit);
+	formData.append("limit", limit);
 	fetch("/facturacion/search/product/ctrlq", {
 		method: "POST",
 		body: formData,
@@ -2556,26 +2581,7 @@ function SearchProductModalFact(toSearch, page) {
 		.then((resp) => {
 			$("#contentSearchFac").html("");
 			let paginacion = resp.paginacion;
-			let items = `<li class="page-item pre_nex ${
-				resp.previouspage <= 0 ? "disabled" : ""
-			}" data-minpage="1" data-page="${
-				resp.previouspage <= 0 ? 1 : resp.previouspage
-			}"><p class="page-link">Previous</p></li>`;
-			for (let index = 0; index < paginacion.paginas; index++) {
-				let pageNow = index + 1;
-				items += `<li class="page-item paginationBtn ${
-					pageNow == page ? "active" : ""
-				}" data-page="${index + 1}"><a class="page-link" href="#">${
-					index + 1
-				}</a></li>`;
-			}
-			items += `<li class="page-item pre_nex ${
-				resp.nextpage > paginacion.paginas ? "disabled" : ""
-			}" data-maxpage="${paginacion.paginas}" data-page="${
-				resp.nextpage >= paginacion.paginas
-					? paginacion.paginas
-					: resp.nextpage
-			}"><p class="page-link">Next</p></li>`;
+			let items = buildPaginationItems(page, paginacion.paginas, { itemClass: "paginationBtn", navClass: "pre_nex", limit: paginacion.limit });
 
 			resp.data.map((el, i) => {
 				let url = el.image_url.split(",");
@@ -2657,12 +2663,18 @@ $("#bodyContent").on("click", "#SearchClient_inputBtn", function (e) {
 	searchClient("", 1);
 });
 
-function searchClient(toSearch, page) {
+function searchClient(toSearch, page, limit) {
 	let formData = new FormData();
 	let initLimit = page;
 
+	if (limit === undefined || limit === null) {
+		let selector = document.querySelector("#SearchClientModal .paginationPerPage");
+		limit = selector ? selector.value : 20;
+	}
+
 	formData.append("toSearch", toSearch);
 	formData.append("initLimit", initLimit);
+	formData.append("limit", limit);
 	fetch("/clientes/search/searchclient", {
 		method: "POST",
 		body: formData,
@@ -2671,26 +2683,7 @@ function searchClient(toSearch, page) {
 		.then((resp) => {
 			$("#contentSearchClient").html("");
 			let paginacion = resp.paginacion;
-			let items = `<li class="page-item pre_nexCliente ${
-				resp.previouspage <= 0 ? "disabled" : ""
-			}" data-minpage="1" data-page="${
-				resp.previouspage <= 0 ? 1 : resp.previouspage
-			}"><p class="page-link">Previous</p></li>`;
-			for (let index = 0; index < paginacion.paginas; index++) {
-				let pageNow = index + 1;
-				items += `<li class="page-item paginationBtn ${
-					pageNow == page ? "active" : ""
-				}" data-page="${index + 1}"><a class="page-link" href="#">${
-					index + 1
-				}</a></li>`;
-			}
-			items += `<li class="page-item pre_nexCliente ${
-				resp.nextpage > paginacion.paginas ? "disabled" : ""
-			}" data-maxpage="${paginacion.paginas}" data-page="${
-				resp.nextpage >= paginacion.paginas
-					? paginacion.paginas
-					: resp.nextpage
-			}"><p class="page-link">Next</p></li>`;
+			let items = buildPaginationItems(page, paginacion.paginas, { itemClass: "paginationBtn", navClass: "pre_nexCliente", limit: paginacion.limit });
 
 			resp.data.map((el, i) => {
 				let cliente = `    <div class="col-6">

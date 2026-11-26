@@ -627,3 +627,279 @@ button.btn svg {
     font-weight: 600;
     content: "*";
 }
+
+/* =========================================================================
+   Paginación moderna (compartida: inventario, modales de productos/clientes)
+   ========================================================================= */
+.pagination.modern-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.9rem 0 0.35rem;
+    margin: 0;
+    list-style: none;
+}
+
+.pagination.modern-pagination .page-item {
+    margin: 0;
+}
+
+.pagination.modern-pagination .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.3rem;
+    height: 2.3rem;
+    padding: 0 0.55rem;
+    border: 1px solid #e4e8ee;
+    border-radius: 0.65rem;
+    background: #fff;
+    color: #4b5563;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+        box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.pagination.modern-pagination .page-link:hover {
+    background: #f4f8ff;
+    border-color: #cfe3fb;
+    color: var(--secondColor, #0192ec);
+    transform: translateY(-1px);
+}
+
+.pagination.modern-pagination .page-link:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(0, 158, 255, 0.25);
+}
+
+.pagination.modern-pagination .page-item.active .page-link {
+    background: linear-gradient(180deg, var(--primaryColor, #009eff), var(--secondColor, #0192ec));
+    border-color: var(--secondColor, #0192ec);
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(1, 146, 236, 0.28);
+    transform: none;
+}
+
+.pagination.modern-pagination .page-item.disabled .page-link {
+    background: #f8fafc;
+    border-color: #eef1f5;
+    color: #c3cad4;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+.pagination.modern-pagination .page-item.ellipsis .page-link {
+    min-width: 1.4rem;
+    padding: 0 0.15rem;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: #9aa4b2;
+    letter-spacing: 0.05em;
+    cursor: default;
+}
+
+.pagination.modern-pagination .page-first .page-link,
+.pagination.modern-pagination .page-last .page-link {
+    color: #6b7280;
+    font-size: 0.95rem;
+}
+
+@media (max-width: 576px) {
+    .pagination.modern-pagination {
+        gap: 0.25rem;
+    }
+
+    .pagination.modern-pagination .page-first,
+    .pagination.modern-pagination .page-last {
+        display: none;
+    }
+
+    .pagination.modern-pagination .page-link {
+        min-width: 2rem;
+        height: 2rem;
+        border-radius: 0.55rem;
+        font-size: 0.8rem;
+    }
+}
+
+/* --- Filas por página --- */
+.pagination.modern-pagination .page-perpage {
+    margin-right: 0.35rem;
+}
+
+.pagination-perpage {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding-right: 0.45rem;
+    border-right: 1px solid #e9edf2;
+}
+
+.pagination-perpage-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+.paginationPerPage {
+    height: 2.3rem;
+    padding: 0 1.6rem 0 0.55rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #374151;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%236b7280' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.55rem center;
+    border: 1px solid #e4e8ee;
+    border-radius: 0.65rem;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    cursor: pointer;
+}
+
+.paginationPerPage:focus {
+    outline: none;
+    border-color: var(--primaryColor, #009eff);
+    box-shadow: 0 0 0 3px rgba(0, 158, 255, 0.18);
+}
+
+@media (max-width: 576px) {
+    .pagination-perpage-label {
+        display: none;
+    }
+
+    .paginationPerPage {
+        height: 2rem;
+        font-size: 0.8rem;
+    }
+}
+
+/* --- Ir a una página concreta: input + botón --- */
+.pagination.modern-pagination .page-jump {
+    margin-left: 0.4rem;
+}
+
+.pagination-jump {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding-left: 0.45rem;
+    border-left: 1px solid #e9edf2;
+}
+
+.pagination-jump-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+.paginationJumpInput {
+    width: 3.4rem;
+    height: 2.3rem;
+    padding: 0 0.35rem;
+    text-align: center;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #374151;
+    background: #fff;
+    border: 1px solid #e4e8ee;
+    border-radius: 0.65rem;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.paginationJumpInput::-webkit-outer-spin-button,
+.paginationJumpInput::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.paginationJumpInput:focus {
+    outline: none;
+    border-color: var(--primaryColor, #009eff);
+    box-shadow: 0 0 0 3px rgba(0, 158, 255, 0.18);
+}
+
+.paginationJumpInput.is-invalid {
+    border-color: #e11d48;
+    background: #fff1f2;
+    animation: paginationShake 0.28s ease;
+}
+
+.paginationJumpInput.is-clamped {
+    border-color: #f59e0b;
+    background: #fffbeb;
+}
+
+.paginationJumpBtn {
+    height: 2.3rem;
+    padding: 0 0.8rem;
+    border: 1px solid var(--secondColor, #0192ec);
+    border-radius: 0.65rem;
+    background: var(--secondColor, #0192ec);
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.paginationJumpBtn:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+}
+
+.paginationJumpBtn:active {
+    transform: none;
+}
+
+@keyframes paginationShake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    25% {
+        transform: translateX(-3px);
+    }
+    75% {
+        transform: translateX(3px);
+    }
+}
+
+@media (max-width: 576px) {
+    .pagination-jump-label {
+        display: none;
+    }
+
+    .pagination.modern-pagination .page-jump {
+        margin-left: 0;
+    }
+
+    .pagination-jump {
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    .paginationJumpInput {
+        width: 3rem;
+        height: 2rem;
+    }
+
+    .paginationJumpBtn {
+        height: 2rem;
+        padding: 0 0.6rem;
+    }
+}
