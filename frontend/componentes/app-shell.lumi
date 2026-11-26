@@ -71,6 +71,10 @@ onCleanup(effect(() => {
                   class:activo={item.ruta === ruta}
                   on:click={() => navegar(item.ruta)}
                 >{item.titulo}</button>
+              {:else if item.legacy}
+                <a class="app-item pendiente-legacy" href={item.legacy} title="Se abre en la aplicación anterior">
+                  {item.titulo}<small>legacy ↗</small>
+                </a>
               {:else}
                 <span class="app-item pendiente">{item.titulo}<small>en migración</small></span>
               {/if}
@@ -85,3 +89,4 @@ onCleanup(effect(() => {
 <main class="app-contenido">
   <div id="vista"></div>
 </main>
+

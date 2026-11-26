@@ -106,8 +106,8 @@ class appController
                 'icono' => $icons['box'],
                 'items' => array_filter(array(
                     $tiene('inv_modulo') ? array('titulo' => 'Lista de Productos', 'ruta' => '/app/productos', 'disponible' => true) : null,
-                    $tiene('stock_modulo') ? array('titulo' => 'Stock y Precios', 'ruta' => '/app/inventario/stock', 'disponible' => false) : null,
-                    $tiene('impr_modulo') ? array('titulo' => 'Impresión de etiquetas', 'ruta' => '/app/inventario/etiquetas', 'disponible' => false) : null,
+                    $tiene('stock_modulo') ? array('titulo' => 'Stock y Precios', 'ruta' => '/app/inventario/stock', 'disponible' => false, 'legacy' => '/dashboard#/inventario/addstock') : null,
+                    $tiene('impr_modulo') ? array('titulo' => 'Impresión de etiquetas', 'ruta' => '/app/inventario/etiquetas', 'disponible' => false, 'legacy' => '/dashboard#/inventario/impresion/etiquetas') : null,
                 )),
             ),
             array(
@@ -115,11 +115,11 @@ class appController
                 'titulo' => 'Facturación',
                 'icono' => $icons['calc'],
                 'items' => array_filter(array(
-                    $tiene('fac_modulo') ? array('titulo' => 'Facturar', 'ruta' => '/app/facturacion/facturar', 'disponible' => false) : null,
+                    $tiene('fac_modulo') ? array('titulo' => 'Facturar', 'ruta' => '/app/facturacion/facturar', 'disponible' => false, 'legacy' => '/dashboard#/facturacion/facturar') : null,
                     $tiene('caja_modulo') ? array('titulo' => 'Cajas', 'ruta' => '/app/facturacion/cajas', 'disponible' => true) : null,
                     $tiene('fac_pend_modulo') ? array('titulo' => 'Facturas Pendientes', 'ruta' => '/app/facturacion/pendientes', 'disponible' => true) : null,
                     $tiene('historial_diario_modulo') ? array('titulo' => 'Historial de Facturas', 'ruta' => '/app/facturacion/historial', 'disponible' => true) : null,
-                    $tiene('Apartados_modulo') ? array('titulo' => 'Apartados', 'ruta' => '/app/facturacion/apartados', 'disponible' => false) : null,
+                    $tiene('Apartados_modulo') ? array('titulo' => 'Apartados', 'ruta' => '/app/facturacion/apartados', 'disponible' => false, 'legacy' => '/dashboard#/facturacion/historial/apartados') : null,
                     $tiene('reprint_modulo') ? array('titulo' => 'Reimpresión de facturas', 'ruta' => '/app/facturacion/reprint', 'disponible' => true) : null,
                     $tiene('reportes_modulo') ? array('titulo' => 'Reportes', 'ruta' => '/app/reportes', 'disponible' => true) : null,
                 )),
@@ -169,6 +169,7 @@ class appController
         }));
     }
 }
+
 
 
 

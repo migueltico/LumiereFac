@@ -123,3 +123,22 @@ mantienen para no romper la app anterior (conviven hasta el final de la migraci�
 
 
 
+
+## Estado final de esta etapa
+
+Rutas SPA migradas y verificadas (17 rutas, `errors: []` en consola):
+
+`/app/dashboard`, `/app/clientes`, `/app/productos`, `/app/usuarios`,
+`/app/admin/general`, `/app/admin/gastos`, `/app/admin/categorias-precios`,
+`/app/admin/categorias-tallas`, `/app/admin/descuentos`, `/app/admin/descuentos-lote`,
+`/app/admin/ofertas`, `/app/roles`, `/app/facturacion/pendientes`,
+`/app/facturacion/historial`, `/app/facturacion/cajas`, `/app/facturacion/reprint`,
+`/app/reportes`.
+
+Pendiente antes de retirar el shell PHP antiguo:
+
+- **POS “Facturar”** (carrito, pagos, guardar factura): sigue en la app anterior.
+- **Apartados** (abonos/cancelaciones): sigue en la app anterior.
+- Los ítems pendientes del menú SPA abren la app anterior etiquetados **legacy ↗**.
+- El shell antiguo (`/dashboard` + `views/elements/*`) se conserva mientras
+  existan esas dos secciones; el resto de secciones ya no depende de él.

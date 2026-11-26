@@ -71,9 +71,13 @@ onCleanup(effect(() => {
             <li>
               ${__when(item.disponible, () => __html`
                 <button type="button" @click=${() => navegar(item.ruta)} class=${[`app-item`, (item.ruta === ruta) ? 'activo' : ''].filter(Boolean).join(" ")}>${item.titulo}</button>
+              `, __when(item.legacy, () => __html`
+                <a href=${item.legacy} title="Se abre en la aplicación anterior" class="app-item pendiente-legacy">
+                  ${item.titulo}<small>legacy ↗</small>
+                </a>
               `, () => __html`
                 <span class="app-item pendiente">${item.titulo}<small>en migración</small></span>
-              `)}
+              `))}
             </li>
           `)}
         </ul>
