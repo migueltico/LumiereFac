@@ -292,3 +292,7 @@
 .app-item.pendiente-legacy { color: #cbd5e1; text-decoration: none; opacity: 0.75; }
 .app-item.pendiente-legacy:hover { opacity: 1; color: #fff; background: rgba(255, 255, 255, 0.06); }
 .app-item.pendiente-legacy small { font-size: 10px; text-transform: uppercase; color: #93c5fd; }
+
+.app-cargar-mas { display: flex; justify-content: center; margin: 14px 0; }
+.app-log-datos { margin: 0; font-size: 10px; max-height: 70px; overflow: auto; white-space: pre-wrap; color: #475569; max-width: 340px; }
+.app-input-cantidad { max-width: 90px; margin: 0 auto; }

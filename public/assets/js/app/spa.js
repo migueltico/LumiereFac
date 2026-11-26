@@ -24,6 +24,8 @@ import '/js/app/componentes/pagina-facturacion-historial.js';
 import '/js/app/componentes/pagina-facturacion-cajas.js';
 import '/js/app/componentes/pagina-facturacion-reimpresion.js';
 import '/js/app/componentes/pagina-reportes.js';
+import '/js/app/componentes/pagina-historial-logs.js';
+import '/js/app/componentes/pagina-inventario-etiquetas.js';
 import '/js/app/componentes/pagina-admin-categorias-precios.js';
 import '/js/app/componentes/pagina-admin-categorias-tallas.js';
 import '/js/app/componentes/seccion-pendiente.js';
@@ -48,6 +50,8 @@ const RUTAS = [
   { path: '/app/facturacion/cajas', component: 'pagina-facturacion-cajas', titulo: 'Cajas' },
   { path: '/app/facturacion/reprint', component: 'pagina-facturacion-reimpresion', titulo: 'Reimpresión de facturas' },
   { path: '/app/reportes', component: 'pagina-reportes', titulo: 'Reportes' },
+  { path: '/app/historial', component: 'pagina-historial-logs', titulo: 'Historial de cambios' },
+  { path: '/app/inventario/etiquetas', component: 'pagina-inventario-etiquetas', titulo: 'Impresión de etiquetas' },
   { path: '/app/admin/categorias-precios', component: 'pagina-admin-categorias-precios', titulo: 'Categorías de precios' },
   { path: '/app/admin/categorias-tallas', component: 'pagina-admin-categorias-tallas', titulo: 'Categorías y tallas' },
   { path: '*', component: 'seccion-pendiente', titulo: 'En migración' },
@@ -120,6 +124,7 @@ async function arrancar() {
 }
 
 arrancar().catch((error) => mostrarError(error && error.message ? error.message : error));
+
 
 
 

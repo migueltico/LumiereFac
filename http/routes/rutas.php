@@ -174,6 +174,7 @@ route::get('/factura.json', 'facturacionController@facturaJson');
     route::group('reportes', function () {
         route::post('/', 'reportesController@index');
         route::get('/etiquetas', 'reportesController@etiquetasTallaEstilo');
+        route::post('/etiquetasPDF', 'reportesController@etiquetasTallaEstilo');
         route::post('/etiquetas', 'reportesController@etiquetasTallaEstiloPost');
         route::post('/rxfacDia', 'reportesController@rxfacDia');
         route::post('/rxCajas', 'reportesController@rxCajas');
@@ -194,6 +195,7 @@ route::get('/factura.json', 'facturacionController@facturaJson');
 
     //+++++++++++ Historial +++++++++++//
     route::group('historial', function () {
+        route::get('/logs.json', 'logsController@logsJson');
         route::post('/logs', 'logsController@index');
         route::post('/getLogs', 'logsController@getLogs');
         route::post('/getLogsRows', 'logsController@getLogsRows');

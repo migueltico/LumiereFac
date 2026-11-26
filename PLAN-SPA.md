@@ -142,3 +142,4 @@ Pendiente antes de retirar el shell PHP antiguo:
 - Los ítems pendientes del menú SPA abren la app anterior etiquetados **legacy ↗**.
 - El shell antiguo (`/dashboard` + `views/elements/*`) se conserva mientras
   existan esas dos secciones; el resto de secciones ya no depende de él.
+
