@@ -366,9 +366,44 @@ class inventarioController extends view
     $data["icons"] =  $icon['icons'];
     echo view::renderElement('inventario/productosTable', $data);
   }
+
+  /**
+   * Lista de productos en JSON para la interfaz Lumi (solo lectura).
+   * Endpoint aditivo: no reemplaza a /inventario/refresh/producttable.
+   */
+  public function productosJson()
+  {
+    $page = max(1, (int) ($_GET['page'] ?? 1));
+    $limit = help::perPage($_GET['limit'] ?? 20);
+    $search = (string) ($_GET['search'] ?? '');
+    $estado = ((int) ($_GET['estado'] ?? 1) === 0) ? 0 : 1;
+
+    $productos = product::searchProduct($search, $page, $estado, $limit);
+    $total = (int) ($productos['cantidad'] ?? 0);
+
+    $generator = new \Picqer\Barcode\BarcodeGeneratorSVG();
+    $items = array();
+
+    foreach (($productos['data'] ?: array()) as $producto) {
+      $urls = explode(',', (string) ($producto['image_url'] ?? ''));
+      $producto['imagen'] = ($urls[0] !== '') ? $urls[0] : '/public/assets/img/not-found.png';
+      $producto['barcode_svg'] = $generator->getBarcode((string) $producto['codigo'], $generator::TYPE_CODE_128);
+      $items[] = $producto;
+    }
+
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(array(
+      'items' => $items,
+      'total' => $total,
+      'page' => $page,
+      'limit' => $limit,
+      'pages' => $limit > 0 ? (int) ceil($total / $limit) : 1,
+      'estado' => $estado,
+    ), JSON_UNESCAPED_UNICODE);
+  }
+
   public function getProductById($var)
   {
-
     $products = product::getProductById($_POST['idproducto']);
     header('Content-Type: application/json');
     echo json_encode($products);

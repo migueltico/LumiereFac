@@ -704,6 +704,11 @@ function generarCodigo(e, modalId) {
 }
 
 function loadTable(e, pagination, search = "", limit = null) {
+    // Si la tabla Lumi está montada, ella se encarga de recargar.
+    if (document.querySelector('productos-tabla')) {
+        window.dispatchEvent(new CustomEvent('productos:actualizados'));
+        return;
+    }
     let img = ` <div class = "loading"><img src ="/public/assets/img/loading.gif" ></div>`;
     let formData = new FormData()
     let url = document.getElementsByClassName('urlPagination')[0].dataset.url
