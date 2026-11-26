@@ -27,6 +27,7 @@ import '/js/app/componentes/pagina-reportes.js';
 import '/js/app/componentes/pagina-historial-logs.js';
 import '/js/app/componentes/pagina-inventario-etiquetas.js';
 import '/js/app/componentes/pagina-inventario-stock.js';
+import '/js/app/componentes/pagina-facturacion-pos.js';
 import '/js/app/componentes/pagina-admin-categorias-precios.js';
 import '/js/app/componentes/pagina-admin-categorias-tallas.js';
 import '/js/app/componentes/seccion-pendiente.js';
@@ -54,6 +55,7 @@ const RUTAS = [
   { path: '/app/historial', component: 'pagina-historial-logs', titulo: 'Historial de cambios' },
   { path: '/app/inventario/etiquetas', component: 'pagina-inventario-etiquetas', titulo: 'Impresión de etiquetas' },
   { path: '/app/inventario/stock', component: 'pagina-inventario-stock', titulo: 'Stock y precios' },
+  { path: '/app/facturacion/facturar', component: 'pagina-facturacion-pos', titulo: 'Facturar' },
   { path: '/app/admin/categorias-precios', component: 'pagina-admin-categorias-precios', titulo: 'Categorías de precios' },
   { path: '/app/admin/categorias-tallas', component: 'pagina-admin-categorias-tallas', titulo: 'Categorías y tallas' },
   { path: '*', component: 'seccion-pendiente', titulo: 'En migración' },
@@ -126,6 +128,7 @@ async function arrancar() {
 }
 
 arrancar().catch((error) => mostrarError(error && error.message ? error.message : error));
+
 
 
 

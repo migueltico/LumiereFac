@@ -307,3 +307,24 @@
 .app-tabla-stock-acciones { display: flex; flex-direction: column; gap: 4px; min-width: 110px; }
 .app-paginacion { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 16px 0; }
 .app-paginacion span { font-size: 13px; color: #475569; }
+
+.app-pos { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .app-pos { grid-template-columns: 1fr; } }
+.app-pos-principal, .app-pos-lateral { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; }
+.app-pos-busqueda { display: flex; gap: 8px; margin-bottom: 10px; }
+.app-pos-resultados { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; max-height: 240px; overflow: auto; }
+.app-pos-resultado { text-align: left; border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.app-pos-resultado:hover { background: #eff6ff; border-color: #bfdbfe; }
+.app-pos-resultado small { color: #64748b; font-size: 11px; }
+.app-pos-tabla td, .app-pos-tabla th { vertical-align: middle; }
+.app-pos-totales { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; }
+.app-pos-totales div { display: flex; flex-direction: column; gap: 2px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; }
+.app-pos-totales span { font-size: 11px; color: #64748b; }
+.app-pos-total-grande { background: #eff6ff !important; border-color: #bfdbfe !important; }
+.app-pos-total-grande strong { font-size: 20px; color: #0b5ed7; }
+.app-pos-metodos { display: flex; flex-direction: column; gap: 6px; }
+.app-pos-metodos label { display: flex; align-items: center; gap: 8px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; font-size: 13px; cursor: pointer; }
+.app-pos-metodos label.app-pos-metodo-activo { background: #eff6ff; border-color: #93c5fd; }
+.app-pos-vuelto { font-size: 14px; color: #15803d; margin: 8px 0 0; }
+.app-pos-boton-facturar { width: 100%; margin-top: 14px; }
+.app-recibo-iframe { width: 100%; height: 60vh; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; }

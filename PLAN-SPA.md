@@ -144,3 +144,4 @@ Pendiente antes de retirar el shell PHP antiguo:
   existan esas dos secciones; el resto de secciones ya no depende de él.
 
 
+

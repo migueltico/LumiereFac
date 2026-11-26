@@ -115,7 +115,7 @@ class appController
                 'titulo' => 'Facturación',
                 'icono' => $icons['calc'],
                 'items' => array_filter(array(
-                    $tiene('fac_modulo') ? array('titulo' => 'Facturar', 'ruta' => '/app/facturacion/facturar', 'disponible' => false, 'legacy' => '/dashboard#/facturacion/facturar') : null,
+                    $tiene('fac_modulo') ? array('titulo' => 'Facturar', 'ruta' => '/app/facturacion/facturar', 'disponible' => true) : null,
                     $tiene('caja_modulo') ? array('titulo' => 'Cajas', 'ruta' => '/app/facturacion/cajas', 'disponible' => true) : null,
                     $tiene('fac_pend_modulo') ? array('titulo' => 'Facturas Pendientes', 'ruta' => '/app/facturacion/pendientes', 'disponible' => true) : null,
                     $tiene('historial_diario_modulo') ? array('titulo' => 'Historial de Facturas', 'ruta' => '/app/facturacion/historial', 'disponible' => true) : null,
@@ -169,6 +169,7 @@ class appController
         }));
     }
 }
+
 
 
 

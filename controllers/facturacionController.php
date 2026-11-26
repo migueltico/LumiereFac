@@ -280,6 +280,38 @@ class facturacionController extends view
         echo json_encode(array('items' => is_array($result) ? $result : array()), JSON_UNESCAPED_UNICODE);
     }
 
+    /**
+     * Preparación del POS: asigna la caja abierta del usuario y expone la sesión.
+     */
+    public function posEstadoJson()
+    {
+        $data = array(
+            ':id' => (int) $_SESSION['id'],
+            ':fecha' => date('Y-m-d'),
+        );
+        $result = fac::cajaAsignada($data);
+
+        if (is_array($result) && (int) ($result['rows'] ?? 0) > 0) {
+            $_SESSION['hasCaja'] = true;
+            $_SESSION['idcaja'] = $result['data']['idcaja'];
+            $caja = $result['data'];
+        } else {
+            $_SESSION['hasCaja'] = false;
+            $_SESSION['idcaja'] = '';
+            $caja = null;
+        }
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array(
+            'caja' => $caja,
+            'usuario' => array(
+                'id' => (int) $_SESSION['id'],
+                'nombre' => $_SESSION['nombre'] ?? '',
+            ),
+            'permisos' => isset($_SESSION['permisos']) && is_array($_SESSION['permisos']) ? array_keys($_SESSION['permisos']) : array(),
+        ), JSON_UNESCAPED_UNICODE);
+    }
+
     public function pendientes()
     {
         $icon = help::icon();
