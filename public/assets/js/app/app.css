@@ -229,3 +229,14 @@
 .app-seleccion { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; color: #475569; }
 .app-chip { border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
 .app-chip:hover { background: #dbeafe; }
+
+.app-permisos-grupo { border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+.app-permisos-cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.app-permisos-cabecera h2 { font-size: 16px; margin: 0; }
+.app-permisos-acciones { display: flex; gap: 6px; }
+.app-permisos-subgrupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.app-permisos-subgrupo h3 { font-size: 13px; color: #475569; margin: 0 0 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+.app-permiso { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #334155; padding: 4px 6px; border-radius: 6px; cursor: pointer; margin: 0; }
+.app-permiso-activo { background: #eff6ff; }
+.app-permiso input { margin-top: 2px; }
+.app-contador { font-size: 14px; color: #0b5ed7; }

@@ -28,6 +28,21 @@ class rolesController extends view
         $data['id'] = $_POST['id'];
         echo view::renderElement('roles/rolesTable', $data);
     }
+    /**
+     * Roles + catálogo de permisos para la SPA.
+     */
+    public function catalogosJson()
+    {
+        $roles = rols::getRols();
+        $catalogo = require __DIR__ . '/../config/permisos_catalogo.php';
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array(
+            'roles' => (is_array($roles) && isset($roles['data'])) ? $roles['data'] : array(),
+            'catalogo' => $catalogo,
+        ), JSON_UNESCAPED_UNICODE);
+    }
+
     public function getRolesPermisos()
     {
         $id[':idrol'] = $_POST['id'];

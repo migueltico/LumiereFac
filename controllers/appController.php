@@ -151,7 +151,7 @@ class appController
                 'titulo' => 'Permisos',
                 'icono' => $icons['lock'],
                 'items' => ($tiene('rol_modulo') || $rol === 1) ? array(
-                    array('titulo' => 'Permisos por Rol', 'ruta' => '/app/roles', 'disponible' => false),
+                    array('titulo' => 'Permisos por Rol', 'ruta' => '/app/roles', 'disponible' => true),
                 ) : array(),
             ),
             array(
@@ -169,6 +169,7 @@ class appController
         }));
     }
 }
+
 
 
 

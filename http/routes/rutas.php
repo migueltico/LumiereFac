@@ -156,6 +156,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::post('/verIdentificador', 'usuariosController@verIdentificador');
     //+++++++++++ ROLES +++++++++++//
     route::group('roles', function () {
+        route::get('/catalogos.json', 'rolesController@catalogosJson');
         route::post('/', 'rolesController@index');
         route::post('/getRoles', 'rolesController@getRoles');
         route::post('/newRol', 'rolesController@newRol');
