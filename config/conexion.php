@@ -10,6 +10,21 @@ class conexion
 
 	public $con;
 	private $statement;
+
+	/** Resultado uniforme cuando una consulta lanza una excepción. */
+	private function errorResult(\PDOException $e)
+	{
+		return array(
+			'rows' => 0,
+			'data' => array(),
+			'SQL' => null,
+			'estado' => false,
+			'error' => $e->getCode(),
+			'errorMsg' => array($e->getCode(), $e->getMessage()),
+			'generalError' => $e,
+		);
+	}
+
 	public function __construct($db = null)
 	{
 		try {
@@ -71,7 +86,7 @@ class conexion
 			return $return;
 		} catch (\PDOException $e) {
 			$this->disconnect();
-			return $e;
+			return $this->errorResult($e);
 		}
 	}
 	public function Multitransaction($sql, $datos)
@@ -130,7 +145,7 @@ class conexion
 			$return = $estado;
 			return $return;
 		} catch (\PDOException $e) {
-			return ["error" => $e];
+			return array('estado' => false, 'error' => $e->getCode(), 'errorMsg' => array($e->getCode(), $e->getMessage()), 'generalError' => $e);
 		}
 	}
 	public function SQI($sql, $datos)
@@ -149,7 +164,7 @@ class conexion
 			// Obtener el ID de la última inserción
 			return $return;
 		} catch (\PDOException $e) {
-			return ["error" => $e];
+			return array('estado' => false, 'error' => $e->getCode(), 'errorMsg' => array($e->getCode(), $e->getMessage()), 'generalError' => $e);
 		}
 	}
 
@@ -215,7 +230,7 @@ class conexion
 		} catch (\PDOException $e) {
 
 			$this->disconnect();
-			return $e;
+			return $this->errorResult($e);
 		}
 	}
 	/**
@@ -241,7 +256,7 @@ class conexion
 			return array("rows" => $cuenta, "data" => $row, "SQL" => $this->statement, 'estado' => false, 'error' => $this->statement->errorCode(), 'errorMsg' => $this->statement->errorInfo());
 		} catch (\PDOException $e) {
 			$this->disconnect();
-			return $e;
+			return $this->errorResult($e);
 		}
 	}
 	/**
@@ -294,7 +309,7 @@ class conexion
 			return $estado;
 		} catch (\PDOException $e) {
 			$this->disconnect();
-			return $e;
+			return $this->errorResult($e);
 		}
 	}
 	/**
@@ -351,7 +366,7 @@ class conexion
 			}
 		} catch (\PDOException $e) {
 			$this->disconnect();
-			return $e;
+			return $this->errorResult($e);
 		}
 	}
 	/**
@@ -401,7 +416,7 @@ class conexion
 			//return array("rows" => $cuenta, "data" => $row);
 		} catch (\PDOException $e) {
 			$this->disconnect();
-			return $e;
+			return $this->errorResult($e);
 		}
 	}
 	/**
@@ -443,7 +458,7 @@ class conexion
 			}
 		} catch (\PDOException $e) {
 			$this->disconnect();
-			return $e;
+			return $this->errorResult($e);
 		}
 	}
 	/**
@@ -465,8 +480,9 @@ class conexion
 			}
 		} catch (\PDOException $e) {
 			$this->disconnect();
-			return $e;
+			return $this->errorResult($e);
 		}
 	}
 }
+
 

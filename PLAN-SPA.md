@@ -117,3 +117,4 @@ mantienen para no romper la app anterior (conviven hasta el final de la migraci√
 
 
 
+

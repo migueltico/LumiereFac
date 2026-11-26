@@ -56,13 +56,13 @@ class adminModel
         $codigos = explode(",", $datos[':codigos']);
         $iddescuento =  $datos[':iddescuento'];
         $ok = true;
+        $iddescuento = (int) $iddescuento;
         foreach ($codigos as $codigo) {
-            $codigo = (int) $codigo;
-            $array[':codigo'] = $codigo;
-            $array[':iddescuento'] = (int) $iddescuento;
+            $codigoLimpio = addslashes(trim((string) $codigo));
+            if ($codigoLimpio === '') continue;
 
-            $result = $con->SQNDNR("UPDATE producto SET iddescuento = $iddescuento WHERE codigo=$codigo");
-            if ($result['error'] !== '00000') {
+            $result = $con->SQNDNR("UPDATE producto SET iddescuento = $iddescuento WHERE codigo = '$codigoLimpio'");
+            if (!is_array($result) || ($result['error'] ?? '00000') !== '00000') {
                 $ok = false;
             }
         }
@@ -273,3 +273,4 @@ class adminModel
         }
     }
 }
+

@@ -223,3 +223,9 @@
 .app-ayuda { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; }
 .app-ayuda p { margin: 4px 0; }
 .app-modal-ancho { max-width: 720px; }
+
+.app-busqueda { display: flex; gap: 8px; align-items: center; }
+.app-busqueda .form-control { min-width: 260px; }
+.app-seleccion { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; color: #475569; }
+.app-chip { border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.app-chip:hover { background: #dbeafe; }
