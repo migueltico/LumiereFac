@@ -428,7 +428,7 @@ class facturacionModel
     {
         $con = new conexion();
         $iduser = $_SESSION['id'];
-        $header = $con->SPCALL("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat, DATE_FORMAT(DATE_ADD(fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final FROM facturas  WHERE idusuario=$iduser AND tipo = 3 ORDER BY consecutivo DESC LIMIT 100");
+        $header = $con->SPCALL("SELECT f.*, c.nombre AS cliente, DATE_FORMAT(f.fecha,'%d-%m-%Y') fechaFormat, DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final FROM facturas f LEFT JOIN cliente c ON c.idcliente = f.idcliente WHERE f.idusuario=$iduser AND f.tipo = 3 ORDER BY f.consecutivo DESC LIMIT 100");
         $data = array();
         if ($header['rows'] > 0) {
             foreach ($header['data'] as $factura) {
@@ -622,3 +622,4 @@ class facturacionModel
         return $data;
     }
 }
+

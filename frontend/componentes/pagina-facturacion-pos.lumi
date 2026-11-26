@@ -11,7 +11,9 @@ const [carrito, setCarrito] = signal([]);
 const [busquedaCliente, setBusquedaCliente] = signal('');
 const [resultadosCliente, setResultadosCliente] = signal([]);
 const [cliente, setCliente] = signal({ id: 24, nombre: 'Genérico' });
+const [tipoVenta, setTipoVenta] = signal('1');
 const [metodo, setMetodo] = signal('efectivo');
+const [montoAbono, setMontoAbono] = signal('');
 const [montoRecibido, setMontoRecibido] = signal('');
 const [tarjeta, setTarjeta] = signal('');
 const [banco, setBanco] = signal('');
@@ -113,7 +115,15 @@ const ivaTotal = () =>
 
 const total = () => subtotal();
 
-const vuelto = () => (metodo() === 'efectivo' ? Number(montoRecibido() || 0) - total() : 0);
+const esApartado = () => tipoVenta() === '3';
+
+const abono = () => {
+  if (!esApartado()) return total();
+  const valor = Number(montoAbono() || 0);
+  return valor > 0 ? valor : total();
+};
+
+const vuelto = () => (metodo() === 'efectivo' && !esApartado() ? Number(montoRecibido() || 0) - total() : 0);
 
 const buscarCliente = async () => {
   const texto = busquedaCliente().trim();
@@ -161,11 +171,12 @@ const construirPayload = () => {
   const totalFactura = total();
   const impuesto = ivaTotal();
   const metodoPago = metodo();
+  const esVentaLocal = !esApartado();
 
   const methodMethods = {
     tipo: metodoPago,
-    monto: Number(totalFactura.toFixed(2)),
-    montoWithFormat: totalFactura.toFixed(2),
+    monto: Number((esVentaLocal ? totalFactura : abono()).toFixed(2)),
+    montoWithFormat: (esVentaLocal ? totalFactura : abono()).toFixed(2),
   };
 
   if (metodoPago === 'tarjeta') methodMethods.tarjeta = Number(tarjeta() || 0);
@@ -186,11 +197,11 @@ const construirPayload = () => {
     nameVendedor: usuario().nombre,
     methodPay: [{ methods: methodMethods, state: true }],
     cantidadArticulos: carrito().reduce((suma, linea) => suma + linea.cantidad, 0),
-    tipoVenta: 1,
+    tipoVenta: esVentaLocal ? 1 : 3,
     monto_envio: '0',
-    firstAbono: 0,
+    firstAbono: esVentaLocal ? 0 : 1,
     sendFac: 1,
-    estado: 1,
+    estado: esVentaLocal ? 1 : 0,
     hasPay: true,
     hasSaldo: false,
     saldo: false,
@@ -217,6 +228,17 @@ const guardarFactura = async () => {
     mostrarAviso('Completa banco y referencia de la transferencia');
     return;
   }
+  if (esApartado()) {
+    const valorAbono = Number(montoAbono() || 0);
+    if (valorAbono <= 0) {
+      mostrarAviso('Escribe el abono inicial del apartado');
+      return;
+    }
+    if (valorAbono > total()) {
+      mostrarAviso('El abono no puede ser mayor al total del apartado');
+      return;
+    }
+  }
 
   setGuardando(true);
   try {
@@ -233,14 +255,17 @@ const guardarFactura = async () => {
       return;
     }
 
+    const eraApartado = esApartado();
     setRecibo(html);
-    setTotalFactura(total());
+    setTotalFactura(eraApartado ? abono() : total());
     setCarrito([]);
     setMontoRecibido('');
+    setMontoAbono('');
     setTarjeta('');
     setBanco('');
     setReferencia('');
-    mostrarAviso('Factura generada correctamente');
+    setTipoVenta('1');
+    mostrarAviso(eraApartado ? 'Apartado creado correctamente' : 'Factura generada correctamente');
   } catch (error) {
     mostrarAviso('Error de conexión al guardar la factura');
   } finally {
@@ -289,6 +314,13 @@ const resultadosProductos = () => resultadosProducto();
   {:else}
     <div class="app-pos">
       <div class="app-pos-principal">
+        <div class="app-pos-tipos">
+          <button type="button" class="btn btn-sm" class:btn-primary={!esApartado()} class:btn-outline-secondary={esApartado()}
+                  on:click={() => setTipoVenta('1')}>Venta local</button>
+          <button type="button" class="btn btn-sm" class:btn-primary={esApartado()} class:btn-outline-secondary={!esApartado()}
+                  on:click={() => setTipoVenta('3')}>Apartado</button>
+        </div>
+
         <div class="app-pos-busqueda">
           <input class="form-control" placeholder="Código o descripción del producto" value={busquedaProducto()}
                  on:input={(evento) => setBusquedaProducto(evento.target.value)}
@@ -391,7 +423,14 @@ const resultadosProductos = () => resultadosProducto();
             </label>
           </div>
 
-          {#if metodo() === 'efectivo'}
+          {#if esApartado()}
+            <label class="app-campo ancho" style="margin-top: 10px">
+              <span>Abono inicial *</span>
+              <input class="form-control" type="number" step="0.01" placeholder={String(total().toFixed(2))}
+                     value={montoAbono()} on:input={(evento) => setMontoAbono(evento.target.value)} />
+            </label>
+            <p class="app-nota">Saldo pendiente: ₡ {dinero(total() - abono())}</p>
+          {:else if metodo() === 'efectivo'}
             <label class="app-campo ancho" style="margin-top: 10px">
               <span>Monto recibido</span>
               <input class="form-control" type="number" step="0.01" placeholder={String(total().toFixed(2))}
@@ -421,7 +460,7 @@ const resultadosProductos = () => resultadosProducto();
           {/if}
 
           <button type="button" class="btn btn-primary btn-lg app-pos-boton-facturar" on:click={guardarFactura} disabled={guardando()}>
-            {guardando() ? 'Guardando…' : `Facturar ₡ ${dinero(total())}`}
+            {guardando() ? 'Guardando…' : (esApartado() ? `Crear apartado ₡ ${dinero(abono())}` : `Facturar ₡ ${dinero(total())}`)}
           </button>
         </section>
       </aside>
@@ -433,7 +472,7 @@ const resultadosProductos = () => resultadosProducto();
   <div class="app-modal-fondo">
     <div class="app-modal app-modal-ancho" role="dialog" aria-modal="true" aria-label="Recibo de factura">
       <header class="app-modal-cabecera">
-        <h2>Factura generada · ₡ {dinero(totalFactura())}</h2>
+        <h2>Comprobante generado · ₡ {dinero(totalFactura())}</h2>
         <button type="button" class="app-modal-cerrar" aria-label="Cerrar" on:click={cerrarRecibo}>×</button>
       </header>
       <div class="app-modal-cuerpo">

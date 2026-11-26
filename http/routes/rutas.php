@@ -121,6 +121,7 @@ route::get('/factura.json', 'facturacionController@facturaJson');
         route::post('/cajas/obtenerEstadoCajaEstado', 'facturacionController@obtenerEstadoCajaEstado');
         route::post('/cajas/cerrarcajafinal', 'facturacionController@cerrarcajafinal');
         route::post('/apartados/getApartadosHasClient', 'facturacionController@getApartadosHasClient');
+route::get('/apartados.json', 'facturacionController@apartadosJson');
         route::post('/apartados/getProductsFromApartado', 'facturacionController@getProductsFromApartado');
         route::post('/apartados/setAbono', 'facturacionController@setAbono');
         route::post('/historial/diario', 'facturacionController@historialDiario');
@@ -242,3 +243,4 @@ route::get('/factura.json', 'facturacionController@facturaJson');
 // route::post('/tienda/producto', 'indexController@index', ["loginMiddleware@prueba"]);
 
 // route::post('/tienda/producto', 'indexController@index', ["loginMiddleware@prueba"]);
+

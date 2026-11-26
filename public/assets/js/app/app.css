@@ -328,3 +328,5 @@
 .app-pos-vuelto { font-size: 14px; color: #15803d; margin: 8px 0 0; }
 .app-pos-boton-facturar { width: 100%; margin-top: 14px; }
 .app-recibo-iframe { width: 100%; height: 60vh; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; }
+
+.app-pos-tipos { display: flex; gap: 8px; margin-bottom: 10px; }

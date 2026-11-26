@@ -119,7 +119,7 @@ class appController
                     $tiene('caja_modulo') ? array('titulo' => 'Cajas', 'ruta' => '/app/facturacion/cajas', 'disponible' => true) : null,
                     $tiene('fac_pend_modulo') ? array('titulo' => 'Facturas Pendientes', 'ruta' => '/app/facturacion/pendientes', 'disponible' => true) : null,
                     $tiene('historial_diario_modulo') ? array('titulo' => 'Historial de Facturas', 'ruta' => '/app/facturacion/historial', 'disponible' => true) : null,
-                    $tiene('Apartados_modulo') ? array('titulo' => 'Apartados', 'ruta' => '/app/facturacion/apartados', 'disponible' => false, 'legacy' => '/dashboard#/facturacion/historial/apartados') : null,
+                    $tiene('Apartados_modulo') ? array('titulo' => 'Apartados', 'ruta' => '/app/facturacion/apartados', 'disponible' => true) : null,
                     $tiene('reprint_modulo') ? array('titulo' => 'Reimpresión de facturas', 'ruta' => '/app/facturacion/reprint', 'disponible' => true) : null,
                     $tiene('reportes_modulo') ? array('titulo' => 'Reportes', 'ruta' => '/app/reportes', 'disponible' => true) : null,
                 )),
@@ -169,6 +169,7 @@ class appController
         }));
     }
 }
+
 
 
 

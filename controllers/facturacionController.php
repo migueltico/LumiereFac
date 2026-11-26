@@ -234,6 +234,13 @@ class facturacionController extends view
     /**
      * Cajas + usuarios para la SPA.
      */
+    public function apartadosJson()
+    {
+        $result = fac::apartadosSinCancelar();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('items' => is_array($result) ? $result : array()), JSON_UNESCAPED_UNICODE);
+    }
+
     public function cajasJson()
     {
         $cajas = fac::getCajas();
@@ -699,3 +706,4 @@ class facturacionController extends view
         echo view::renderElement('facturas/reciboSinproducto', $NewData);
     }
 }
+
