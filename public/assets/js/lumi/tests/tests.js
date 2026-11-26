@@ -1283,6 +1283,34 @@ const mountReactive = (templateFn) => {
   element.remove();
 }
 
+{
+  const el = document.createElement('lumi-table');
+  el.columns = [
+    { key: 'nombre', label: 'Nombre' },
+    { key: 'total', label: 'Total', type: 'number' },
+  ];
+  el.rows = [
+    { id: 3, nombre: 'C', total: 30 },
+    { id: 1, nombre: 'A', total: 10 },
+    { id: 2, nombre: 'B', total: 20 },
+  ];
+  el.rowKey = 'id';
+  el.sortable = true;
+  document.body.appendChild(el);
+  await wait(0);
+
+  const encabezados = el.querySelectorAll('thead th');
+  encabezados[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  await wait(0);
+  equal('table: ordena ascendente', el.querySelector('tbody tr').children[1].textContent.trim(), '10');
+
+  encabezados[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  await wait(0);
+  equal('table: ordena descendente', el.querySelector('tbody tr').children[1].textContent.trim(), '30');
+
+  el.remove();
+}
+
 /* ------------------------------------------------------------------ */
 /* Resultados                                                          */
 /* ------------------------------------------------------------------ */

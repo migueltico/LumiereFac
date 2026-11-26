@@ -81,7 +81,7 @@ defineComponent('clientes-tabla', {
     const cargandoSinDatos = consulta.loading() && filas.length === 0;
 
     const columnas = [
-      { key: 'idcliente', label: 'ID', align: 'center', width: '70px' },
+      { key: 'idcliente', label: 'ID', align: 'center', width: '70px', type: 'number' },
       { key: 'nombre', label: 'Nombre' },
       { key: 'cedula', label: 'Cédula', align: 'center' },
       { key: 'telefono', label: 'Teléfono', align: 'center' },
@@ -95,6 +95,7 @@ defineComponent('clientes-tabla', {
         key: 'accion',
         label: 'Acción',
         width: '110px',
+        sortable: false,
         render: (cliente) => html`
           <div class="btn-group clientes-acciones" role="group" aria-label="Acciones del cliente">
             <button type="button" class="btn btn-success btn-sm clientes_EditBtn"
@@ -146,6 +147,7 @@ defineComponent('clientes-tabla', {
         row-key="idcliente"
         .loading=${cargandoSinDatos}
         empty="No hay clientes que coincidan con la búsqueda"
+        sortable
       ></lumi-table>
 
       ${when(
