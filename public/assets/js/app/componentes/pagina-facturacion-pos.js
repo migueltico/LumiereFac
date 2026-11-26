@@ -19,6 +19,8 @@ const [resultadosCliente, setResultadosCliente] = signal([]);
 const [cliente, setCliente] = signal({ id: 24, nombre: 'Genérico' });
 const [tipoVenta, setTipoVenta] = signal('1');
 const [metodo, setMetodo] = signal('efectivo');
+const [montoEnvio, setMontoEnvio] = signal('0');
+const [pagoAhora, setPagoAhora] = signal(true);
 const [montoAbono, setMontoAbono] = signal('');
 const [montoRecibido, setMontoRecibido] = signal('');
 const [tarjeta, setTarjeta] = signal('');
@@ -119,9 +121,14 @@ const ivaTotal = () =>
     return suma + (porcentaje > 0 ? base - base / (1 + porcentaje / 100) : 0);
   }, 0);
 
-const total = () => subtotal();
+const total = () => subtotal() + envio();
 
 const esApartado = () => tipoVenta() === '3';
+const esEnvio = () => tipoVenta() === '2';
+const esVentaLocal = () => tipoVenta() === '1';
+const cobraAhora = () => !esEnvio() || pagoAhora();
+
+const envio = () => (esEnvio() ? Math.max(0, Number(montoEnvio() || 0)) : 0);
 
 const abono = () => {
   if (!esApartado()) return total();
@@ -177,12 +184,12 @@ const construirPayload = () => {
   const totalFactura = total();
   const impuesto = ivaTotal();
   const metodoPago = metodo();
-  const esVentaLocal = !esApartado();
+  const ventaLocal = esVentaLocal();
 
   const methodMethods = {
     tipo: metodoPago,
-    monto: Number((esVentaLocal ? totalFactura : abono()).toFixed(2)),
-    montoWithFormat: (esVentaLocal ? totalFactura : abono()).toFixed(2),
+    monto: Number((ventaLocal ? totalFactura : abono()).toFixed(2)),
+    montoWithFormat: (ventaLocal ? totalFactura : abono()).toFixed(2),
   };
 
   if (metodoPago === 'tarjeta') methodMethods.tarjeta = Number(tarjeta() || 0);
@@ -190,6 +197,8 @@ const construirPayload = () => {
     methodMethods.banco = banco();
     methodMethods.referencia = referencia();
   }
+
+  const formaPago = cobraAhora() ? [{ methods: methodMethods, state: true }] : [];
 
   return {
     items,
@@ -201,14 +210,14 @@ const construirPayload = () => {
     nameCliente: cliente().nombre,
     idVendedor: usuario().id,
     nameVendedor: usuario().nombre,
-    methodPay: [{ methods: methodMethods, state: true }],
+    methodPay: formaPago,
     cantidadArticulos: carrito().reduce((suma, linea) => suma + linea.cantidad, 0),
-    tipoVenta: esVentaLocal ? 1 : 3,
-    monto_envio: '0',
-    firstAbono: esVentaLocal ? 0 : 1,
+    tipoVenta: ventaLocal ? 1 : (esApartado() ? 3 : 2),
+    monto_envio: String(envio().toFixed(2)),
+    firstAbono: esApartado() ? 1 : 0,
     sendFac: 1,
-    estado: esVentaLocal ? 1 : 0,
-    hasPay: true,
+    estado: ventaLocal ? 1 : 0,
+    hasPay: cobraAhora(),
     hasSaldo: false,
     saldo: false,
     saldo_ref: '',
@@ -226,11 +235,11 @@ const guardarFactura = async () => {
     mostrarAviso('Agrega al menos un producto');
     return;
   }
-  if (metodo() === 'tarjeta' && !tarjeta().trim()) {
+  if (cobraAhora() && metodo() === 'tarjeta' && !tarjeta().trim()) {
     mostrarAviso('Escribe el número de tarjeta');
     return;
   }
-  if (metodo() === 'transferencia' && (!banco().trim() || !referencia().trim())) {
+  if (cobraAhora() && metodo() === 'transferencia' && (!banco().trim() || !referencia().trim())) {
     mostrarAviso('Completa banco y referencia de la transferencia');
     return;
   }
@@ -262,16 +271,21 @@ const guardarFactura = async () => {
     }
 
     const eraApartado = esApartado();
+    const eraEnvio = esEnvio();
     setRecibo(html);
     setTotalFactura(eraApartado ? abono() : total());
     setCarrito([]);
     setMontoRecibido('');
     setMontoAbono('');
+    setMontoEnvio('0');
+    setPagoAhora(true);
     setTarjeta('');
     setBanco('');
     setReferencia('');
     setTipoVenta('1');
-    mostrarAviso(eraApartado ? 'Apartado creado correctamente' : 'Factura generada correctamente');
+    mostrarAviso(
+      eraApartado ? 'Apartado creado correctamente' : (eraEnvio ? 'Envío creado correctamente' : 'Factura generada correctamente')
+    );
   } catch (error) {
     mostrarAviso('Error de conexión al guardar la factura');
   } finally {
@@ -320,9 +334,23 @@ const resultadosProductos = () => resultadosProducto();
     <div class="app-pos">
       <div class="app-pos-principal">
         <div class="app-pos-tipos">
-          <button type="button" @click=${() => setTipoVenta('1')} class=${[`btn btn-sm`, (!esApartado()) ? 'btn-primary' : '', (esApartado()) ? 'btn-outline-secondary' : ''].filter(Boolean).join(" ")}>Venta local</button>
+          <button type="button" @click=${() => setTipoVenta('1')} class=${[`btn btn-sm`, (esVentaLocal()) ? 'btn-primary' : '', (!esVentaLocal()) ? 'btn-outline-secondary' : ''].filter(Boolean).join(" ")}>Venta local</button>
+          <button type="button" @click=${() => setTipoVenta('2')} class=${[`btn btn-sm`, (esEnvio()) ? 'btn-primary' : '', (!esEnvio()) ? 'btn-outline-secondary' : ''].filter(Boolean).join(" ")}>Envío</button>
           <button type="button" @click=${() => setTipoVenta('3')} class=${[`btn btn-sm`, (esApartado()) ? 'btn-primary' : '', (!esApartado()) ? 'btn-outline-secondary' : ''].filter(Boolean).join(" ")}>Apartado</button>
         </div>
+
+        ${__when(esEnvio(), () => __html`
+          <div class="app-pos-envio">
+            <label class="app-campo">
+              <span>Monto de envío</span>
+              <input type="number" min="0" step="0.01" .value=${montoEnvio()} @input=${(evento) => setMontoEnvio(evento.target.value)} class="form-control" />
+            </label>
+            <label class="app-pos-pago-ahora">
+              <input type="checkbox" ?checked=${pagoAhora()} @change=${(evento) => setPagoAhora(evento.target.checked)} />
+              Pago ahora (si lo desmarcas queda contra entrega)
+            </label>
+          </div>
+        `)}
 
         <div class="app-pos-busqueda">
           <input placeholder="Código o descripción del producto" .value=${busquedaProducto()} @input=${(evento) => setBusquedaProducto(evento.target.value)} @keydown=${(evento) => { if (evento.key === 'Enter') buscarProducto(); }} class="form-control" />
@@ -382,6 +410,7 @@ const resultadosProductos = () => resultadosProducto();
         <div class="app-pos-totales">
           <div><span>Artículos</span><strong>${carrito().reduce((suma, linea) => suma + linea.cantidad, 0)}</strong></div>
           <div><span>Subtotal</span><strong>₡ ${dinero(subtotal())}</strong></div>
+          ${__when(esEnvio(), () => __html`<div><span>Envío</span><strong>₡ ${dinero(envio())}</strong></div>`)}
           <div><span>IVA incluido</span><strong>₡ ${dinero(ivaTotal())}</strong></div>
           <div class="app-pos-total-grande"><span>Total</span><strong>₡ ${dinero(total())}</strong></div>
         </div>
@@ -409,6 +438,7 @@ const resultadosProductos = () => resultadosProducto();
 
         <section class="app-subseccion">
           <header class="app-subcabecera"><h2>Pago</h2></header>
+          ${__when(cobraAhora(), () => __html`
           <div class="app-pos-metodos">
             <label class=${[(metodo() === 'efectivo') ? 'app-pos-metodo-activo' : ''].filter(Boolean).join(" ")}>
               <input type="radio" name="metodo" ?checked=${metodo() === 'efectivo'} @change=${() => setMetodo('efectivo')} /> Efectivo
@@ -454,9 +484,16 @@ const resultadosProductos = () => resultadosProducto();
               <input .value=${referencia()} @input=${(evento) => setReferencia(evento.target.value)} class="form-control" />
             </label>
           `)}
+          `, () => __html`
+            <p class="app-nota">Pago contra entrega: la factura queda pendiente y se cobra al entregar.</p>
+          `)}
 
           <button type="button" @click=${guardarFactura} ?disabled=${guardando()} class="btn btn-primary btn-lg app-pos-boton-facturar">
-            ${guardando() ? 'Guardando…' : (esApartado() ? `Crear apartado ₡ ${dinero(abono())}` : `Facturar ₡ ${dinero(total())}`)}
+            ${guardando()
+              ? 'Guardando…'
+              : (esApartado()
+                ? `Crear apartado ₡ ${dinero(abono())}`
+                : (esEnvio() ? `Crear envío ₡ ${dinero(total())}` : `Facturar ₡ ${dinero(total())}`))}
           </button>
         </section>
       </aside>
