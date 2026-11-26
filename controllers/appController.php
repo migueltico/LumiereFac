@@ -105,7 +105,7 @@ class appController
                 'titulo' => 'Inventario',
                 'icono' => $icons['box'],
                 'items' => array_filter(array(
-                    $tiene('inv_modulo') ? array('titulo' => 'Lista de Productos', 'ruta' => '/app/productos', 'disponible' => false) : null,
+                    $tiene('inv_modulo') ? array('titulo' => 'Lista de Productos', 'ruta' => '/app/productos', 'disponible' => true) : null,
                     $tiene('stock_modulo') ? array('titulo' => 'Stock y Precios', 'ruta' => '/app/inventario/stock', 'disponible' => false) : null,
                     $tiene('impr_modulo') ? array('titulo' => 'Impresión de etiquetas', 'ruta' => '/app/inventario/etiquetas', 'disponible' => false) : null,
                 )),
@@ -169,3 +169,4 @@ class appController
         }));
     }
 }
+

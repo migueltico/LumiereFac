@@ -65,6 +65,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     //+++++++++++ INVENTARIO +++++++++++//
     route::group('inventario', function () {
         route::get('/productos.json', 'inventarioController@productosJson');
+        route::get('/catalogos.json', 'inventarioController@catalogosJson');
         route::post('/listarproductos', 'inventarioController@index');
         route::post('/addtableProduct/getproductTraslado', 'inventarioController@getproductTraslado');
         route::post('/getTrasladobyId', 'inventarioController@getTrasladobyId');

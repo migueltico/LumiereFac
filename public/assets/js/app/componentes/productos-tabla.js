@@ -227,19 +227,22 @@ const columnas = [
         <div class="btn-group productos-acciones" role="group" aria-label="Acciones del producto">
           <button type="button" class="btn btn-success btn-sm EditProductBtn"
                   data-toggle="modal" data-target="#EditProduct"
-                  data-idProductEdit=${producto.idproducto} title="Editar producto">
+                  data-idProductEdit=${producto.idproducto} title="Editar producto"
+                  @click=${(evento) => { evento.stopPropagation(); this.emit('editar', producto); }}>
             ${unsafeHTML(ICONO_EDITAR)}
           </button>
           <button type="button" class="btn btn-primary btn-sm SeeImgProduct"
                   data-toggle="modal" data-target="#galleryShow"
                   data-urls=${producto.image_url || ''} data-name=${producto.descripcion}
-                  data-idProductEdit=${producto.idproducto} title="Ver imágenes">
+                  data-idProductEdit=${producto.idproducto} title="Ver imágenes"
+                  @click=${(evento) => { evento.stopPropagation(); this.emit('imagenes', producto); }}>
             ${unsafeHTML(ICONO_VER)}
           </button>
           <button type="button" class="btn btn-info btn-sm printToast"
                   data-idProduct=${producto.codigo} data-name=${producto.descripcion}
                   data-precio=${producto.precio_venta} data-talla=${producto.talla || ''}
-                  data-estilo=${producto.estilo || ''} title="Agregar a la cola de impresión">
+                  data-estilo=${producto.estilo || ''} title="Agregar a la cola de impresión"
+                  @click=${(evento) => { evento.stopPropagation(); this.emit('imprimir', producto); }}>
             ${unsafeHTML(ICONO_IMPRIMIR)}
           </button>
           ${when(

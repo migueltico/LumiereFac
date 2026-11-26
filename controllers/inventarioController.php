@@ -402,6 +402,37 @@ class inventarioController extends view
     ), JSON_UNESCAPED_UNICODE);
   }
 
+  /**
+   * Catálogos para el formulario de productos de la SPA.
+   */
+  public function catalogosJson()
+  {
+    $dbs = $GLOBALS['DB_NAME'];
+    $dbActual = $dbs[$_SESSION['db'] ?? ''] ?? null;
+
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(array(
+      'db' => $_SESSION['db'] ?? '',
+      'dbName' => $dbActual,
+      'categorias' => self::listaCatalogo(product::getCategory($dbs), $dbActual),
+      'categoriasPrecio' => self::listaCatalogo(admin::getCategoriaPrecios($dbs), $dbActual),
+      'tallas' => self::listaCatalogo(product::getTallas($dbs), $dbActual),
+      'descuentos' => self::listaCatalogo(product::getDescuentos(), $dbActual),
+      'ofertas' => self::listaCatalogo(admin::getAllOfertas(), $dbActual),
+    ), JSON_UNESCAPED_UNICODE);
+  }
+
+  /** Normaliza las distintas formas en que los modelos devuelven catálogos. */
+  private static function listaCatalogo($resultado, $dbActual)
+  {
+    if (!is_array($resultado)) return array();
+    if (isset($resultado['data']) && is_array($resultado['data'])) return $resultado['data'];
+    if ($dbActual && isset($resultado[$dbActual]['data']) && is_array($resultado[$dbActual]['data'])) {
+      return $resultado[$dbActual]['data'];
+    }
+    return array_values(array_filter($resultado, 'is_array'));
+  }
+
   public function getProductById($var)
   {
     $products = product::getProductById($_POST['idproducto']);
@@ -447,8 +478,8 @@ class inventarioController extends view
 
   public function addproduct()
   {
-    $dbs = explode(";", $_POST['dbs']);
-    $combos = explode(";", $_POST['combos']);
+    $dbs = array_values(array_filter(explode(";", (string) $_POST['dbs'])));
+    $combos = array_values(array_filter(explode(";", (string) $_POST['combos'])));
     $sameCode = help::validarCodeAllDBs($_POST["codigoBarras"], $dbs);
     if (!$sameCode) {
       $datos = array(
@@ -467,7 +498,8 @@ class inventarioController extends view
         ":categoriaPrecio" => null,
         ":urls" => $_POST["urls"]
       );
-      $urls = upload::uploads();
+      $archivos = isset($_FILES['file']) && isset($_FILES['file']['name'][0]) && $_FILES['file']['name'][0] !== '';
+      $urls = $archivos ? upload::uploads() : array('urls' => array());
       $datos[":urls"] = implode(",", $urls['urls']);
       $addProduct = product::Addproduct($datos, $dbs, $combos);
 
@@ -487,11 +519,17 @@ class inventarioController extends view
 
   public function updateProduct($var)
   {
-    if ($_FILES['file']['name'][0] !== '') {
+    $archivos = isset($_FILES['file']) && isset($_FILES['file']['name'][0]) && $_FILES['file']['name'][0] !== '';
+
+    if ($archivos) {
       $urlImg = upload::uploads();
       $urls = implode(",", $urlImg['urls']);
     } else {
-      $urls = '';
+      // Sin imágenes nuevas se conservan las actuales (antes se borraban).
+      $actual = product::getProductById((int) $_POST["idproducto"]);
+      $filaActual = $actual['data'] ?? array();
+      if (isset($filaActual[0]) && is_array($filaActual[0])) $filaActual = $filaActual[0];
+      $urls = $filaActual['image_url'] ?? '';
     }
     $datos = array(
       ":descripcion" => $_POST["descripcion"],
@@ -578,3 +616,4 @@ class inventarioController extends view
     echo json_encode($result);
   }
 }
+

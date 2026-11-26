@@ -11,6 +11,7 @@ import '/js/app/componentes/app-shell.js';
 import '/js/app/componentes/pagina-inicio.js';
 import '/js/app/componentes/pagina-clientes.js';
 import '/js/app/componentes/pagina-usuarios.js';
+import '/js/app/componentes/pagina-productos.js';
 import '/js/app/componentes/seccion-pendiente.js';
 
 const raiz = document.getElementById('lumi-app');
@@ -20,6 +21,7 @@ const RUTAS = [
   { path: '/app/inicio', component: 'pagina-inicio', titulo: 'Inicio' },
   { path: '/app/clientes', component: 'pagina-clientes', titulo: 'Clientes' },
   { path: '/app/usuarios', component: 'pagina-usuarios', titulo: 'Usuarios' },
+  { path: '/app/productos', component: 'pagina-productos', titulo: 'Productos' },
   { path: '*', component: 'seccion-pendiente', titulo: 'En migración' },
 ];
 
@@ -90,5 +92,6 @@ async function arrancar() {
 }
 
 arrancar().catch((error) => mostrarError(error && error.message ? error.message : error));
+
 
 

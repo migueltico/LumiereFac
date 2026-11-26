@@ -113,3 +113,4 @@ mantienen para no romper la app anterior (conviven hasta el final de la migraci√
 - Los tags de componente deben llevar guion (`pagina-clientes`, `usuarios-tabla`);
   el compilador usa el nombre del archivo como tag.
 
+
