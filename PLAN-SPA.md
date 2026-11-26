@@ -147,3 +147,12 @@ Pendiente antes de retirar el shell PHP antiguo:
 
 
 
+
+## Retiro del legacy (completado)
+
+- `/dashboard` y `/dashboard/` redirigen a `/app`; el login también entra directo al SPA.
+- Se eliminaron el shell PHP antiguo (`views/blocks`, `views/template`, `views/dashboard`), los fragmentos de `views/elements` que no sirven APIs y los controladores legacy (`indexController`, `sucursalController`).
+- Se eliminaron todo el JS legacy (`main.js`, `menu.js`, dashboard/clientes/usuarios/roles/facturacion/inventario/reportes/logs/admin/sucursal y librerías jQuery/Bootstrap/SweetAlert/Chart.js) y los CSS antiguos; solo quedan `main.min.css` (login) y `js/app/app.css` (SPA).
+- `http/routes/rutas.php` quedó reducido a: sesión/shell SPA, `/api/*`, JSON de todas las secciones, guardados, PDF/Excel de reportes y recibos/comprobantes imprimibles.
+- Vistas que se conservan a propósito (las usan las APIs): recibos `facturaVenta`, `reciboApartado`, `reciboSinproducto`, reporte `facturaReporte` y el árbol `views/elements/reportes/*` (HTML/PDF de reportes y etiquetas) + `modalReportDetalle`.
+- Verificación: 22 rutas SPA con `errors: []`, endpoints JSON 200, reportes HTML/PDF 200, login y redirect OK; suite Lumi 175/175.

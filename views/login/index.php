@@ -75,7 +75,7 @@
         msgDiv.style.display = "block";
         msgText.textContent = data.msg
         setTimeout(() => {
-          window.location = "/dashboard"
+          window.location = "/app"
         }, 1000);
 
       }
