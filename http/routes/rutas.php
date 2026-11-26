@@ -126,6 +126,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     });
     //+++++++++++ USUARIOS +++++++++++//
     route::group('usuarios', function () {
+        route::get('/lista.json', 'usuariosController@listaJson');
         route::post('/', 'usuariosController@index');
         route::post('/setUser', 'usuariosController@setUser');
         route::post('/getUserById', 'usuariosController@getUserById');

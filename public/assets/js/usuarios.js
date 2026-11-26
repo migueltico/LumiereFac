@@ -12,15 +12,16 @@ $("#bodyContent").on("click", "#usuarios_add_btnAddUsuarios", function (e) {
 			//console.log(resp);
 			if (resp.error == "00000") {
 				document.getElementById("usuarios_AddUsuariosForm").reset();
+				window.dispatchEvent(new CustomEvent('usuarios:actualizados'));
 				Swal.fire(
 					{
 						position: "top",
-						title: "Cliente Agregado",
+						title: "Usuario agregado",
 						icon: "success",
 						confirmButtonText: "OK",
 						timer: 2500,
 					},
-					$("#clientes_addCliente").modal("toggle")
+					$("#usuarios_addUsuario").modal("hide")
 				);
 			} else if (resp.error === "CLIENTE00002") {
 				Swal.fire({
@@ -127,7 +128,7 @@ function loadDataEditModelUsers(el, formId) {
 						confirmButtonText: "OK",
 						timer: 2500,
 					},
-					$("#usuarios_editUsuario").modal("toggle")
+					$("#usuarios_editUsuario").modal("hide")
 				);
 			}
 		});
@@ -191,6 +192,7 @@ $("#bodyContent").on("click", "#usuarios_edit_btneditUsuarios", function (e) {
 				document
 					.getElementById("usuarios_editUsuariosForm")
 					.reset();
+				window.dispatchEvent(new CustomEvent('usuarios:actualizados'));
 				Swal.fire(
 					{
 						position: "top",
@@ -199,7 +201,7 @@ $("#bodyContent").on("click", "#usuarios_edit_btneditUsuarios", function (e) {
 						confirmButtonText: "OK",
 						timer: 2500,
 					},
-					$("#usuarios_editUsuario").modal("toggle")
+					$("#usuarios_editUsuario").modal("hide")
 				);
 			} else {
 				Swal.fire({
@@ -405,3 +407,4 @@ function SetNewUserPassword() {
 			//console.log(resp);
 		});
 }
+

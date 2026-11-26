@@ -903,3 +903,9 @@ button.btn svg {
         padding: 0 0.6rem;
     }
 }
+/* Sección activa en el menú (router de Lumi) */
+.lateral .dataLink.ruta-activa {
+    background: rgba(1, 146, 236, 0.18);
+    border-left: 3px solid #0192ec;
+}
+

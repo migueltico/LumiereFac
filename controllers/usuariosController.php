@@ -29,6 +29,35 @@ class usuariosController extends view
         $data["rols"] =  $rols['data'];
         echo view::renderElement('usuarios/usuarios', $data);
     }
+
+    /**
+     * Lista de usuarios en JSON para la interfaz Lumi (solo lectura).
+     * Endpoint aditivo: no reemplaza la vista POST /usuarios.
+     */
+    public function listaJson()
+    {
+        $users = users::getUsers();
+        $lista = (is_array($users) && isset($users['data']) && is_array($users['data'])) ? $users['data'] : array();
+        $items = array();
+
+        foreach ($lista as $user) {
+            if ((int) ($user['estado'] ?? 0) === 3) continue;
+            $items[] = array(
+                'idusuario' => $user['idusuario'] ?? null,
+                'nombre' => $user['nombre'] ?? '',
+                'usuario' => $user['usuario'] ?? '',
+                'email' => $user['email'] ?? '',
+                'telefono' => $user['telefono'] ?? '',
+                'direccion' => $user['direccion'] ?? '',
+                'estado' => (int) ($user['estado'] ?? 0),
+                'roles' => $user['roles'] ?? '',
+                'identificador' => $user['identificador'] ?? null,
+            );
+        }
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('items' => $items, 'total' => count($items)), JSON_UNESCAPED_UNICODE);
+    }
     public function setUser($var)
     {
         $nombre = explode(" ", $_POST['nombre']);
