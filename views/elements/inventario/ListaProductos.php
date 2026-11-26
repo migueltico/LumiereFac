@@ -15,7 +15,7 @@
 
   <div class="card-body">
     <div data-lumi="productos-tabla"
-      data-lumi-module="/js/componentes/productos-tabla.js"
+      data-lumi-module="/js/app/componentes/productos-tabla.js"
       data-props='{"puedeEliminar": <?= array_key_exists("inv_eliminar", $_SESSION["permisos"]) ? "true" : "false" ?>}'></div>
   </div>
 
@@ -24,3 +24,4 @@
 </div>
 
 <script src="/js/lumi/boot.js"></script>
+

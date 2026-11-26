@@ -1,0 +1,28 @@
+{
+  "name": "lumi-language",
+  "displayName": "Lumi (.lumi)",
+  "description": "Resaltado de sintaxis para componentes .lumi de Lumi (markup + script + style).",
+  "version": "0.1.0",
+  "publisher": "lumiere",
+  "engines": {
+    "vscode": "^1.60.0"
+  },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "lumi",
+        "aliases": ["Lumi", "lumi"],
+        "extensions": [".lumi"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "lumi",
+        "scopeName": "text.html.lumi",
+        "path": "./syntaxes/lumi.tmLanguage.json"
+      }
+    ]
+  }
+}

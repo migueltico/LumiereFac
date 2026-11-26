@@ -232,6 +232,13 @@ npm run lumi:watch     # recompila al guardar
   El despliegue puede ejecutar `npm run lumi:build` antes de publicar.
   Nunca se compila en el navegador.
 
+**VS Code**: `.vscode/settings.json` asocia `*.lumi` con HTML (colores base).
+Para resaltar también las directivas de Lumi:
+
+```powershell
+code --install-extension .vscode/extensions/lumi-language
+```
+
 ### Componentes en JavaScript (defineComponent)
 
 Estructura de tres secciones — **css**, **script** y **html** — más los props.

@@ -1,0 +1,14 @@
+{
+  "files.associations": {
+    "*.lumi": "html"
+  },
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "html.format.enable": false,
+  "files.exclude": {
+    ".codegraph": true
+  },
+  "search.exclude": {
+    "public/assets/js/app/componentes": true
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "scopeName": "text.html.lumi",
+  "patterns": [
+    { "include": "#bloques" },
+    { "include": "#directivas" },
+    { "include": "#interpolacion" },
+    { "include": "text.html.basic" }
+  ],
+  "repository": {
+    "bloques": {
+      "patterns": [
+        {
+          "name": "keyword.control.lumi",
+          "match": "(\\{)(#if|#each|:else if|:else|/if|/each)(\\s+[^}]*)?(\\})"
+        },
+        {
+          "name": "keyword.other.special-method.lumi",
+          "match": "(\\{)(@html)(\\s+[^}]*)?(\\})"
+        }
+      ]
+    },
+    "directivas": {
+      "patterns": [
+        {
+          "name": "entity.other.attribute-name.lumi",
+          "match": "\\b(on|class|bind|use):[A-Za-z0-9_-]+"
+        },
+        {
+          "name": "keyword.other.declare.lumi",
+          "match": "\\bexport\\s+let\\b"
+        },
+        {
+          "name": "support.function.lumi",
+          "match": "\\bonCleanup\\b"
+        }
+      ]
+    },
+    "interpolacion": {
+      "patterns": [
+        {
+          "name": "meta.embedded.expression.lumi",
+          "begin": "\\{(?![#:@/])",
+          "end": "\\}",
+          "patterns": [{ "include": "source.js" }]
+        }
+      ]
+    }
+  }
+}

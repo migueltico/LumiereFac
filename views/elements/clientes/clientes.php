@@ -9,7 +9,7 @@
 
     <div class="card-body">
         <div data-lumi="clientes-tabla"
-            data-lumi-module="/js/componentes/clientes-tabla.js"></div>
+            data-lumi-module="/js/app/componentes/clientes-tabla.js"></div>
     </div>
 
     <?php include_once(self::modal('modalAddCliente')) ?>
@@ -18,3 +18,4 @@
 </div>
 
 <script src="/js/lumi/boot.js"></script>
+
