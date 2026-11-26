@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lumi · compatibilidad con la app</title>
+  <link rel="stylesheet" href="/css/main.min.css">
+  <style>
+    body { background: #f5f8fb; }
+    pre { margin: 0; white-space: pre-wrap; font-size: 13px; }
+  </style>
+</head>
+<body data-status="running">
+  <div class="container py-4">
+    <h3 class="mb-1">Compatibilidad con la app</h3>
+    <p class="text-muted">
+      La misma página carga el CSS de la aplicación, jQuery, Bootstrap JS y SweetAlert,
+      y monta componentes de Lumi encima.
+    </p>
+
+    <compat-demo></compat-demo>
+
+    <div class="card mt-3">
+      <div class="card-body">
+        <h5 class="card-title">Verificaciones</h5>
+        <pre id="out">ejecutando…</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Bootstrap, abierto desde un componente Lumi -->
+  <div class="modal fade" id="compatModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Modal Bootstrap</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0">Abierto desde un componente Lumi usando <code>jQuery.modal()</code>.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/public/assets/js/jquery.js"></script>
+  <script src="/public/assets/js/bootstrap.js"></script>
+  <script src="/public/assets/js/sweet.js"></script>
+  <script type="module" src="./compat.js"></script>
+</body>
+</html>

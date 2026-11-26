@@ -1,0 +1,182 @@
+/**
+ * Captura una página con Edge headless vía DevTools Protocol.
+ * Guarda una imagen PNG y reporta el estado del DOM.
+ *
+ *   node capture.mjs <url> <salida.png> [esperaMs]
+ */
+
+import { spawn } from 'node:child_process';
+import { writeFileSync, mkdirSync, rmSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+const EDGE =
+  process.env.EDGE_BIN ||
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+
+const url = process.argv[2];
+const output = process.argv[3];
+const waitMs = Number(process.argv[4] || 1200);
+const width = Number(process.env.SHOT_WIDTH || 1280);
+const height = Number(process.env.SHOT_HEIGHT || 900);
+
+if (!url || !output) {
+  console.error('uso: node capture.mjs <url> <salida.png> [esperaMs]');
+  process.exit(1);
+}
+
+const port = 9500 + Math.floor(Math.random() * 400);
+const runToken = String(Date.now());
+const profile = join(tmpdir(), `lumi-shot-${runToken}`);
+const hashIndex = url.indexOf('#');
+const baseUrl = hashIndex === -1 ? url : url.slice(0, hashIndex);
+const hash = hashIndex === -1 ? '' : url.slice(hashIndex);
+const targetUrl = `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}shot=${runToken}${hash}`;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitForDevTools() {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/json/version`);
+      if (response.ok) return true;
+    } catch (error) {
+      // arrancando
+    }
+    await sleep(200);
+  }
+  return false;
+}
+
+function send(socket, id, method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const onMessage = (event) => {
+      const message = JSON.parse(event.data);
+      if (message.id !== id) return;
+      socket.removeEventListener('message', onMessage);
+      if (message.error) reject(new Error(message.error.message));
+      else resolve(message.result);
+    };
+    socket.addEventListener('message', onMessage);
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+}
+
+async function main() {
+  const browser = spawn(
+    EDGE,
+    [
+      '--headless=new',
+      '--disable-gpu',
+      '--no-first-run',
+      '--hide-scrollbars',
+      `--window-size=${width},${height}`,
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${profile}`,
+      targetUrl,
+    ],
+    { stdio: 'ignore' }
+  );
+
+  try {
+    if (!(await waitForDevTools())) throw new Error('DevTools no respondió');
+
+    let target = null;
+    for (let attempt = 0; attempt < 40 && !target; attempt += 1) {
+      const list = await fetch(`http://127.0.0.1:${port}/json/list`).then((r) => r.json());
+      target = list.find((item) => item.type === 'page' && item.url.includes(`shot=${runToken}`));
+      if (!target) await sleep(200);
+    }
+    if (!target) throw new Error('No se encontró la página');
+
+    const socket = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      socket.addEventListener('open', resolve);
+      socket.addEventListener('error', reject);
+    });
+
+    // Sesión opcional para capturas de secciones que requieren login.
+    if (process.env.LUMI_LOGIN) {
+      const [user, pass] = process.env.LUMI_LOGIN.split(':');
+      await send(socket, 20, 'Page.navigate', { url: 'http://localhost:82/' });
+      await sleep(700);
+      await send(socket, 21, 'Runtime.evaluate', {
+        expression: `fetch('/validateauth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'db=Alajuela&usuario=${user}&pass=${pass}',
+          credentials: 'same-origin'
+        }).then(r => r.text())`,
+        awaitPromise: true,
+        returnByValue: true,
+      });
+      await sleep(300);
+      await send(socket, 22, 'Page.navigate', { url: targetUrl });
+    }
+
+    // Inyección opcional de un script en la página (para probar componentes
+    // dentro de una vista real sin modificar archivos de la app).
+    if (process.env.LUMI_INJECT_FILE) {
+      const code = readFileSync(process.env.LUMI_INJECT_FILE, 'utf8');
+      await sleep(600);
+      const injected = await send(socket, 30, 'Runtime.evaluate', {
+        expression: code,
+        awaitPromise: true,
+        returnByValue: true,
+      });
+      if (injected.exceptionDetails) {
+        throw new Error(`inyección falló: ${JSON.stringify(injected.exceptionDetails)}`);
+      }
+      console.log('INJECT:', JSON.stringify(injected.result.value));
+      await sleep(1200);
+    }
+
+    await sleep(waitMs);
+    await send(socket, 1, 'Page.enable');
+
+    const info = await send(socket, 3, 'Runtime.evaluate', {
+      expression: `JSON.stringify({
+        title: document.title,
+        error: document.body.dataset.error || null,
+        status: document.body.dataset.status || null,
+        summary: document.body.dataset.summary || null,
+        text: (document.body.innerText || '').replace(/\\s+/g, ' ').slice(0, 400),
+        nodes: document.querySelectorAll('*').length,
+        rows: document.querySelectorAll('tbody tr').length
+      })`,
+      returnByValue: true,
+    });
+
+    const shot = await send(socket, 4, 'Page.captureScreenshot', { format: 'png' });
+    mkdirSync(dirname(output), { recursive: true });
+    writeFileSync(output, Buffer.from(shot.data, 'base64'));
+
+    if (process.env.INSPECT_EXPR) {
+      const extra = await send(socket, 5, 'Runtime.evaluate', {
+        expression: process.env.INSPECT_EXPR,
+        returnByValue: true,
+      });
+      console.log('INSPECT:', extra.result.value);
+    }
+
+    socket.close();
+    console.log(info.result.value);
+    console.log(`imagen: ${output}`);
+  } finally {
+    if (process.platform === 'win32') {
+      spawn('taskkill', ['/PID', String(browser.pid), '/T', '/F'], { stdio: 'ignore' });
+    } else {
+      browser.kill('SIGKILL');
+    }
+    await sleep(400);
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+    } catch (error) {
+      // pendiente
+    }
+  }
+}
+
+main().catch((error) => {
+  console.error('ERROR:', error.message);
+  process.exitCode = 1;
+});
