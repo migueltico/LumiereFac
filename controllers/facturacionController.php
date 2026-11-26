@@ -191,6 +191,46 @@ class facturacionController extends view
         $data["facturas"] =  $result;
         echo view::renderElement('facturacion/apartadosSinCancelar', $data);
     }
+    /**
+     * Facturas pendientes para la SPA.
+     */
+    public function pendientesJson()
+    {
+        $fac = fac::getPendingFac();
+        $items = (is_array($fac) && isset($fac['data'])) ? $fac['data'] : array();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('items' => $items), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Productos de una factura pendiente (SPA).
+     */
+    public function pendientesProductosJson()
+    {
+        $id = (int) ($_GET['id'] ?? 0);
+        $result = fac::pendientesProductos($id);
+        $items = (is_array($result) && isset($result['data'])) ? $result['data'] : array();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('items' => $items), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Historial diario de facturas (SPA).
+     */
+    public function historialJson()
+    {
+        $inicio = $_GET['start'] ?? null;
+        $fin = $_GET['end'] ?? null;
+        $patron = '/^\d{4}-\d{2}-\d{2}$/';
+
+        if (!is_string($inicio) || !preg_match($patron, $inicio)) $inicio = null;
+        if (!is_string($fin) || !preg_match($patron, $fin)) $fin = null;
+
+        $result = fac::getHistorialDiario($inicio, $fin);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('items' => is_array($result) ? $result : array()), JSON_UNESCAPED_UNICODE);
+    }
+
     public function pendientes()
     {
         $icon = help::icon();

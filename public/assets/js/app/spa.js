@@ -19,6 +19,8 @@ import '/js/app/componentes/pagina-admin-descuentos.js';
 import '/js/app/componentes/pagina-admin-ofertas.js';
 import '/js/app/componentes/pagina-admin-descuentos-lote.js';
 import '/js/app/componentes/pagina-roles.js';
+import '/js/app/componentes/pagina-facturacion-pendientes.js';
+import '/js/app/componentes/pagina-facturacion-historial.js';
 import '/js/app/componentes/pagina-admin-categorias-precios.js';
 import '/js/app/componentes/pagina-admin-categorias-tallas.js';
 import '/js/app/componentes/seccion-pendiente.js';
@@ -38,6 +40,8 @@ const RUTAS = [
   { path: '/app/admin/ofertas', component: 'pagina-admin-ofertas', titulo: 'Ofertas' },
   { path: '/app/admin/descuentos-lote', component: 'pagina-admin-descuentos-lote', titulo: 'Descuentos por lote' },
   { path: '/app/roles', component: 'pagina-roles', titulo: 'Permisos por rol' },
+  { path: '/app/facturacion/pendientes', component: 'pagina-facturacion-pendientes', titulo: 'Facturas pendientes' },
+  { path: '/app/facturacion/historial', component: 'pagina-facturacion-historial', titulo: 'Historial de facturas' },
   { path: '/app/admin/categorias-precios', component: 'pagina-admin-categorias-precios', titulo: 'Categorías de precios' },
   { path: '/app/admin/categorias-tallas', component: 'pagina-admin-categorias-tallas', titulo: 'Categorías y tallas' },
   { path: '*', component: 'seccion-pendiente', titulo: 'En migración' },
@@ -110,6 +114,7 @@ async function arrancar() {
 }
 
 arrancar().catch((error) => mostrarError(error && error.message ? error.message : error));
+
 
 
 

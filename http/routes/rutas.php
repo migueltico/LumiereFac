@@ -105,6 +105,9 @@ route::middleware(['loginMiddleware@updateSession'], function () {
         route::post('/facturaVenta', 'facturacionController@getFact');
         route::post('/reprint', 'facturacionController@reprint');
         route::post('/pendientes', 'facturacionController@pendientes');
+route::get('/pendientes.json', 'facturacionController@pendientesJson');
+route::get('/pendientes/productos.json', 'facturacionController@pendientesProductosJson');
+route::get('/historial.json', 'facturacionController@historialJson');
         route::post('/pendientes/productos', 'facturacionController@pendientesProductos');
         route::post('/pendientes/changeStateFac', 'facturacionController@changeStateFac');
         route::post('/cajas', 'facturacionController@cajas');
