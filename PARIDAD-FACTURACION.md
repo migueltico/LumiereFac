@@ -98,3 +98,10 @@ Se comparó el modal legacy (`reimprimirModal`) vs SPA:
 - Verificado: al pulsar Envio aparece Precio Envío con 0.00; al pulsar Apartado aparece el switch **Abono** (y el selector de apartados al activarlo).
 - Panel de **Cambio o devoluciones** comparado: misma estructura visible (Devoluciones, campo # factura, reset); etiquetas de Saldo Actual/Nuevo Saldo se muestran al consultar factura, como legacy.
 - Sin errores de consola.
+
+### Ronda 21 · modal Devoluciones/Cambios
+
+- El modal abre con la misma estructura inicial que legacy: búsqueda de factura, resumen **Fecha Venta / Saldo / Fecha Max. Devol.**, encabezados de productos (Código, Descripción, Cant, Precio, Desc., IVA, Total, Cant. Cambio, Seleccionar, Monto) y línea **Total Nuevo Saldo**.
+- Ancho ajustado a **800 px** como el legacy.
+- Al consultar una factura se cargan sus productos y se permite marcar devoluciones; el total nuevo saldo se calcula con lo seleccionado.
+- Captura: `pos-spa-devol-r21b.png`. Sin errores de consola.

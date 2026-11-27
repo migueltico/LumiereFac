@@ -444,6 +444,16 @@ const alternarCambio = (detalle) => {
   setSeleccionCambio({ ...seleccionCambio(), [detalle.idproducto]: { ...actual, seleccionado: !actual.seleccionado } });
 };
 
+const totalNuevoSaldoCambio = () => {
+  const factura = facturaCambio();
+  const saldoBase = factura && factura.hasDevolution ? Number(factura.devolucion_details?.Saldo || 0) : 0;
+  const devuelto = Object.values(seleccionCambio()).reduce(
+    (suma, item) => suma + (item.seleccionado ? Number(item.monto || 0) : 0),
+    0
+  );
+  return (saldoBase + devuelto).toFixed(2);
+};
+
 const aplicarCambio = async () => {
   if (!facturaCambio()) return;
 
@@ -1490,7 +1500,7 @@ ${__when(modalNuevoCliente(), () => __html`
 
 ${__when(modalCambios(), () => __html`
   <div class="app-modal-fondo">
-    <div role="dialog" aria-modal="true" aria-label="Devoluciones y cambios" class="app-modal app-modal-ancho">
+    <div role="dialog" aria-modal="true" aria-label="Devoluciones y cambios" class="app-modal app-modal-ancho app-modal-devoluciones">
       <header class="app-modal-cabecera">
         <h2>Devoluciones/Cambios por factura</h2>
         <button type="button" aria-label="Cerrar" @click=${() => setModalCambios(false)} class="app-modal-cerrar">×</button>
@@ -1501,56 +1511,54 @@ ${__when(modalCambios(), () => __html`
           <input type="text" placeholder="Buscar Factura" .value=${busquedaCambio()} @input=${(e) => setBusquedaCambio(e.target.value)} @keydown=${(e) => { if (e.key === 'Enter') consultarCambio(); }} class="form-control" />
         </div>
 
-        ${__when(facturaCambio(), () => __html`
-          <div class="alert alert-primary d-flex justify-content-between">
-            <div class="col-4"><strong>Fecha Venta:</strong> ${facturaCambio().fechaFormat || ''}</div>
-            <div class="col-4"><strong>Saldo:</strong> ${facturaCambio().hasDevolution ? facturaCambio().devolucion_details?.Saldo : '0.00'}</div>
-            <div class="col-4"><strong>Fecha Max. Devol.:</strong> ${facturaCambio().fecha_final || ''}</div>
-          </div>
+        <div class="alert alert-primary d-flex justify-content-between">
+          <div class="col-4"><strong>Fecha Venta:</strong> ${facturaCambio() ? facturaCambio().fechaFormat || '' : ''}</div>
+          <div class="col-4"><strong>Saldo:</strong> ${facturaCambio() && facturaCambio().hasDevolution ? facturaCambio().devolucion_details?.Saldo : '0.00'}</div>
+          <div class="col-4"><strong>Fecha Max. Devol.:</strong> ${facturaCambio() ? facturaCambio().fecha_final || '' : ''}</div>
+        </div>
 
-          <div class="table-responsive">
-            <table class="table">
-              <thead>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Codigo</th>
+                <th>Descripcion</th>
+                <th>Cant</th>
+                <th>Precio</th>
+                <th>Desc.</th>
+                <th>IVA</th>
+                <th>Total</th>
+                <th>Cant. Cambio</th>
+                <th>Seleccionar</th>
+                <th>Monto</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${__repeat(((facturaCambio() && facturaCambio().details) || []), (detalle, __indice) => detalle.idproducto, (detalle, __indice) => __html`
                 <tr>
-                  <th>Codigo</th>
-                  <th>Descripcion</th>
-                  <th>Cant</th>
-                  <th>Precio</th>
-                  <th>Desc.</th>
-                  <th>IVA</th>
-                  <th>Total</th>
-                  <th>Cant. Cambio</th>
-                  <th>Seleccionar</th>
-                  <th>Monto</th>
+                  <td class="align-middle">${detalle.codigo}</td>
+                  <td class="align-middle">${detalle.descripcion_short || detalle.descripcion}</td>
+                  <td class="align-middle">${detalle.cantidad}</td>
+                  <td class="align-middle">${numeroTexto(detalle.precio)}</td>
+                  <td class="align-middle">${detalle.descuento}</td>
+                  <td class="align-middle">${detalle.iva}</td>
+                  <td class="align-middle">${numeroTexto(detalle.total)}</td>
+                  <td class="align-middle">
+                    <input type="number" style="width:90px" min="1" max=${detalle.cantidad} .value=${String(seleccionDeCambio(detalle.idproducto).cantidad)} @input=${(e) => actualizarCambio(detalle, 'cantidad', e.target.value)} class="form-control" />
+                  </td>
+                  <td class="align-middle text-center">
+                    <input type="checkbox" ?checked=${seleccionDeCambio(detalle.idproducto).seleccionado} @change=${() => alternarCambio(detalle)} />
+                  </td>
+                  <td class="align-middle">
+                    <input type="text" style="width:110px" .value=${seleccionDeCambio(detalle.idproducto).monto} @input=${(e) => actualizarCambio(detalle, 'monto', e.target.value)} class="form-control" />
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                ${__repeat((facturaCambio().details || []), (detalle, __indice) => detalle.idproducto, (detalle, __indice) => __html`
-                  <tr>
-                    <td class="align-middle">${detalle.codigo}</td>
-                    <td class="align-middle">${detalle.descripcion_short || detalle.descripcion}</td>
-                    <td class="align-middle">${detalle.cantidad}</td>
-                    <td class="align-middle">${numeroTexto(detalle.precio)}</td>
-                    <td class="align-middle">${detalle.descuento}</td>
-                    <td class="align-middle">${detalle.iva}</td>
-                    <td class="align-middle">${numeroTexto(detalle.total)}</td>
-                    <td class="align-middle">
-                      <input type="number" style="width:90px" min="1" max=${detalle.cantidad} .value=${String(seleccionDeCambio(detalle.idproducto).cantidad)} @input=${(e) => actualizarCambio(detalle, 'cantidad', e.target.value)} class="form-control" />
-                    </td>
-                    <td class="align-middle text-center">
-                      <input type="checkbox" ?checked=${seleccionDeCambio(detalle.idproducto).seleccionado} @change=${() => alternarCambio(detalle)} />
-                    </td>
-                    <td class="align-middle">
-                      <input type="text" style="width:110px" .value=${seleccionDeCambio(detalle.idproducto).monto} @input=${(e) => actualizarCambio(detalle, 'monto', e.target.value)} class="form-control" />
-                    </td>
-                  </tr>
-                `)}
-              </tbody>
-            </table>
-          </div>
-        `, () => __html`
-          <p class="app-nota">Consulta una factura para ver sus productos y poder gestionar cambios o devoluciones.</p>
-        `)}
+              `)}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-2"><strong>Total Nuevo Saldo: </strong>${totalNuevoSaldoCambio()}</div>
       </div>
       <footer style="justify-content:space-between" class="app-modal-pie">
         <button type="button" @click=${() => setModalCambios(false)} class="btn btn-secondary btn-sm">Cerrar</button>
