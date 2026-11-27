@@ -45,6 +45,12 @@ const [cambios, setCambios] = signal(false);
 const [modalCambios, setModalCambios] = signal(false);
 const [busquedaCambio, setBusquedaCambio] = signal('');
 const [facturaCambio, setFacturaCambio] = signal(null);
+const [seleccionCambio, setSeleccionCambio] = signal({});
+const [aplicandoCambio, setAplicandoCambio] = signal(false);
+
+// Saldo por devoluciones (idéntico al legacy)
+const [saldoInfo, setSaldoInfo] = signal(null);
+const [saldoBusqueda, setSaldoBusqueda] = signal('');
 
 // Alta rápida de cliente desde el POS
 const [modalNuevoCliente, setModalNuevoCliente] = signal(false);
@@ -125,6 +131,11 @@ const totalProductos = () => filas().reduce((suma, fila) => suma + totalFila(fil
 const totalFactura = () => totalProductos() + (tipoVenta() === 2 ? numero(montoEnvio()) : 0);
 const lineas = () => filas().length;
 const esGenerico = () => !cliente().id || String(cliente().id) === String(cliente().idGenerico);
+
+const saldoDisponible = () => (saldoInfo() ? numero(saldoInfo().Saldo) : 0);
+const saldoUsado = () => Math.min(saldoDisponible(), totalFactura());
+const totalACobrar = () => Math.max(0, totalFactura() - saldoUsado());
+const nuevoSaldo = () => Math.max(0, saldoDisponible() - totalFactura());
 
 /* ============================ carrito ============================ */
 
@@ -335,9 +346,112 @@ const consultarCambio = async () => {
     const respuesta = await fetch('/facturacion/consultar/factura', { method: 'POST', body: cuerpo });
     const datos = await respuesta.json();
     setFacturaCambio(datos);
+
+    const inicial = {};
+    for (const detalle of datos.details || []) {
+      inicial[detalle.idproducto] = { seleccionado: false, cantidad: 1, monto: numeroTexto(detalle.total) };
+    }
+    setSeleccionCambio(inicial);
   } catch (error) {
     mostrarAviso('No se pudo consultar la factura');
   }
+};
+
+const seleccionDeCambio = (idproducto) =>
+  seleccionCambio()[idproducto] || { seleccionado: false, cantidad: 1, monto: '0.00' };
+
+const actualizarCambio = (detalle, campo, valor) => {
+  const actual = seleccionDeCambio(detalle.idproducto);
+  let siguiente = { ...actual, [campo]: valor };
+
+  if (campo === 'cantidad') {
+    const cantidad = Math.min(Number(detalle.cantidad) || 1, Math.max(1, Math.trunc(numero(valor))));
+    const unitario = numero(detalle.total) / (Number(detalle.cantidad) || 1);
+    siguiente = { ...siguiente, cantidad, monto: (unitario * cantidad).toFixed(2) };
+  }
+
+  setSeleccionCambio({ ...seleccionCambio(), [detalle.idproducto]: siguiente });
+};
+
+const alternarCambio = (detalle) => {
+  const actual = seleccionDeCambio(detalle.idproducto);
+  setSeleccionCambio({ ...seleccionCambio(), [detalle.idproducto]: { ...actual, seleccionado: !actual.seleccionado } });
+};
+
+const aplicarCambio = async () => {
+  if (!facturaCambio()) return;
+
+  const items = (facturaCambio().details || [])
+    .filter((detalle) => seleccionDeCambio(detalle.idproducto).seleccionado)
+    .map((detalle) => {
+      const seleccion = seleccionDeCambio(detalle.idproducto);
+      return { idproducto: detalle.idproducto, cant: seleccion.cantidad, total: seleccion.monto };
+    });
+
+  if (items.length === 0) {
+    mostrarAviso('Selecciona al menos un producto para la devolución');
+    return;
+  }
+
+  setAplicandoCambio(true);
+  try {
+    const total = items.reduce((suma, item) => suma + numero(item.total), 0);
+    const respuesta = await fetch('/facturacion/agregar/devolucion', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        items,
+        fac: facturaCambio().consecutivo,
+        fechaMax: facturaCambio().fecha_final,
+        total: total.toFixed(2),
+      }),
+    });
+    const datos = await respuesta.json();
+
+    if (datos && (datos.estado === true || datos.error === '00000')) {
+      mostrarAviso('Devolución aplicada correctamente');
+      await consultarCambio();
+    } else {
+      mostrarAviso((datos && datos.msg) || 'No se pudo aplicar la devolución');
+    }
+  } catch (error) {
+    mostrarAviso('Error de conexión al aplicar la devolución');
+  } finally {
+    setAplicandoCambio(false);
+  }
+};
+
+/* ============================ saldo por devolución ============================ */
+
+const consultarSaldo = async () => {
+  const factura = saldoBusqueda().trim();
+  if (!/^\d+$/.test(factura)) {
+    setSaldoInfo(null);
+    mostrarAviso('Formato de factura incorrecto: usa solo números');
+    return;
+  }
+
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('fac', factura);
+    const respuesta = await fetch('/facturacion/consultar/saldo', { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+
+    if (datos && datos.error === '00000' && datos.data) {
+      setSaldoInfo({ ...datos.data, fac: factura });
+      mostrarAviso(`Saldo ₡${datos.data.Saldo} · Fecha máxima: ${datos.data.fechaMaxReclamo}`);
+    } else {
+      setSaldoInfo(null);
+      mostrarAviso(`No se encuentra saldo pendiente relacionado a la factura #${factura}`);
+    }
+  } catch (error) {
+    mostrarAviso('No se pudo consultar el saldo');
+  }
+};
+
+const resetSaldo = () => {
+  setSaldoInfo(null);
+  setSaldoBusqueda('');
 };
 
 /* ============================ tipos de venta ============================ */
@@ -377,7 +491,7 @@ const aplicarDescuento = (valor) => {
 
 /* ============================ pago ============================ */
 
-const montoAbonoInicial = () => (tipoVenta() === 3 ? Math.ceil(totalFactura() / 3 / 100) * 100 : totalFactura());
+const montoAbonoInicial = () => (tipoVenta() === 3 ? Math.ceil(totalACobrar() / 3 / 100) * 100 : totalACobrar());
 
 const abrirPago = () => {
   if (filas().length === 0) {
@@ -531,8 +645,9 @@ const generarVenta = async () => {
 
     const granSubtotal = filas().reduce((suma, fila) => suma + numero(fila.precio) * numero(fila.cantidad), 0);
     const granSubtotalDescuento = filas().reduce((suma, fila) => suma + subtotalFila(fila), 0);
-    const totalBruto = totalFactura();
+    const totalBruto = totalACobrar();
     const ivaTotal = totalBruto - granSubtotalDescuento - (tipoVenta() === 2 ? numero(montoEnvio()) : 0);
+    const usaSaldo = saldoInfo() !== null && saldoUsado() > 0;
 
     const payload = {
       items,
@@ -552,10 +667,10 @@ const generarVenta = async () => {
       sendFac: imprimir() ? 1 : 0,
       estado: tipoVenta() === 1 ? 1 : 0,
       hasPay: pagoContraEntrega ? false : true,
-      hasSaldo: false,
-      saldo: false,
-      saldo_ref: '',
-      new_saldo: '',
+      hasSaldo: usaSaldo,
+      saldo: usaSaldo ? saldoUsado() : false,
+      saldo_ref: usaSaldo ? saldoInfo().fac : '',
+      new_saldo: usaSaldo ? nuevoSaldo().toFixed(2) : '',
       wasPayTarjeta: activos.some(([nombre]) => nombre === 'tarjeta'),
     };
 
@@ -581,6 +696,8 @@ const generarVenta = async () => {
     setMontoEnvio('0.00');
     setDescuentoActivo(false);
     setDescuentoSeleccionado('');
+    setSaldoInfo(null);
+    setSaldoBusqueda('');
   } catch (error) {
     setErrorPago('Error de conexión al generar la venta');
   } finally {
@@ -748,16 +865,31 @@ const paginasNumeradas = (actual, total) => {
                         <div class="input-group-prepend mr-2">
                           <span id="btnCambios_fac" type="button" @click=${abrirCambios} class="btn btn-info">Devoluciones</span>
                         </div>
-                        <input id="inputSearchFacSaldo" type="text" placeholder="# factura para cambio o devolucion" class="form-control p-3" />
-                        <button id="resetSaldostatus" type="button" title="Cancelar uso de saldo" class="btn btn-secondary">✖</button>
+                        <input id="inputSearchFacSaldo" type="text" placeholder="# factura para cambio o devolucion" .value=${saldoBusqueda()} @input=${(e) => setSaldoBusqueda(e.target.value)} @keydown=${(e) => { if (e.key === 'Enter') consultarSaldo(); }} class="form-control p-3" />
+                        <button id="resetSaldostatus" type="button" title="Cancelar uso de saldo" @click=${resetSaldo} class="btn btn-secondary">✖</button>
                       </div>
                     </div>
+
+                    ${__when(saldoInfo(), () => __html`
+                      <div class="input-group mb-3 hiddenSaldosInput">
+                        <div class="input-group mb-3 col-6">
+                          <div class="input-group-prepend mr-2"><span class="btn"><strong>Saldo Actual:</strong></span></div>
+                          <input id="inputFacSaldoNow" type="text" .value=${saldoInfo().Saldo} disabled class="form-control p-3" />
+                        </div>
+                      </div>
+                      <div class="input-group mb-3 hiddenSaldosInput">
+                        <div class="input-group mb-3 col-6">
+                          <div class="input-group-prepend mr-2"><span class="btn"><strong>Nuevo Saldo:</strong></span></div>
+                          <input id="inputFacNewSaldoNow" type="text" .value=${nuevoSaldo().toFixed(2)} disabled class="form-control p-3" />
+                        </div>
+                      </div>
+                    `)}
                   </div>
                 `)}
               </div>
 
               <div class="col-lg-5 col-md-12 col-sm-12">
-                <div style="max-height:150px" id="totalFactAmount" data-amount=${dinero(totalFactura())} class="totalFactAmount">${dinero(totalFactura())}</div>
+                <div style="max-height:150px" id="totalFactAmount" data-amount=${dinero(totalACobrar())} class="totalFactAmount">${dinero(totalACobrar())}</div>
               </div>
             </div>
 
@@ -1163,18 +1295,30 @@ ${__when(modalCambios(), () => __html`
                   <th>Desc.</th>
                   <th>IVA</th>
                   <th>Total</th>
+                  <th>Cant. Cambio</th>
+                  <th>Seleccionar</th>
+                  <th>Monto</th>
                 </tr>
               </thead>
               <tbody>
                 ${__repeat((facturaCambio().details || []), (detalle, __indice) => detalle.idproducto, (detalle, __indice) => __html`
                   <tr>
-                    <td>${detalle.codigo}</td>
-                    <td>${detalle.descripcion_short || detalle.descripcion}</td>
-                    <td>${detalle.cantidad}</td>
-                    <td>${numeroTexto(detalle.precio)}</td>
-                    <td>${detalle.descuento}</td>
-                    <td>${detalle.iva}</td>
-                    <td>${numeroTexto(detalle.total)}</td>
+                    <td class="align-middle">${detalle.codigo}</td>
+                    <td class="align-middle">${detalle.descripcion_short || detalle.descripcion}</td>
+                    <td class="align-middle">${detalle.cantidad}</td>
+                    <td class="align-middle">${numeroTexto(detalle.precio)}</td>
+                    <td class="align-middle">${detalle.descuento}</td>
+                    <td class="align-middle">${detalle.iva}</td>
+                    <td class="align-middle">${numeroTexto(detalle.total)}</td>
+                    <td class="align-middle">
+                      <input type="number" style="width:90px" min="1" max=${detalle.cantidad} .value=${String(seleccionDeCambio(detalle.idproducto).cantidad)} @input=${(e) => actualizarCambio(detalle, 'cantidad', e.target.value)} class="form-control" />
+                    </td>
+                    <td class="align-middle text-center">
+                      <input type="checkbox" ?checked=${seleccionDeCambio(detalle.idproducto).seleccionado} @change=${() => alternarCambio(detalle)} />
+                    </td>
+                    <td class="align-middle">
+                      <input type="text" style="width:110px" .value=${seleccionDeCambio(detalle.idproducto).monto} @input=${(e) => actualizarCambio(detalle, 'monto', e.target.value)} class="form-control" />
+                    </td>
                   </tr>
                 `)}
               </tbody>
@@ -1184,8 +1328,11 @@ ${__when(modalCambios(), () => __html`
           <p class="app-nota">Consulta una factura para ver sus productos y poder gestionar cambios o devoluciones.</p>
         `)}
       </div>
-      <footer class="app-modal-pie">
+      <footer style="justify-content:space-between" class="app-modal-pie">
         <button type="button" @click=${() => setModalCambios(false)} class="btn btn-secondary btn-sm">Cerrar</button>
+        <button type="button" @click=${aplicarCambio} ?disabled=${aplicandoCambio() || !facturaCambio()} class="btn btn-primary btn-sm">
+          ${aplicandoCambio() ? 'Aplicando…' : 'Aplicar'}
+        </button>
       </footer>
     </div>
   </div>
