@@ -1,71 +1,183 @@
 <script>
 import { signal } from '/js/lumi/index.js';
 
+const sesion = window.__LUMI_SESION__ || {};
+const permisos = Array.isArray(sesion.permisos) ? sesion.permisos : [];
+const TIPOS = ['Local', 'Envío', 'Apartado'];
+
 const [cargando, setCargando] = signal(true);
 const [caja, setCaja] = signal(null);
-const [usuario, setUsuario] = signal({ id: 0, nombre: '' });
+const [usuario, setUsuario] = signal({ id: sesion.id || 0, nombre: sesion.nombre || '' });
+
+// Carrito
+const [filas, setFilas] = signal([]);
+const [tipoVenta, setTipoVenta] = signal(1);
+const [montoEnvio, setMontoEnvio] = signal('0.00');
+const [cliente, setCliente] = signal({ id: '', nombre: '', idGenerico: String(sesion.idclienteGenerico || 24) });
+
+// Producto / cliente
 const [busquedaProducto, setBusquedaProducto] = signal('');
 const [resultadosProducto, setResultadosProducto] = signal([]);
+const [paginaProducto, setPaginaProducto] = signal(1);
+const [paginasProducto, setPaginasProducto] = signal(1);
 const [buscandoProducto, setBuscandoProducto] = signal(false);
-const [carrito, setCarrito] = signal([]);
+const [modalProducto, setModalProducto] = signal(false);
+const [scanCode, setScanCode] = signal('');
+
 const [busquedaCliente, setBusquedaCliente] = signal('');
 const [resultadosCliente, setResultadosCliente] = signal([]);
-const [cliente, setCliente] = signal({ id: 24, nombre: 'Genérico' });
-const [tipoVenta, setTipoVenta] = signal('1');
-const [metodo, setMetodo] = signal('efectivo');
-const [montoEnvio, setMontoEnvio] = signal('0');
-const [pagoAhora, setPagoAhora] = signal(true);
-const [montoAbono, setMontoAbono] = signal('');
-const [montoRecibido, setMontoRecibido] = signal('');
-const [tarjeta, setTarjeta] = signal('');
-const [banco, setBanco] = signal('');
-const [referencia, setReferencia] = signal('');
-const [aviso, setAviso] = signal('');
+const [paginaCliente, setPaginaCliente] = signal(1);
+const [paginasCliente, setPaginasCliente] = signal(1);
+const [buscandoCliente, setBuscandoCliente] = signal(false);
+const [modalCliente, setModalCliente] = signal(false);
+
+// Descuentos
+const [descuentos, setDescuentos] = signal([]);
+const [descuentoActivo, setDescuentoActivo] = signal(false);
+const [descuentoSeleccionado, setDescuentoSeleccionado] = signal('');
+const [cambios, setCambios] = signal(false);
+const [modalCambios, setModalCambios] = signal(false);
+const [busquedaCambio, setBusquedaCambio] = signal('');
+const [facturaCambio, setFacturaCambio] = signal(null);
+
+// Alta rápida de cliente desde el POS
+const [modalNuevoCliente, setModalNuevoCliente] = signal(false);
+const [nuevoCliente, setNuevoCliente] = signal({ nombre: '', cedula: '', tel: '', email: '', direccion: '', direccion2: '' });
+const [errorNuevoCliente, setErrorNuevoCliente] = signal('');
+
+// Pago
+const [modalPago, setModalPago] = signal(false);
+const [multiPago, setMultiPago] = signal(false);
+const [contraEntrega, setContraEntrega] = signal(false);
+const [imprimir, setImprimir] = signal(true);
+const [metodos, setMetodos] = signal({
+  efectivo: { activo: true, monto: '0.00' },
+  tarjeta: { activo: false, monto: '0.00', tarjeta: '' },
+  transferencia: { activo: false, monto: '0.00', banco: '0', referencia: '' },
+});
+const [tarjetasExtra, setTarjetasExtra] = signal([]);
 const [guardando, setGuardando] = signal(false);
-const [recibo, setRecibo] = signal('');
-const [totalFactura, setTotalFactura] = signal(0);
+const [aviso, setAviso] = signal('');
+const [errorPago, setErrorPago] = signal('');
+
+// Reimpresión
+const [modalReimpresion, setModalReimpresion] = signal(false);
+const [reimpresionHtml, setReimpresionHtml] = signal('');
+const [busquedaReimpresion, setBusquedaReimpresion] = signal('');
 
 let temporizador = null;
 const mostrarAviso = (texto) => {
   setAviso(texto);
   clearTimeout(temporizador);
-  temporizador = setTimeout(() => setAviso(''), 5000);
+  temporizador = setTimeout(() => setAviso(''), 4500);
 };
 onCleanup(() => clearTimeout(temporizador));
 
-const cargarEstado = async () => {
+const exito = (datos) => Boolean(datos) && (datos.error === '00000' || datos.error === 0 || datos.estado === true);
+
+const preparar = async () => {
   setCargando(true);
   try {
-    const respuesta = await fetch('/facturacion/pos/estado.json', { headers: { Accept: 'application/json' } });
-    const datos = await respuesta.json();
-    setCaja(datos.caja || null);
-    setUsuario(datos.usuario || { id: 0, nombre: '' });
+    const [estadoResp, descuentosResp] = await Promise.all([
+      fetch('/facturacion/pos/estado.json', { headers: { Accept: 'application/json' } }),
+      fetch('/admin/descuentos.json', { headers: { Accept: 'application/json' } }),
+    ]);
+    const estado = await estadoResp.json();
+    const listaDescuentos = await descuentosResp.json();
+
+    setCaja(estado.caja || null);
+    setUsuario(estado.usuario || { id: sesion.id || 0, nombre: sesion.nombre || '' });
+    setDescuentos(Array.isArray(listaDescuentos.items) ? listaDescuentos.items : []);
   } catch (error) {
     mostrarAviso('No se pudo preparar el punto de venta');
   } finally {
     setCargando(false);
   }
 };
-cargarEstado();
+preparar();
+
+/* ============================ helpers ============================ */
 
 const dinero = (valor) =>
-  Number(valor || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  Number(valor || 0)
+    .toFixed(2)
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
-const buscarProducto = async () => {
-  const texto = busquedaProducto().trim();
-  if (!texto) {
-    mostrarAviso('Escribe un código o descripción para buscar');
+/** El legacy muestra los importes de las filas sin separador de miles. */
+const numeroTexto = (valor) => Number(valor || 0).toFixed(2);
+
+const numero = (valor) => Number(String(valor ?? '0').replace(/,/g, '')) || 0;
+
+const subtotalFila = (fila) => numero(fila.precio) * (1 - numero(fila.descuento) / 100) * numero(fila.cantidad);
+
+const totalFila = (fila) => {
+  const subtotal = subtotalFila(fila);
+  return subtotal + subtotal * (numero(fila.iva) / 100);
+};
+
+const totalProductos = () => filas().reduce((suma, fila) => suma + totalFila(fila), 0);
+const totalFactura = () => totalProductos() + (tipoVenta() === 2 ? numero(montoEnvio()) : 0);
+const lineas = () => filas().length;
+const esGenerico = () => !cliente().id || String(cliente().id) === String(cliente().idGenerico);
+
+/* ============================ carrito ============================ */
+
+const recalcular = () => setFilas([...filas()]);
+
+const agregarFila = (producto) => {
+  const existente = filas().find((fila) => String(fila.id) === String(producto.idproducto));
+  if (existente) {
+    setFilas(
+      filas().map((fila) =>
+        String(fila.id) === String(producto.idproducto) ? { ...fila, cantidad: fila.cantidad + 1 } : fila
+      )
+    );
     return;
   }
 
+  const ivaActivo = Number(producto.activado_iva) === 0 ? 0 : Number(producto.iva || 0);
+  setFilas([
+    ...filas(),
+    {
+      id: producto.idproducto,
+      codigo: producto.codigo,
+      descripcion: producto.descripcion_short || producto.descripcion,
+      marca: producto.marca || '',
+      talla: producto.talla || '',
+      iva: ivaActivo,
+      cantidad: 1,
+      stock: producto.stock,
+      precio: numero(producto.precio_venta),
+      descuento: producto.descuento == null ? 0 : numero(producto.descuento),
+      descuentoPropio: producto.descuento == null ? 0 : numero(producto.descuento),
+      descuentoDescripcion: producto.descuento_descripcion || '',
+    },
+  ]);
+};
+
+const cambiarCantidad = (id, valor) => {
+  const cantidad = Math.max(1, Math.trunc(numero(valor)));
+  setFilas(filas().map((fila) => (String(fila.id) === String(id) ? { ...fila, cantidad } : fila)));
+};
+
+const quitarFila = (id) => setFilas(filas().filter((fila) => String(fila.id) !== String(id)));
+
+/* ============================ búsqueda producto ============================ */
+
+const productos = async (texto, pagina) => {
   setBuscandoProducto(true);
   try {
-    const respuesta = await fetch(
-      `/inventario/productos.json?page=1&limit=12&estado=1&search=${encodeURIComponent(texto)}`,
-      { headers: { Accept: 'application/json' } }
-    );
+    const cuerpo = new FormData();
+    cuerpo.append('toSearch', texto || '');
+    cuerpo.append('initLimit', String(pagina));
+    cuerpo.append('limit', '20');
+
+    const respuesta = await fetch('/facturacion/search/product/ctrlq', { method: 'POST', body: cuerpo });
     const datos = await respuesta.json();
-    setResultadosProducto(Array.isArray(datos.items) ? datos.items : []);
+
+    setResultadosProducto(Array.isArray(datos.data) ? datos.data : []);
+    setPaginasProducto(Number(datos.paginacion?.paginas || 1));
+    setPaginaProducto(pagina);
   } catch (error) {
     mostrarAviso('No se pudieron buscar productos');
   } finally {
@@ -73,248 +185,487 @@ const buscarProducto = async () => {
   }
 };
 
-const agregarProducto = (producto) => {
-  const existente = carrito().find((linea) => String(linea.id) === String(producto.idproducto));
-
-  if (existente) {
-    cambiarCantidad(existente.id, existente.cantidad + 1);
-  } else {
-    setCarrito([
-      ...carrito(),
-      {
-        id: producto.idproducto,
-        codigo: producto.codigo,
-        descripcion: producto.descripcion,
-        talla: producto.talla,
-        precio: Number(producto.precio_venta || 0),
-        iva: Number(producto.iva || 0),
-        cantidad: 1,
-      },
-    ]);
-  }
-
+const abrirBuscarProducto = () => {
+  setModalProducto(true);
   setBusquedaProducto('');
-  setResultadosProducto([]);
+  setPaginaProducto(1);
+  productos('', 1);
 };
 
-const cambiarCantidad = (id, valor) => {
-  const cantidad = Math.max(1, Math.trunc(Number(valor) || 1));
-  setCarrito(carrito().map((linea) => (String(linea.id) === String(id) ? { ...linea, cantidad } : linea)));
+/** Igual que el legacy: el código elegido pasa al input y se agrega con Enter. */
+const seleccionarProducto = (producto) => {
+  setScanCode(String(producto.codigo));
+  setModalProducto(false);
+  setTimeout(() => {
+    const input = document.getElementById('ScanCode');
+    if (input) {
+      input.focus();
+      input.setSelectionRange(0, input.value.length);
+    }
+  }, 100);
 };
 
-const quitarLinea = (id) => setCarrito(carrito().filter((linea) => String(linea.id) !== String(id)));
-
-const subtotalLinea = (linea) => Number(linea.precio) * Number(linea.cantidad);
-
-const subtotal = () => carrito().reduce((suma, linea) => suma + subtotalLinea(linea), 0);
-
-const ivaTotal = () =>
-  carrito().reduce((suma, linea) => {
-    const base = subtotalLinea(linea);
-    const porcentaje = Number(linea.iva || 0);
-    return suma + (porcentaje > 0 ? base - base / (1 + porcentaje / 100) : 0);
-  }, 0);
-
-const total = () => subtotal() + envio();
-
-const esApartado = () => tipoVenta() === '3';
-const esEnvio = () => tipoVenta() === '2';
-const esVentaLocal = () => tipoVenta() === '1';
-const cobraAhora = () => !esEnvio() || pagoAhora();
-
-const envio = () => (esEnvio() ? Math.max(0, Number(montoEnvio() || 0)) : 0);
-
-const abono = () => {
-  if (!esApartado()) return total();
-  const valor = Number(montoAbono() || 0);
-  return valor > 0 ? valor : total();
-};
-
-const vuelto = () => (metodo() === 'efectivo' && !esApartado() ? Number(montoRecibido() || 0) - total() : 0);
-
-const buscarCliente = async () => {
-  const texto = busquedaCliente().trim();
-  if (!texto) {
-    setResultadosCliente([]);
+const agregarPorCodigo = async () => {
+  const codigo = scanCode().trim();
+  if (!codigo) {
+    mostrarAviso('Debes ingresar el código de un producto');
     return;
   }
 
   try {
-    const respuesta = await fetch(
-      `/clientes/lista.json?page=1&limit=12&search=${encodeURIComponent(texto)}`,
-      { headers: { Accept: 'application/json' } }
-    );
+    const cuerpo = new FormData();
+    cuerpo.append('toSearch', codigo);
+    const respuesta = await fetch('/facturacion/search/product', { method: 'POST', body: cuerpo });
     const datos = await respuesta.json();
-    setResultadosCliente(Array.isArray(datos.items) ? datos.items : []);
+
+    if (datos && datos.rows > 0 && datos.data) {
+      agregarFila(datos.data);
+      setScanCode('');
+      mostrarAviso('Producto agregado');
+    } else {
+      mostrarAviso((datos && datos.msg) || 'No se encontró el producto');
+    }
+  } catch (error) {
+    mostrarAviso('No se pudo buscar el producto');
+  }
+};
+
+/* ============================ búsqueda cliente ============================ */
+
+const clientes = async (texto, pagina) => {
+  setBuscandoCliente(true);
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('toSearch', texto || '');
+    cuerpo.append('initLimit', String(pagina));
+    cuerpo.append('limit', '20');
+
+    const respuesta = await fetch('/clientes/search/searchclient', { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+
+    setResultadosCliente(Array.isArray(datos.data) ? datos.data : []);
+    setPaginasCliente(Number(datos.paginacion?.paginas || 1));
+    setPaginaCliente(pagina);
   } catch (error) {
     mostrarAviso('No se pudieron buscar clientes');
+  } finally {
+    setBuscandoCliente(false);
   }
+};
+
+const abrirBuscarCliente = () => {
+  setModalCliente(true);
+  setBusquedaCliente('');
+  clientes('', 1);
 };
 
 const seleccionarCliente = (seleccionado) => {
-  setCliente({ id: Number(seleccionado.idcliente), nombre: seleccionado.nombre });
-  setResultadosCliente([]);
-  setBusquedaCliente('');
+  setCliente({ id: seleccionado.idcliente, nombre: seleccionado.nombre, idGenerico: cliente().idGenerico });
+  setModalCliente(false);
 };
 
-const construirPayload = () => {
-  const items = carrito().map((linea) => {
-    const base = subtotalLinea(linea);
-    const porcentaje = Number(linea.iva || 0);
-    return {
-      cod: linea.codigo,
-      id: linea.id,
-      descripcion: linea.descripcion,
-      talla: linea.talla,
-      cantidad: linea.cantidad,
-      iva: porcentaje,
-      descuento: 0,
-      precio: Number(linea.precio).toFixed(2),
-      subtotal: base.toFixed(2),
-      total_iva: base.toFixed(2),
-    };
+const abrirNuevoCliente = () => {
+  setModalCliente(false);
+  setNuevoCliente({ nombre: '', cedula: '', tel: '', email: '', direccion: '', direccion2: '' });
+  setErrorNuevoCliente('');
+  setModalNuevoCliente(true);
+};
+
+const actualizarNuevoCliente = (campo, valor) => setNuevoCliente({ ...nuevoCliente(), [campo]: valor });
+
+const guardarNuevoCliente = async () => {
+  const datos = nuevoCliente();
+  if (!String(datos.nombre).trim()) {
+    setErrorNuevoCliente('El campo nombre no puede estar vacío.');
+    return;
+  }
+  if (!String(datos.tel).trim()) {
+    setErrorNuevoCliente('El campo teléfono no puede estar vacío.');
+    return;
+  }
+  if (Number.isNaN(Number(String(datos.tel).trim()))) {
+    setErrorNuevoCliente('El campo teléfono debe ser numérico.');
+    return;
+  }
+
+  try {
+    const cuerpo = new FormData();
+    for (const [campo, valor] of Object.entries(datos)) cuerpo.append(campo, valor);
+
+    const respuesta = await fetch('/clientes/addNewClient', { method: 'POST', body: cuerpo });
+    const resultado = await respuesta.json();
+
+    if (resultado && resultado.error === '00000') {
+      const id = resultado.lastID || resultado.data?.lastID || resultado.id;
+      setCliente({ id: id, nombre: datos.nombre, idGenerico: cliente().idGenerico });
+      setModalNuevoCliente(false);
+      mostrarAviso('Cliente agregado');
+    } else {
+      setErrorNuevoCliente((resultado && (resultado.msg || resultado.errorMsg)) || 'No se pudo agregar el cliente');
+    }
+  } catch (error) {
+    setErrorNuevoCliente('Error de conexión al agregar el cliente');
+  }
+};
+
+/* ============================ cambio / devoluciones ============================ */
+
+const abrirCambios = () => {
+  setModalCambios(true);
+  setBusquedaCambio('');
+  setFacturaCambio(null);
+};
+
+const consultarCambio = async () => {
+  const numero = busquedaCambio().trim();
+  if (!/^\d+$/.test(numero)) {
+    mostrarAviso('Escribe un número de factura válido');
+    return;
+  }
+
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('fac', numero);
+    const respuesta = await fetch('/facturacion/consultar/factura', { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+    setFacturaCambio(datos);
+  } catch (error) {
+    mostrarAviso('No se pudo consultar la factura');
+  }
+};
+
+/* ============================ tipos de venta ============================ */
+
+const cambiarTipo = (tipo) => {
+  if ((tipo === 2 || tipo === 3) && esGenerico()) {
+    mostrarAviso('Tipo de venta requiere Cliente: debes seleccionar un cliente diferente al genérico');
+    setTipoVenta(1);
+    return;
+  }
+
+  setTipoVenta(tipo);
+  if (tipo !== 2) setMontoEnvio('0.00');
+};
+
+/* ============================ descuentos ============================ */
+
+const alternarDescuento = (activo) => {
+  setDescuentoActivo(activo);
+  if (!activo) {
+    setDescuentoSeleccionado('');
+    setFilas(filas().map((fila) => ({ ...fila, descuento: fila.descuentoPropio || 0 })));
+  }
+};
+
+/** Igual que el legacy: el descuento global solo aplica a filas sin descuento propio. */
+const aplicarDescuento = (valor) => {
+  setDescuentoSeleccionado(valor);
+  const porcentaje = numero(valor);
+  setFilas(
+    filas().map((fila) => ({
+      ...fila,
+      descuento: numero(fila.descuentoPropio) > 0 ? fila.descuentoPropio : porcentaje,
+    }))
+  );
+};
+
+/* ============================ pago ============================ */
+
+const montoAbonoInicial = () => (tipoVenta() === 3 ? Math.ceil(totalFactura() / 3 / 100) * 100 : totalFactura());
+
+const abrirPago = () => {
+  if (filas().length === 0) {
+    mostrarAviso('Asegúrese de tener algún producto a facturar');
+    return;
+  }
+  if (!cliente().id) {
+    mostrarAviso('Asegúrese de tener un cliente seleccionado');
+    return;
+  }
+
+  const monto = montoAbonoInicial();
+  setMultiPago(false);
+  setContraEntrega(false);
+  setImprimir(true);
+  setErrorPago('');
+  setMetodos({
+    efectivo: { activo: true, monto: dinero(monto) },
+    tarjeta: { activo: false, monto: dinero(monto), tarjeta: '' },
+    transferencia: { activo: false, monto: dinero(monto), banco: '0', referencia: '' },
   });
-
-  const totalFactura = total();
-  const impuesto = ivaTotal();
-  const metodoPago = metodo();
-  const ventaLocal = esVentaLocal();
-
-  const methodMethods = {
-    tipo: metodoPago,
-    monto: Number((ventaLocal ? totalFactura : abono()).toFixed(2)),
-    montoWithFormat: (ventaLocal ? totalFactura : abono()).toFixed(2),
-  };
-
-  if (metodoPago === 'tarjeta') methodMethods.tarjeta = Number(tarjeta() || 0);
-  if (metodoPago === 'transferencia') {
-    methodMethods.banco = banco();
-    methodMethods.referencia = referencia();
-  }
-
-  const formaPago = cobraAhora() ? [{ methods: methodMethods, state: true }] : [];
-
-  return {
-    items,
-    total: totalFactura.toFixed(2),
-    subtotal_descuento: totalFactura.toFixed(2),
-    descuento: '0.00',
-    iva: Number(impuesto.toFixed(2)),
-    idCliente: cliente().id,
-    nameCliente: cliente().nombre,
-    idVendedor: usuario().id,
-    nameVendedor: usuario().nombre,
-    methodPay: formaPago,
-    cantidadArticulos: carrito().reduce((suma, linea) => suma + linea.cantidad, 0),
-    tipoVenta: ventaLocal ? 1 : (esApartado() ? 3 : 2),
-    monto_envio: String(envio().toFixed(2)),
-    firstAbono: esApartado() ? 1 : 0,
-    sendFac: 1,
-    estado: ventaLocal ? 1 : 0,
-    hasPay: cobraAhora(),
-    hasSaldo: false,
-    saldo: false,
-    saldo_ref: '',
-    new_saldo: '',
-    wasPayTarjeta: metodoPago === 'tarjeta',
-  };
+  setTarjetasExtra([]);
+  setModalPago(true);
 };
 
-const guardarFactura = async () => {
-  if (!caja()) {
-    mostrarAviso('Necesitas una caja abierta para facturar');
+const actualizarMetodo = (nombre, campo, valor) => {
+  setMetodos({ ...metodos(), [nombre]: { ...metodos()[nombre], [campo]: valor } });
+};
+
+const seleccionarMetodo = (nombre) => {
+  if (multiPago()) return;
+  setMetodos({
+    efectivo: { ...metodos().efectivo, activo: nombre === 'efectivo' },
+    tarjeta: { ...metodos().tarjeta, activo: nombre === 'tarjeta' },
+    transferencia: { ...metodos().transferencia, activo: nombre === 'transferencia' },
+  });
+};
+
+/** El switch del legacy selecciona el método; en multipago lo activa/desactiva. */
+const alternarSwitchMetodo = (nombre) => {
+  if (!multiPago()) {
+    seleccionarMetodo(nombre);
     return;
   }
-  if (carrito().length === 0) {
-    mostrarAviso('Agrega al menos un producto');
-    return;
+  setMetodos({ ...metodos(), [nombre]: { ...metodos()[nombre], activo: !metodos()[nombre].activo } });
+};
+
+const metodosActivos = () => Object.entries(metodos()).filter(([, metodo]) => metodo.activo);
+
+const totalMetodos = () =>
+  metodosActivos().reduce((suma, [, metodo]) => suma + numero(metodo.monto), 0) +
+  tarjetasExtra().reduce((suma, tarjeta) => suma + numero(tarjeta.monto), 0);
+
+const agregarTarjetaExtra = () => setTarjetasExtra([...tarjetasExtra(), { tarjeta: '', monto: '0.00' }]);
+const quitarTarjetaExtra = (indice) => setTarjetasExtra(tarjetasExtra().filter((_, i) => i !== indice));
+const actualizarTarjetaExtra = (indice, campo, valor) =>
+  setTarjetasExtra(tarjetasExtra().map((tarjeta, i) => (i === indice ? { ...tarjeta, [campo]: valor } : tarjeta)));
+
+const construirMetodosPago = () => {
+  const lista = [];
+
+  for (const [nombre, metodo] of metodosActivos()) {
+    const base = { tipo: nombre, monto: numero(metodo.monto), montoWithFormat: dinero(metodo.monto) };
+    if (nombre === 'tarjeta') {
+      base.tarjeta = numero(metodo.tarjeta);
+      if (tarjetasExtra().length > 0) {
+        base.hasMore = true;
+        base.totalExtraCards = tarjetasExtra().reduce((suma, tarjeta) => suma + numero(tarjeta.monto), 0);
+        base.extraCards = tarjetasExtra().map((tarjeta) => ({
+          tarjeta: numero(tarjeta.tarjeta),
+          monto: numero(tarjeta.monto),
+          tipo: 'tarjeta',
+        }));
+      }
+    }
+    if (nombre === 'transferencia') {
+      const bancos = { '0': 'Seleccione', '1': 'BCR', '2': 'BNCR', '3': 'BAC' };
+      base.banco = bancos[metodo.banco] || metodo.banco;
+      base.referencia = metodo.referencia;
+    }
+    lista.push({ methods: base, state: true });
   }
-  if (cobraAhora() && metodo() === 'tarjeta' && !tarjeta().trim()) {
-    mostrarAviso('Escribe el número de tarjeta');
-    return;
-  }
-  if (cobraAhora() && metodo() === 'transferencia' && (!banco().trim() || !referencia().trim())) {
-    mostrarAviso('Completa banco y referencia de la transferencia');
-    return;
-  }
-  if (esApartado()) {
-    const valorAbono = Number(montoAbono() || 0);
-    if (valorAbono <= 0) {
-      mostrarAviso('Escribe el abono inicial del apartado');
+
+  return lista;
+};
+
+const generarVenta = async () => {
+  const pagoContraEntrega = tipoVenta() === 2 && contraEntrega();
+  const montoEsperado = montoAbonoInicial();
+
+  if (!pagoContraEntrega) {
+    const activos = metodosActivos();
+    if (activos.length === 0) {
+      setErrorPago('Selecciona al menos un método de pago');
       return;
     }
-    if (valorAbono > total()) {
-      mostrarAviso('El abono no puede ser mayor al total del apartado');
+    for (const [nombre, metodo] of activos) {
+      if (numero(metodo.monto) <= 0) {
+        setErrorPago(`El monto de ${nombre} debe ser mayor a cero`);
+        return;
+      }
+      if (nombre === 'tarjeta' && String(metodo.tarjeta || '').trim() === '') {
+        setErrorPago('Escribe los últimos 4 dígitos de la tarjeta');
+        return;
+      }
+      if (nombre === 'transferencia' && (String(metodo.banco) === '0' || String(metodo.referencia).trim() === '')) {
+        setErrorPago('Completa banco y referencia de la transferencia');
+        return;
+      }
+    }
+
+    if (tarjetasExtra().length > 0) {
+      if (!metodos().tarjeta.activo) {
+        setErrorPago('Activa el método tarjeta para usar tarjetas adicionales');
+        return;
+      }
+      for (const [indice, tarjeta] of tarjetasExtra().entries()) {
+        if (!String(tarjeta.tarjeta).trim()) {
+          setErrorPago(`Escribe los últimos 4 dígitos de la tarjeta adicional ${indice + 1}`);
+          return;
+        }
+        if (numero(tarjeta.monto) <= 0) {
+          setErrorPago(`El monto de la tarjeta adicional ${indice + 1} debe ser mayor a cero`);
+          return;
+        }
+      }
+    }
+    if (Math.abs(totalMetodos() - montoEsperado) > 0.01) {
+      setErrorPago(`Los montos deben sumar ${dinero(montoEsperado)}`);
       return;
     }
   }
 
   setGuardando(true);
+  setErrorPago('');
+
   try {
-    const cuerpo = construirPayload();
+    const activos = pagoContraEntrega ? [] : metodosActivos();
+    const items = filas().map((fila) => ({
+      cod: fila.codigo,
+      id: fila.id,
+      descripcion: fila.descripcion,
+      talla: fila.talla,
+      cantidad: fila.cantidad,
+      iva: fila.iva,
+      descuento: `${fila.descuento}%`,
+      precio: dinero(fila.precio),
+      subtotal: dinero(subtotalFila(fila)),
+      total_iva: dinero(totalFila(fila)),
+    }));
+
+    const granSubtotal = filas().reduce((suma, fila) => suma + numero(fila.precio) * numero(fila.cantidad), 0);
+    const granSubtotalDescuento = filas().reduce((suma, fila) => suma + subtotalFila(fila), 0);
+    const totalBruto = totalFactura();
+    const ivaTotal = totalBruto - granSubtotalDescuento - (tipoVenta() === 2 ? numero(montoEnvio()) : 0);
+
+    const payload = {
+      items,
+      total: dinero(totalBruto),
+      subtotal_descuento: dinero(granSubtotalDescuento),
+      descuento: dinero(granSubtotal - granSubtotalDescuento),
+      iva: ivaTotal,
+      idCliente: cliente().id,
+      nameCliente: cliente().nombre,
+      idVendedor: usuario().id,
+      nameVendedor: usuario().nombre,
+      methodPay: construirMetodosPagoParaEnvio(pagoContraEntrega),
+      cantidadArticulos: filas().reduce((suma, fila) => suma + fila.cantidad, 0),
+      tipoVenta: tipoVenta(),
+      monto_envio: tipoVenta() === 2 ? dinero(montoEnvio()) : '0.00',
+      firstAbono: tipoVenta() === 3 ? 1 : 0,
+      sendFac: imprimir() ? 1 : 0,
+      estado: tipoVenta() === 1 ? 1 : 0,
+      hasPay: pagoContraEntrega ? false : true,
+      hasSaldo: false,
+      saldo: false,
+      saldo_ref: '',
+      new_saldo: '',
+      wasPayTarjeta: activos.some(([nombre]) => nombre === 'tarjeta'),
+    };
+
     const respuesta = await fetch('/facturacion/facturaVenta', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cuerpo),
+      body: JSON.stringify(payload),
     });
     const html = await respuesta.text();
 
     if (!html || html.length < 100 || html.includes('Fatal error')) {
-      mostrarAviso('No se pudo generar la factura. Revisa la caja y los datos.');
+      setErrorPago('No se pudo generar la venta. Revisa la caja y los datos.');
       return;
     }
 
-    const eraApartado = esApartado();
-    const eraEnvio = esEnvio();
-    setRecibo(html);
-    setTotalFactura(eraApartado ? abono() : total());
-    setCarrito([]);
-    setMontoRecibido('');
-    setMontoAbono('');
-    setMontoEnvio('0');
-    setPagoAhora(true);
-    setTarjeta('');
-    setBanco('');
-    setReferencia('');
-    setTipoVenta('1');
-    mostrarAviso(
-      eraApartado ? 'Apartado creado correctamente' : (eraEnvio ? 'Envío creado correctamente' : 'Factura generada correctamente')
-    );
+    setModalPago(false);
+    if (imprimir()) imprimirRecibo(html);
+    mostrarAviso(`Venta generada correctamente (${TIPOS[tipoVenta() - 1]})`);
+
+    setFilas([]);
+    setCliente({ id: '', nombre: '', idGenerico: cliente().idGenerico });
+    setTipoVenta(1);
+    setMontoEnvio('0.00');
+    setDescuentoActivo(false);
+    setDescuentoSeleccionado('');
   } catch (error) {
-    mostrarAviso('Error de conexión al guardar la factura');
+    setErrorPago('Error de conexión al generar la venta');
   } finally {
     setGuardando(false);
   }
 };
 
-const imprimirRecibo = () => {
-  if (!recibo()) return;
+const construirMetodosPagoParaEnvio = (pagoContraEntrega) => {
+  if (pagoContraEntrega) return [];
+  return construirMetodosPago();
+};
+
+const imprimirRecibo = (html) => {
   const ventana = window.open('', '_blank');
   if (!ventana) {
     mostrarAviso('El navegador bloqueó la ventana de impresión');
     return;
   }
   ventana.document.open();
-  ventana.document.write(recibo());
+  ventana.document.write(html);
   ventana.document.close();
   ventana.focus();
   setTimeout(() => ventana.print(), 400);
 };
 
-const cerrarRecibo = () => setRecibo('');
+/* ============================ reimpresión ============================ */
 
-const resultadosProductos = () => resultadosProducto();
+const abrirReimpresion = async () => {
+  setModalReimpresion(true);
+  setBusquedaReimpresion('');
+  await cargarUltimasImpresiones();
+};
+
+const cargarUltimasImpresiones = async () => {
+  try {
+    const respuesta = await fetch('/facturacion/getlast/prints', { method: 'POST' });
+    setReimpresionHtml(await respuesta.text());
+  } catch (error) {
+    mostrarAviso('No se pudieron cargar las facturas reimprimibles');
+  }
+};
+
+const buscarReimpresion = async (evento) => {
+  if (evento && evento.key && evento.key !== 'Enter') return;
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('fac', busquedaReimpresion());
+    const respuesta = await fetch('/facturacion/searchFacByNumber', { method: 'POST', body: cuerpo });
+    setReimpresionHtml(await respuesta.text());
+  } catch (error) {
+    mostrarAviso('No se pudo buscar la factura');
+  }
+};
+
+const alClicReimpresion = async (evento) => {
+  const boton = evento.target.closest ? evento.target.closest('.execute_reprint') : null;
+  if (!boton) return;
+
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('fac', boton.dataset.fac);
+    const respuesta = await fetch('/facturacion/reprintFact', { method: 'POST', body: cuerpo });
+    imprimirRecibo(await respuesta.text());
+  } catch (error) {
+    mostrarAviso('No se pudo reimprimir la factura');
+  }
+};
+
+const cambiarDescuento = (valor) => aplicarDescuento(valor);
+
+const recargarPaginaProducto = (pagina) => productos(busquedaProducto(), pagina);
+const recargarPaginaCliente = (pagina) => clientes(busquedaCliente(), pagina);
+
+/** Paginación con números y elipsis, como el legacy. */
+const paginasNumeradas = (actual, total) => {
+  const numeros = [...new Set([1, total, actual - 1, actual, actual + 1])]
+    .filter((pagina) => pagina >= 1 && pagina <= total)
+    .sort((a, b) => a - b);
+
+  const resultado = [];
+  let anterior = 0;
+  for (const pagina of numeros) {
+    if (pagina - anterior > 1) resultado.push('...');
+    resultado.push(pagina);
+    anterior = pagina;
+  }
+  return resultado;
+};
 </script>
 
 <section class="app-pagina">
-  <header class="app-cabecera">
-    <h1>Facturar</h1>
-    <div class="app-cabecera-acciones">
-      {#if caja()}<span class="app-chip">Caja #{caja().idcaja}</span>{/if}
-      <span class="app-chip">{usuario().nombre}</span>
-    </div>
-  </header>
-
   {#if aviso()}
     <div class="app-aviso">{aviso()}</div>
   {/if}
@@ -322,204 +673,552 @@ const resultadosProductos = () => resultadosProducto();
   {#if cargando()}
     <p class="app-nota">Preparando punto de venta…</p>
   {:else if !caja()}
-    <div class="app-aviso app-aviso-error">
-      No tienes una caja abierta para hoy. Abre una caja en <a href="/app/facturacion/cajas">Cajas</a> antes de facturar.
-    </div>
+    <div class="card mb-2"><div class="card-body">
+      <div class="alert alert-danger mb-0">No tienes una caja abierta para hoy. Abre una caja en <a href="/app/facturacion/cajas">Cajas</a> antes de facturar.</div>
+    </div></div>
   {:else}
-    <div class="app-pos">
-      <div class="app-pos-principal">
-        <div class="app-pos-tipos">
-          <button type="button" class="btn btn-sm" class:btn-primary={esVentaLocal()} class:btn-outline-secondary={!esVentaLocal()}
-                  on:click={() => setTipoVenta('1')}>Venta local</button>
-          <button type="button" class="btn btn-sm" class:btn-primary={esEnvio()} class:btn-outline-secondary={!esEnvio()}
-                  on:click={() => setTipoVenta('2')}>Envío</button>
-          <button type="button" class="btn btn-sm" class:btn-primary={esApartado()} class:btn-outline-secondary={!esApartado()}
-                  on:click={() => setTipoVenta('3')}>Apartado</button>
-        </div>
+    <div class="row">
+      <div class="col-lg-12 col-md-12 col-sm-12">
+        <div class="card mb-2">
+          <div class="card-body">
+            <div class="row">
+              <div class="col-lg-3 col-md-6 col-sm-12">
+                <div class="input-group mb-3">
+                  <div class="input-group-prepend"><button class="btn btn-outline-secondary" type="button">Cajero</button></div>
+                  <input type="text" disabled class="form-control text-right" value={usuario().nombre} />
+                </div>
+                <div class="input-group mb-3">
+                  <div class="input-group-prepend"><button class="btn btn-outline-secondary" type="button"># caja</button></div>
+                  <input type="text" disabled class="form-control text-right" value={caja().idcaja} />
+                </div>
+                <div class="input-group mb-3">
+                  <div class="input-group-prepend"><button class="btn btn-outline-primary" type="button" on:click={abrirBuscarCliente}>Cliente</button></div>
+                  <input type="text" disabled class="form-control text-right" placeholder="Cliente" value={cliente().nombre} />
+                </div>
+                <div class="input-group mb-3">
+                  <div class="input-group-prepend"><label class="btn btn-outline-secondary" type="button">Fecha</label></div>
+                  <input type="text" disabled class="form-control text-right" value={(() => {
+                    const fecha = new Date();
+                    const dia = String(fecha.getDate()).padStart(2, '0');
+                    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+                    return `${dia}-${mes}-${fecha.getFullYear()}`;
+                  })()} />
+                </div>
 
-        {#if esEnvio()}
-          <div class="app-pos-envio">
-            <label class="app-campo">
-              <span>Monto de envío</span>
-              <input class="form-control" type="number" min="0" step="0.01" value={montoEnvio()}
-                     on:input={(evento) => setMontoEnvio(evento.target.value)} />
-            </label>
-            <label class="app-pos-pago-ahora">
-              <input type="checkbox" checked={pagoAhora()} on:change={(evento) => setPagoAhora(evento.target.checked)} />
-              Pago ahora (si lo desmarcas queda contra entrega)
-            </label>
+                <div class="input-group mb-3">
+                  <div class="input-group-prepend">
+                    <span class="input-group-text"><input type="checkbox" checked={descuentoActivo()} on:change={(e) => alternarDescuento(e.target.checked)} /></span>
+                  </div>
+                  <select class="custom-select" disabled={!descuentoActivo()} value={descuentoSeleccionado()} on:change={(e) => cambiarDescuento(e.target.value)}>
+                    <option value="" disabled>Seleccione un descuento</option>
+                    {#each descuentos() as descuento (descuento.iddescuento || descuento.id)}
+                      <option value={String(descuento.descuento)}>{descuento.descripcion}</option>
+                    {/each}
+                  </select>
+                </div>
+              </div>
+
+              <div class="col-lg-4 col-md-6 col-sm-12">
+                <div class="btn-group" role="group" id="group_type_fac">
+                  <button type="button" class="btn" class:btn-primary={tipoVenta() === 1} class:btn-info={tipoVenta() !== 1} on:click={() => cambiarTipo(1)}>Local</button>
+                  <button type="button" class="btn" class:btn-primary={tipoVenta() === 2} class:btn-info={tipoVenta() !== 2} on:click={() => cambiarTipo(2)}>Envio</button>
+                  <button type="button" class="btn" class:btn-primary={tipoVenta() === 3} class:btn-info={tipoVenta() !== 3} on:click={() => cambiarTipo(3)}>Apartado</button>
+                  <div class="custom-control custom-switch mt-2 ml-3" id="ckCambiosWrapper">
+                    <input type="checkbox" class="custom-control-input" id="ckCambios" checked={cambios()} on:change={(e) => setCambios(e.target.checked)} />
+                    <label class="custom-control-label" for="ckCambios">Cambio o devoluciones</label>
+                  </div>
+                </div>
+
+                {#if tipoVenta() === 2}
+                  <div class="input-group mb-3 mt-3" style="max-width:300px">
+                    <div class="input-group-prepend"><label class="btn btn-outline-secondary" type="button">Precio Envio</label></div>
+                    <input type="text" class="form-control text-right" value={montoEnvio()} on:input={(e) => setMontoEnvio(e.target.value)} />
+                  </div>
+                {/if}
+
+                {#if cambios()}
+                  <div id="groupCambiosBtn" class="form-group p-2 pr-4 pt-3 mr-3 mt-3">
+                    <div class="input-group mb-3">
+                      <div class="input-group mb-3">
+                        <div class="input-group-prepend mr-2">
+                          <span class="btn btn-info" id="btnCambios_fac" type="button" on:click={abrirCambios}>Devoluciones</span>
+                        </div>
+                        <input id="inputSearchFacSaldo" type="text" class="form-control p-3" placeholder="# factura para cambio o devolucion" />
+                        <button id="resetSaldostatus" type="button" class="btn btn-secondary" title="Cancelar uso de saldo">✖</button>
+                      </div>
+                    </div>
+                  </div>
+                {/if}
+              </div>
+
+              <div class="col-lg-5 col-md-12 col-sm-12">
+                <div class="totalFactAmount" style="max-height:150px" id="totalFactAmount" data-amount={dinero(totalFactura())}>{dinero(totalFactura())}</div>
+              </div>
+            </div>
+
+            <hr />
+
+            <div class="row">
+              <div class="input-group mb-3 col-lg-6 col-md-6 col-sm-8">
+                <div class="input-group-prepend">
+                  <label class="btn btn-outline-secondary" type="button" on:click={abrirBuscarProducto}>Buscar</label>
+                </div>
+                <input type="text" id="ScanCode" autocomplete="on" class="form-control" placeholder="Escanea o Digita el codigo"
+                       value={scanCode()}
+                       on:input={(e) => setScanCode(e.target.value)}
+                       on:keydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarPorCodigo(); } }} />
+              </div>
+
+              <div class="input-group mb-3 col-lg-6 col-md-6 col-sm-4">
+                <button type="button" class="btn btn-info" on:click={abrirPago}>FACTURAR</button>
+                <button type="button" class="btn btn-primary ml-5" on:click={abrirReimpresion}><i class="bi bi-printer-fill"></i> Reimprimir Fac</button>
+              </div>
+            </div>
           </div>
-        {/if}
-
-        <div class="app-pos-busqueda">
-          <input class="form-control" placeholder="Código o descripción del producto" value={busquedaProducto()}
-                 on:input={(evento) => setBusquedaProducto(evento.target.value)}
-                 on:keydown={(evento) => { if (evento.key === 'Enter') buscarProducto(); }} />
-          <button type="button" class="btn btn-primary btn-sm" on:click={buscarProducto} disabled={buscandoProducto()}>
-            {buscandoProducto() ? 'Buscando…' : 'Buscar'}
-          </button>
-        </div>
-
-        {#if resultadosProducto().length > 0}
-          <div class="app-pos-resultados">
-            {#each resultadosProductos() as producto (producto.idproducto)}
-              <button type="button" class="app-pos-resultado" on:click={() => agregarProducto(producto)}>
-                <span>{producto.descripcion}</span>
-                <small>{producto.codigo} · {producto.talla} · ₡ {dinero(producto.precio_venta)} · stock {producto.stock}</small>
-              </button>
-            {/each}
-          </div>
-        {/if}
-
-        <div class="app-tabla-scroll">
-          <table class="table table-sm app-pos-tabla">
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Producto</th>
-                <th>Talla</th>
-                <th class="text-right">Precio</th>
-                <th class="text-center">Cantidad</th>
-                <th class="text-right">Subtotal</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {#if carrito().length === 0}
-                <tr><td colspan="7" class="text-center app-nota">Agrega productos para facturar</td></tr>
-              {:else}
-                {#each carrito() as linea (linea.id)}
-                  <tr>
-                    <td>{linea.codigo}</td>
-                    <td>{linea.descripcion}</td>
-                    <td>{linea.talla}</td>
-                    <td class="text-right">₡ {dinero(linea.precio)}</td>
-                    <td class="text-center">
-                      <input class="form-control app-input-cantidad" type="number" min="1" value={String(linea.cantidad)}
-                             on:change={(evento) => cambiarCantidad(linea.id, evento.target.value)} />
-                    </td>
-                    <td class="text-right">₡ {dinero(subtotalLinea(linea))}</td>
-                    <td class="text-center">
-                      <button type="button" class="btn btn-outline-danger btn-sm" on:click={() => quitarLinea(linea.id)}>Quitar</button>
-                    </td>
-                  </tr>
-                {/each}
-              {/if}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="app-pos-totales">
-          <div><span>Artículos</span><strong>{carrito().reduce((suma, linea) => suma + linea.cantidad, 0)}</strong></div>
-          <div><span>Subtotal</span><strong>₡ {dinero(subtotal())}</strong></div>
-          {#if esEnvio()}<div><span>Envío</span><strong>₡ {dinero(envio())}</strong></div>{/if}
-          <div><span>IVA incluido</span><strong>₡ {dinero(ivaTotal())}</strong></div>
-          <div class="app-pos-total-grande"><span>Total</span><strong>₡ {dinero(total())}</strong></div>
         </div>
       </div>
+    </div>
 
-      <aside class="app-pos-lateral">
-        <section class="app-subseccion">
-          <header class="app-subcabecera"><h2>Cliente</h2></header>
-          <p class="app-chip" style="display:inline-block">{cliente().nombre}</p>
-          <div class="app-pos-busqueda">
-            <input class="form-control" placeholder="Buscar cliente" value={busquedaCliente()}
-                   on:input={(evento) => setBusquedaCliente(evento.target.value)}
-                   on:keydown={(evento) => { if (evento.key === 'Enter') buscarCliente(); }} />
-            <button type="button" class="btn btn-outline-secondary btn-sm" on:click={buscarCliente}>Buscar</button>
-          </div>
-          {#if resultadosCliente().length > 0}
-            <div class="app-pos-resultados">
-              {#each resultadosCliente() as opcion (opcion.idcliente)}
-                <button type="button" class="app-pos-resultado" on:click={() => seleccionarCliente(opcion)}>
-                  <span>{opcion.nombre}</span>
-                  <small>{opcion.telefono || 'sin teléfono'}</small>
-                </button>
-              {/each}
+    <div class="row mb-5">
+      <div class="col-lg-12 col-md-12 col-sm-12">
+        <div class="card mb-3">
+          <div class="card-body responsiveTableHeigth">
+            <div class="table-responsive">
+              <table class="table table-striped">
+                <thead class="bg-primary text-white">
+                  <tr>
+                    <th scope="col">Codigo</th>
+                    <th scope="col">Descripcion</th>
+                    <th scope="col">Talla</th>
+                    <th scope="col">IVA</th>
+                    <th scope="col">Cantidad</th>
+                    <th scope="col">Stock</th>
+                    <th scope="col">Precio</th>
+                    <th scope="col">Descuento</th>
+                    <th scope="col">SubTotal</th>
+                    <th scope="col">Total IVA</th>
+                    <th scope="col"></th>
+                  </tr>
+                </thead>
+                <tbody id="appendItemRowProduct">
+                  {#each filas() as fila (fila.id)}
+                    <tr class="productRowFac">
+                      <td scope="row">{fila.codigo}</td>
+                      <td scope="row">{fila.descripcion} | {fila.marca}</td>
+                      <td scope="row">{fila.talla}</td>
+                      <td scope="row">{fila.iva}</td>
+                      <td scope="row">
+                        <input type="number" min="1" class="cantInputFact" style="width:43px;text-align:center"
+                               value={String(fila.cantidad)}
+                               on:change={(e) => cambiarCantidad(fila.id, e.target.value)} />
+                      </td>
+                      <td scope="row">{fila.stock}</td>
+                      <td scope="row">{numeroTexto(fila.precio)}</td>
+                      <td scope="row" title={fila.descuentoDescripcion}>
+                        {fila.descuento == null || fila.descuento == 0 ? 'N/A' : `${fila.descuento}%`}
+                      </td>
+                      <td scope="row">{numeroTexto(subtotalFila(fila))}</td>
+                      <td scope="row">{numeroTexto(totalFila(fila))}</td>
+                      <td scope="row">
+                        <button class="btn btn-danger btn-sm" type="button" on:click={() => quitarFila(fila.id)}>X</button>
+                      </td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
             </div>
-          {/if}
-        </section>
-
-        <section class="app-subseccion">
-          <header class="app-subcabecera"><h2>Pago</h2></header>
-          {#if cobraAhora()}
-          <div class="app-pos-metodos">
-            <label class:app-pos-metodo-activo={metodo() === 'efectivo'}>
-              <input type="radio" name="metodo" checked={metodo() === 'efectivo'} on:change={() => setMetodo('efectivo')} /> Efectivo
-            </label>
-            <label class:app-pos-metodo-activo={metodo() === 'tarjeta'}>
-              <input type="radio" name="metodo" checked={metodo() === 'tarjeta'} on:change={() => setMetodo('tarjeta')} /> Tarjeta
-            </label>
-            <label class:app-pos-metodo-activo={metodo() === 'transferencia'}>
-              <input type="radio" name="metodo" checked={metodo() === 'transferencia'} on:change={() => setMetodo('transferencia')} /> Transferencia
-            </label>
           </div>
-
-          {#if esApartado()}
-            <label class="app-campo ancho" style="margin-top: 10px">
-              <span>Abono inicial *</span>
-              <input class="form-control" type="number" step="0.01" placeholder={String(total().toFixed(2))}
-                     value={montoAbono()} on:input={(evento) => setMontoAbono(evento.target.value)} />
-            </label>
-            <p class="app-nota">Saldo pendiente: ₡ {dinero(total() - abono())}</p>
-          {:else if metodo() === 'efectivo'}
-            <label class="app-campo ancho" style="margin-top: 10px">
-              <span>Monto recibido</span>
-              <input class="form-control" type="number" step="0.01" placeholder={String(total().toFixed(2))}
-                     value={montoRecibido()} on:input={(evento) => setMontoRecibido(evento.target.value)} />
-            </label>
-            {#if Number(montoRecibido() || 0) > 0}
-              <p class="app-pos-vuelto">Vuelto: <strong>₡ {dinero(vuelto())}</strong></p>
-            {/if}
-          {/if}
-
-          {#if metodo() === 'tarjeta'}
-            <label class="app-campo ancho" style="margin-top: 10px">
-              <span>Número de tarjeta</span>
-              <input class="form-control" value={tarjeta()} on:input={(evento) => setTarjeta(evento.target.value)} />
-            </label>
-          {/if}
-
-          {#if metodo() === 'transferencia'}
-            <label class="app-campo ancho" style="margin-top: 10px">
-              <span>Banco</span>
-              <input class="form-control" value={banco()} on:input={(evento) => setBanco(evento.target.value)} />
-            </label>
-            <label class="app-campo ancho">
-              <span>Referencia</span>
-              <input class="form-control" value={referencia()} on:input={(evento) => setReferencia(evento.target.value)} />
-            </label>
-          {/if}
-          {:else}
-            <p class="app-nota">Pago contra entrega: la factura queda pendiente y se cobra al entregar.</p>
-          {/if}
-
-          <button type="button" class="btn btn-primary btn-lg app-pos-boton-facturar" on:click={guardarFactura} disabled={guardando()}>
-            {guardando()
-              ? 'Guardando…'
-              : (esApartado()
-                ? `Crear apartado ₡ ${dinero(abono())}`
-                : (esEnvio() ? `Crear envío ₡ ${dinero(total())}` : `Facturar ₡ ${dinero(total())}`))}
-          </button>
-        </section>
-      </aside>
+          <div class="card-footer bg-transparent">
+            <h3>Cantidad de Lineas: {lineas()}</h3>
+          </div>
+        </div>
+      </div>
     </div>
   {/if}
 </section>
 
-{#if recibo()}
+{#if modalProducto()}
   <div class="app-modal-fondo">
-    <div class="app-modal app-modal-ancho" role="dialog" aria-modal="true" aria-label="Recibo de factura">
+    <div class="app-modal app-modal-ancho" role="dialog" aria-modal="true" aria-label="Buscar producto">
       <header class="app-modal-cabecera">
-        <h2>Comprobante generado · ₡ {dinero(totalFactura())}</h2>
-        <button type="button" class="app-modal-cerrar" aria-label="Cerrar" on:click={cerrarRecibo}>×</button>
+        <h2>Buscar Producto por descripcion</h2>
+        <button type="button" class="app-modal-cerrar" aria-label="Cerrar" on:click={() => setModalProducto(false)}>×</button>
       </header>
       <div class="app-modal-cuerpo">
-        <iframe class="app-recibo-iframe" title="Recibo" .srcdoc={recibo()}></iframe>
+        <div class="input-group mb-3">
+          <div class="input-group-prepend"><label class="btn btn-outline-secondary" type="button" on:click={() => productos(busquedaProducto(), 1)}>Buscar</label></div>
+          <input type="text" class="form-control" placeholder="Buscar producto" autofocus
+                 value={busquedaProducto()}
+                 on:input={(e) => setBusquedaProducto(e.target.value)}
+                 on:keydown={(e) => { if (e.key === 'Enter') productos(busquedaProducto(), 1); }} />
+        </div>
+
+        {#if buscandoProducto()}
+          <p class="app-nota">Buscando…</p>
+        {:else}
+          <div class="row p-2">
+            {#each resultadosProducto() as producto (producto.idproducto)}
+              <div class="col-6">
+                <div class="card mb-3" style="width:100%;cursor:pointer" on:click={() => seleccionarProducto(producto)}>
+                  <div class="row no-gutters">
+                    <div class="col-md-4 cardImgBody">
+                      <img src={producto.imagen || '/public/assets/img/not-found.png'} class="card-img" alt={producto.descripcion} />
+                    </div>
+                    <div class="col-md-8">
+                      <div class="card-body">
+                        <h6 class="card-title">{producto.descripcion}</h6>
+                        <p class="card-text" style={numero(producto.precio_venta) < 1 ? 'color:red' : ''}>
+                          ₡ {numeroTexto(producto.precio_venta)} | Stock: {producto.stock}
+                        </p>
+                        <p class="card-text"><span class="mr-2">▮▮▮▮</span>{producto.codigo}</p>
+                        <p class="card-text"><small>Marca: {producto.marca} | Categoria: {producto.categoria} | Talla: {producto.talla}</small></p>
+                        <p class="card-text"><small>Estado: {Number(producto.estado) === 1 ? 'Activo' : 'Inactivo'}</small></p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {/each}
+          </div>
+
+          <div class="app-paginacion">
+            <button type="button" class="btn btn-outline-secondary btn-sm" disabled={paginaProducto() <= 1} on:click={() => recargarPaginaProducto(paginaProducto() - 1)}>‹</button>
+            {#each paginasNumeradas(paginaProducto(), paginasProducto()) as numeroPagina (numeroPagina)}
+              {#if numeroPagina === '...'}
+                <span>…</span>
+              {:else}
+                <button type="button" class="btn btn-sm" class:btn-primary={numeroPagina === paginaProducto()} class:btn-outline-secondary={numeroPagina !== paginaProducto()}
+                        on:click={() => recargarPaginaProducto(numeroPagina)}>{numeroPagina}</button>
+              {/if}
+            {/each}
+            <button type="button" class="btn btn-outline-secondary btn-sm" disabled={paginaProducto() >= paginasProducto()} on:click={() => recargarPaginaProducto(paginaProducto() + 1)}>›</button>
+          </div>
+        {/if}
       </div>
       <footer class="app-modal-pie">
-        <button type="button" class="btn btn-secondary btn-sm" on:click={cerrarRecibo}>Cerrar</button>
-        <button type="button" class="btn btn-primary btn-sm" on:click={imprimirRecibo}>Imprimir recibo</button>
+        <button type="button" class="btn btn-secondary btn-sm" on:click={() => setModalProducto(false)}>Cerrar</button>
+      </footer>
+    </div>
+  </div>
+{/if}
+
+{#if modalCliente()}
+  <div class="app-modal-fondo">
+    <div class="app-modal app-modal-ancho" role="dialog" aria-modal="true" aria-label="Buscar cliente">
+      <header class="app-modal-cabecera">
+        <h2>Buscar Cliente</h2>
+        <button type="button" class="app-modal-cerrar" aria-label="Cerrar" on:click={() => setModalCliente(false)}>×</button>
+      </header>
+      <div class="app-modal-cuerpo">
+        <div class="input-group mb-3">
+          <div class="input-group-prepend"><label class="btn btn-outline-secondary" type="button" on:click={() => clientes(busquedaCliente(), 1)}>Buscar</label></div>
+          <input type="text" class="form-control" placeholder="Buscar Cliente" autofocus
+                 value={busquedaCliente()}
+                 on:input={(e) => setBusquedaCliente(e.target.value)}
+                 on:keydown={(e) => { if (e.key === 'Enter') clientes(busquedaCliente(), 1); }} />
+        </div>
+
+        {#if buscandoCliente()}
+          <p class="app-nota">Buscando…</p>
+        {:else}
+          <div class="row p-2">
+            {#each resultadosCliente() as resultado (resultado.idcliente)}
+              <div class="col-6">
+                <div class="card mb-2" style="width:100%;cursor:pointer" on:click={() => seleccionarCliente(resultado)}>
+                  <div class="card-body">
+                    <h5 class="card-title">{resultado.nombre}</h5>
+                    <p class="card-text">{resultado.email}</p>
+                    <p class="card-text"><strong>Tel: </strong>{resultado.telefono}</p>
+                  </div>
+                </div>
+              </div>
+            {/each}
+          </div>
+
+          <div class="app-paginacion">
+            <button type="button" class="btn btn-outline-secondary btn-sm" disabled={paginaCliente() <= 1} on:click={() => recargarPaginaCliente(paginaCliente() - 1)}>‹</button>
+            {#each paginasNumeradas(paginaCliente(), paginasCliente()) as numeroPagina (numeroPagina)}
+              {#if numeroPagina === '...'}
+                <span>…</span>
+              {:else}
+                <button type="button" class="btn btn-sm" class:btn-primary={numeroPagina === paginaCliente()} class:btn-outline-secondary={numeroPagina !== paginaCliente()}
+                        on:click={() => recargarPaginaCliente(numeroPagina)}>{numeroPagina}</button>
+              {/if}
+            {/each}
+            <button type="button" class="btn btn-outline-secondary btn-sm" disabled={paginaCliente() >= paginasCliente()} on:click={() => recargarPaginaCliente(paginaCliente() + 1)}>›</button>
+          </div>
+        {/if}
+      </div>
+      <footer class="app-modal-pie" style="justify-content:space-between">
+        <button type="button" class="btn btn-info btn-sm" on:click={abrirNuevoCliente}>Agregar Nuevo Cliente</button>
+        <button type="button" class="btn btn-secondary btn-sm" on:click={() => setModalCliente(false)}>Cerrar</button>
+      </footer>
+    </div>
+  </div>
+{/if}
+
+{#if modalPago()}
+  <div class="app-modal-fondo">
+    <div class="app-modal app-modal-ancho" role="dialog" aria-modal="true" aria-label="Método de pago">
+      <header class="app-modal-cabecera">
+        <h2>Metodo de Pago | Monto a pagar: <span style="color:#0b5ed7;font-weight:700">{dinero(montoAbonoInicial())}</span></h2>
+        <button type="button" class="app-modal-cerrar" aria-label="Cerrar" on:click={() => setModalPago(false)}>×</button>
+      </header>
+
+      <div class="app-modal-cuerpo">
+        <div class="custom-control custom-switch mb-3">
+          <input type="checkbox" class="custom-control-input" id="MultiTipoPagoFact" checked={multiPago()}
+                 on:change={(e) => {
+                   setMultiPago(e.target.checked);
+                   if (!e.target.checked) {
+                     const primero = metodosActivos()[0]?.[0] || 'efectivo';
+                     seleccionarMetodo(primero);
+                   }
+                 }} />
+          <label class="custom-control-label" for="MultiTipoPagoFact">Habilitar Seleccion Multiple</label>
+        </div>
+
+        {#if tipoVenta() === 2}
+          <div class="custom-control custom-switch mb-3 ml-2">
+            <input type="checkbox" class="custom-control-input" id="pagoContraEntrega" checked={contraEntrega()}
+                   on:change={(e) => setContraEntrega(e.target.checked)} />
+            <label class="custom-control-label" for="pagoContraEntrega">Pago Contra Entrega</label>
+          </div>
+        {/if}
+
+        {#each [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta'], ['transferencia', 'Transferencia']] as [nombre, etiqueta] (nombre)}
+          <div class="card mb-2">
+            <div class="cardHeaderSwitch" class:selectedMethodPay={metodos()[nombre].activo}>
+              <h5>{etiqueta}</h5>
+              <div class="inputGroupFact">
+                <input class="fact_rbRadiosBtns" type="radio" name="tipoVenta" checked={metodos()[nombre].activo}
+                       on:change={() => seleccionarMetodo(nombre)} />
+                <div class="custom-control custom-switch fact_switchBtns">
+                  <input type="checkbox" class="custom-control-input" checked={metodos()[nombre].activo}
+                         on:change={() => alternarSwitchMetodo(nombre)} />
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="row">
+                {#if nombre === 'efectivo'}
+                  <div class="input-group mb-3 mt-3 col-lg-6 col-md-6 col-sm-12">
+                    <div class="input-group-prepend"><span class="input-group-text">Monto</span></div>
+                    <input type="text" class="form-control lbMontoToPay" value={metodos()[nombre].monto}
+                           disabled={!multiPago() && tipoVenta() !== 3} on:input={(e) => actualizarMetodo(nombre, 'monto', e.target.value)} />
+                  </div>
+                {:else if nombre === 'tarjeta'}
+                  <div class="input-group mb-3 mt-3 col-lg-5 col-md-5 col-sm-11">
+                    <div class="input-group-prepend"><span class="input-group-text"># Tarjeta</span></div>
+                    <input type="text" class="form-control" maxlength="4" placeholder="Ultimos 4 Digitos"
+                           value={metodos()[nombre].tarjeta}
+                           on:input={(e) => actualizarMetodo('tarjeta', 'tarjeta', e.target.value)} />
+                  </div>
+                  <div class="input-group mb-3 mt-3 col-lg-6 col-md-6 col-sm-12">
+                    <div class="input-group-prepend"><span class="input-group-text">Monto</span></div>
+                    <input type="text" class="form-control lbMontoToPay" value={metodos()[nombre].monto}
+                           disabled={!multiPago() && tipoVenta() !== 3} on:input={(e) => actualizarMetodo(nombre, 'monto', e.target.value)} />
+                  </div>
+                  <div class="col-12">
+                    <label for="addNewTarjeta">Añadir mas tarjetas</label>
+                    <button class="btn btn-warning btn-sm ml-2" id="addNewTarjeta" type="button" on:click={agregarTarjetaExtra}>+</button>
+                    {#each tarjetasExtra() as tarjetaExtra, indice (indice)}
+                      <div class="row">
+                        <div class="input-group mb-2 mt-2 col-lg-5 col-md-5 col-sm-11">
+                          <div class="input-group-prepend"><span class="input-group-text"># Tarjeta</span></div>
+                          <input type="text" class="form-control" maxlength="4" placeholder="Ultimos 4 Digitos"
+                                 value={tarjetaExtra.tarjeta}
+                                 on:input={(e) => actualizarTarjetaExtra(indice, 'tarjeta', e.target.value)} />
+                        </div>
+                        <div class="input-group mb-2 mt-2 col-lg-6 col-md-6 col-sm-12">
+                          <div class="input-group-prepend"><span class="input-group-text">Monto</span></div>
+                          <input type="text" class="form-control" value={tarjetaExtra.monto}
+                                 on:input={(e) => actualizarTarjetaExtra(indice, 'monto', e.target.value)} />
+                        </div>
+                        <div class="col-1 mt-2">
+                          <button type="button" class="btn btn-danger btn-sm" on:click={() => quitarTarjetaExtra(indice)}>X</button>
+                        </div>
+                      </div>
+                    {/each}
+                  </div>
+                {:else}
+                  <div class="input-group mb-3 mt-3 col-lg-3 col-md-6 col-sm-12">
+                    <div class="input-group-prepend"><label class="input-group-text">Banco</label></div>
+                    <select class="custom-select" value={metodos()[nombre].banco} on:change={(e) => actualizarMetodo('transferencia', 'banco', e.target.value)}>
+                      <option value="0">Seleccione</option>
+                      <option value="1">BCR</option>
+                      <option value="2">BNCR</option>
+                      <option value="3">BAC</option>
+                    </select>
+                  </div>
+                  <div class="input-group mb-3 mt-3 col-lg-4 col-md-6 col-sm-12">
+                    <div class="input-group-prepend"><span class="input-group-text"># Referencia</span></div>
+                    <input type="text" class="form-control" value={metodos()[nombre].referencia}
+                           on:input={(e) => actualizarMetodo('transferencia', 'referencia', e.target.value)} />
+                  </div>
+                  <div class="input-group mb-3 mt-3 col-lg-4 col-md-6 col-sm-12">
+                    <div class="input-group-prepend"><span class="input-group-text">Monto</span></div>
+                    <input type="text" class="form-control lbMontoToPay" value={metodos()[nombre].monto}
+                           disabled={!multiPago() && tipoVenta() !== 3} on:input={(e) => actualizarMetodo(nombre, 'monto', e.target.value)} />
+                  </div>
+                {/if}
+              </div>
+            </div>
+          </div>
+        {/each}
+
+        {#if errorPago()}
+          <div class="alert alert-danger">{errorPago()}</div>
+        {/if}
+      </div>
+
+      <footer class="app-modal-pie">
+        <div class="custom-control custom-switch" style="margin-right:auto">
+          <input type="checkbox" class="custom-control-input" id="SendFactBoolean" checked={imprimir()}
+                 on:change={(e) => setImprimir(e.target.checked)} />
+          <label class="custom-control-label" for="SendFactBoolean">Imprimir</label>
+        </div>
+        <button type="button" class="btn btn-lg btn-info" on:click={generarVenta} disabled={guardando()}>
+          {guardando() ? 'Generando…' : 'Generar Venta'}
+        </button>
+        <button type="button" class="btn btn-lg btn-secondary" on:click={() => setModalPago(false)}>Cerrar</button>
+      </footer>
+    </div>
+  </div>
+{/if}
+
+{#if modalReimpresion()}
+  <div class="app-modal-fondo">
+    <div class="app-modal app-modal-ancho" role="dialog" aria-modal="true" aria-label="Reimpresión de facturas">
+      <header class="app-modal-cabecera">
+        <h2>Reimpresion de facturas</h2>
+        <button type="button" class="app-modal-cerrar" aria-label="Cerrar" on:click={() => setModalReimpresion(false)}>×</button>
+      </header>
+      <div class="app-modal-cuerpo">
+        <div class="input-group mb-3" on:click={alClicReimpresion}>
+          <div class="input-group-prepend"><label class="btn btn-outline-secondary" type="button" on:click={buscarReimpresion}>Buscar</label></div>
+          <input type="text" class="form-control" placeholder="Buscar por # de Factura"
+                 value={busquedaReimpresion()}
+                 on:input={(e) => setBusquedaReimpresion(e.target.value)}
+                 on:keydown={(e) => buscarReimpresion(e)} />
+        </div>
+        <div class="alert alert-warning">Solo mostraran facturas de venta local y envios relacionadas al usuario actual, recibos de abonos o apartados no estan disponibles</div>
+        <div class="row p-2" on:click={alClicReimpresion}>
+          {@html reimpresionHtml()}
+        </div>
+      </div>
+      <footer class="app-modal-pie">
+        <button type="button" class="btn btn-secondary btn-sm" on:click={() => setModalReimpresion(false)}>Cerrar</button>
+      </footer>
+    </div>
+  </div>
+{/if}
+
+{#if modalNuevoCliente()}
+  <div class="app-modal-fondo">
+    <div class="app-modal" role="dialog" aria-modal="true" aria-label="Agregar nuevo cliente">
+      <header class="app-modal-cabecera">
+        <h2>Agregar Nuevo Cliente</h2>
+        <button type="button" class="app-modal-cerrar" aria-label="Cerrar" on:click={() => setModalNuevoCliente(false)}>×</button>
+      </header>
+      <div class="app-modal-cuerpo">
+        <div class="input-group mb-3">
+          <div class="input-group-prepend"><span class="input-group-text">Nombre</span></div>
+          <input type="text" class="form-control p-3" value={nuevoCliente().nombre}
+                 on:input={(e) => actualizarNuevoCliente('nombre', e.target.value)} />
+        </div>
+        <div class="input-group mb-3">
+          <div class="input-group-prepend"><span class="input-group-text">Cedula</span></div>
+          <input type="text" class="form-control p-3" value={nuevoCliente().cedula}
+                 on:input={(e) => actualizarNuevoCliente('cedula', e.target.value)} />
+        </div>
+        <div class="input-group mb-3">
+          <div class="input-group-prepend"><span class="input-group-text">Telefono</span></div>
+          <input type="text" class="form-control p-3" value={nuevoCliente().tel}
+                 on:input={(e) => actualizarNuevoCliente('tel', e.target.value)} />
+        </div>
+        <div class="input-group mb-3">
+          <div class="input-group-prepend"><span class="input-group-text">Correo</span></div>
+          <input type="text" class="form-control p-3" value={nuevoCliente().email}
+                 on:input={(e) => actualizarNuevoCliente('email', e.target.value)} />
+        </div>
+        <div class="input-group mb-3">
+          <div class="input-group-prepend"><span class="input-group-text">Direccion</span></div>
+          <input type="text" class="form-control p-3" value={nuevoCliente().direccion}
+                 on:input={(e) => actualizarNuevoCliente('direccion', e.target.value)} />
+        </div>
+        <div class="input-group mb-3">
+          <input type="text" class="form-control p-3" placeholder="Direccion..." value={nuevoCliente().direccion2}
+                 on:input={(e) => actualizarNuevoCliente('direccion2', e.target.value)} />
+        </div>
+        {#if errorNuevoCliente()}
+          <div class="alert alert-danger">{errorNuevoCliente()}</div>
+        {/if}
+      </div>
+      <footer class="app-modal-pie">
+        <button type="button" class="btn btn-secondary btn-sm" on:click={() => setModalNuevoCliente(false)}>Cancelar</button>
+        <button type="button" class="btn btn-primary btn-sm" on:click={guardarNuevoCliente}>Agregar</button>
+      </footer>
+    </div>
+  </div>
+{/if}
+
+{#if modalCambios()}
+  <div class="app-modal-fondo">
+    <div class="app-modal app-modal-ancho" role="dialog" aria-modal="true" aria-label="Devoluciones y cambios">
+      <header class="app-modal-cabecera">
+        <h2>Devoluciones/Cambios por factura</h2>
+        <button type="button" class="app-modal-cerrar" aria-label="Cerrar" on:click={() => setModalCambios(false)}>×</button>
+      </header>
+      <div class="app-modal-cuerpo">
+        <div class="input-group mb-3">
+          <div class="input-group-prepend"><label class="btn btn-outline-secondary" type="button" on:click={consultarCambio}>Buscar</label></div>
+          <input type="text" class="form-control" placeholder="Buscar Factura" value={busquedaCambio()}
+                 on:input={(e) => setBusquedaCambio(e.target.value)}
+                 on:keydown={(e) => { if (e.key === 'Enter') consultarCambio(); }} />
+        </div>
+
+        {#if facturaCambio()}
+          <div class="alert alert-primary d-flex justify-content-between">
+            <div class="col-4"><strong>Fecha Venta:</strong> {facturaCambio().fechaFormat || ''}</div>
+            <div class="col-4"><strong>Saldo:</strong> {facturaCambio().hasDevolution ? facturaCambio().devolucion_details?.Saldo : '0.00'}</div>
+            <div class="col-4"><strong>Fecha Max. Devol.:</strong> {facturaCambio().fecha_final || ''}</div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Codigo</th>
+                  <th>Descripcion</th>
+                  <th>Cant</th>
+                  <th>Precio</th>
+                  <th>Desc.</th>
+                  <th>IVA</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each (facturaCambio().details || []) as detalle (detalle.idproducto)}
+                  <tr>
+                    <td>{detalle.codigo}</td>
+                    <td>{detalle.descripcion_short || detalle.descripcion}</td>
+                    <td>{detalle.cantidad}</td>
+                    <td>{numeroTexto(detalle.precio)}</td>
+                    <td>{detalle.descuento}</td>
+                    <td>{detalle.iva}</td>
+                    <td>{numeroTexto(detalle.total)}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        {:else}
+          <p class="app-nota">Consulta una factura para ver sus productos y poder gestionar cambios o devoluciones.</p>
+        {/if}
+      </div>
+      <footer class="app-modal-pie">
+        <button type="button" class="btn btn-secondary btn-sm" on:click={() => setModalCambios(false)}>Cerrar</button>
       </footer>
     </div>
   </div>
