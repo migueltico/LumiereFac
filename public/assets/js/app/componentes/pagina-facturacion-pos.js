@@ -259,10 +259,12 @@ const productos = async (texto, pagina) => {
 };
 
 const abrirBuscarProducto = () => {
+  // Igual que el legacy: el modal abre vacío y solo busca al presionar Buscar/Enter.
   setModalProducto(true);
   setBusquedaProducto('');
   setPaginaProducto(1);
-  productos('', 1);
+  setPaginasProducto(0);
+  setResultadosProducto([]);
 };
 
 /** Igual que el legacy: el código elegido pasa al input y se agrega con Enter. */
@@ -331,9 +333,12 @@ const clientes = async (texto, pagina) => {
 };
 
 const abrirBuscarCliente = () => {
+  // Igual que el legacy: el modal abre vacío y solo busca al presionar Buscar/Enter.
   setModalCliente(true);
   setBusquedaCliente('');
-  clientes('', 1);
+  setPaginaCliente(1);
+  setPaginasCliente(0);
+  setResultadosCliente([]);
 };
 
 const seleccionarCliente = (seleccionado) => {
@@ -1184,7 +1189,7 @@ const paginasNumeradas = (actual, total) => {
 
 ${__when(modalProducto(), () => __html`
   <div class="app-modal-fondo">
-    <div role="dialog" aria-modal="true" aria-label="Buscar producto" class="app-modal app-modal-ancho">
+    <div role="dialog" aria-modal="true" aria-label="Buscar producto" class="app-modal app-modal-ancho app-modal-buscarproducto">
       <header class="app-modal-cabecera">
         <h2>Buscar Producto por descripcion</h2>
         <button type="button" aria-label="Cerrar" @click=${() => setModalProducto(false)} class="app-modal-cerrar">×</button>
@@ -1223,6 +1228,7 @@ ${__when(modalProducto(), () => __html`
             `)}
           </div>
 
+          ${__when(paginasProducto() > 0, () => __html`
           <div class="app-paginacion">
             <button type="button" ?disabled=${paginaProducto() <= 1} @click=${() => recargarPaginaProducto(paginaProducto() - 1)} class="btn btn-outline-secondary btn-sm">‹</button>
             ${__repeat(paginasNumeradas(paginaProducto(), paginasProducto()), (numeroPagina, __indice) => numeroPagina, (numeroPagina, __indice) => __html`
@@ -1235,6 +1241,7 @@ ${__when(modalProducto(), () => __html`
             <button type="button" ?disabled=${paginaProducto() >= paginasProducto()} @click=${() => recargarPaginaProducto(paginaProducto() + 1)} class="btn btn-outline-secondary btn-sm">›</button>
           </div>
         `)}
+        `)}
       </div>
       <footer class="app-modal-pie">
         <button type="button" @click=${() => setModalProducto(false)} class="btn btn-secondary btn-sm">Cerrar</button>
@@ -1245,7 +1252,7 @@ ${__when(modalProducto(), () => __html`
 
 ${__when(modalCliente(), () => __html`
   <div class="app-modal-fondo">
-    <div role="dialog" aria-modal="true" aria-label="Buscar cliente" class="app-modal app-modal-ancho">
+    <div role="dialog" aria-modal="true" aria-label="Buscar cliente" class="app-modal app-modal-ancho app-modal-buscarcliente">
       <header class="app-modal-cabecera">
         <h2>Buscar Cliente</h2>
         <button type="button" aria-label="Cerrar" @click=${() => setModalCliente(false)} class="app-modal-cerrar">×</button>
@@ -1273,6 +1280,7 @@ ${__when(modalCliente(), () => __html`
             `)}
           </div>
 
+          ${__when(paginasCliente() > 0, () => __html`
           <div class="app-paginacion">
             <button type="button" ?disabled=${paginaCliente() <= 1} @click=${() => recargarPaginaCliente(paginaCliente() - 1)} class="btn btn-outline-secondary btn-sm">‹</button>
             ${__repeat(paginasNumeradas(paginaCliente(), paginasCliente()), (numeroPagina, __indice) => numeroPagina, (numeroPagina, __indice) => __html`
@@ -1284,6 +1292,7 @@ ${__when(modalCliente(), () => __html`
             `)}
             <button type="button" ?disabled=${paginaCliente() >= paginasCliente()} @click=${() => recargarPaginaCliente(paginaCliente() + 1)} class="btn btn-outline-secondary btn-sm">›</button>
           </div>
+        `)}
         `)}
       </div>
       <footer style="justify-content:space-between" class="app-modal-pie">

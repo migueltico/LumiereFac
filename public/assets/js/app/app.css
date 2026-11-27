@@ -357,3 +357,9 @@
 .app-reimpresion th, .app-reimpresion td { padding: 6px 8px; border-bottom: 1px solid #dee2e6; font-size: 13px; }
 .app-reimpresion .table-responsive { overflow-x: auto; }
 .app-reimpresion .app-modal-pie { justify-content: flex-start; }
+
+.app-modal-buscarproducto { max-width: 800px !important; width: 800px; }
+.app-modal-buscarproducto .app-modal-pie { justify-content: flex-start; }
+
+.app-modal-buscarcliente { max-width: 800px !important; width: 800px; }
+.app-modal-buscarcliente .app-modal-pie { justify-content: flex-start; }

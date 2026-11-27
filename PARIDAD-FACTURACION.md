@@ -75,3 +75,10 @@ Se comparó el modal legacy (`reimprimirModal`) vs SPA:
 - Footer `Cerrar` alineado a la izquierda como el legacy.
 - Verificado abrir/cerrar acordeón y visibilidad del botón de copia; sin errores de consola.
 - Capturas: `pos-spa-reprint-r16b.png` y `pos-spa-reprint-expand-r16.png`.
+
+### Ronda 17 · modales de búsqueda producto/cliente
+
+- Ambos modales abren **vacíos**, igual que legacy (antes el SPA precargaba resultados).
+- Ancho **800 px** para ambos (legacy usa `modal-lg`) y footer alineado a la izquierda.
+- La búsqueda por descripción/código y la selección siguen funcionando: 20 tarjetas al buscar "jeans", sin errores de consola.
+- Capturas: `pos-spa-buscarprod-r17b.png` (vacío), `pos-spa-buscarprod-results-r17.png` (resultados) y `pos-spa-buscarcli-r17.png`.
