@@ -55,3 +55,12 @@ Diferencias restantes conocidas:
 
 - El shell (barra superior y menú lateral) es el nuevo diseño; el legacy tiene otro ancho de menú y altura de topbar. El contenido interno (campos, total, búsqueda, tabla, footer) conserva orden, tamaños y acciones.
 - Pendiente la imagen de referencia del usuario para cualquier ajuste milimétrico adicional.
+
+### Ronda 15 · modal de pago
+
+Comparado el modal de pago legacy (`FacSendModal`) vs SPA con cliente Genérico y producto:
+
+- Modal SPA ajustado a **800 px** de ancho, como el legacy.
+- Botón **Añadir mas tarjetas +** movido **arriba** de la primera tarjeta, en el mismo orden que legacy.
+- Mismos campos: habilitar selección múltiple, Efectivo/Monto, Tarjeta/últimos 4/monto, Banco/Referencia/Monto, Imprimir, Generar Venta, Cerrar.
+- Imagen comparativa de 3 estados (vacío, con producto, modal de pago): `E:\Lumiere\backups\lumi\pos-comparativa-r15.png`.

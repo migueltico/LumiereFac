@@ -1285,7 +1285,7 @@ ${__when(modalCliente(), () => __html`
 
 ${__when(modalPago(), () => __html`
   <div class="app-modal-fondo">
-    <div role="dialog" aria-modal="true" aria-label="Método de pago" class="app-modal app-modal-ancho">
+    <div style="max-width:800px;width:800px" role="dialog" aria-modal="true" aria-label="Método de pago" class="app-modal app-modal-ancho">
       <header class="app-modal-cabecera">
         <h2>Metodo de Pago | Monto a pagar: <span style="color:#0b5ed7;font-weight:700">${dinero(montoAbonoInicial())}</span></h2>
         <button type="button" aria-label="Cerrar" @click=${() => setModalPago(false)} class="app-modal-cerrar">×</button>
@@ -1329,6 +1329,10 @@ ${__when(modalPago(), () => __html`
                     <input type="text" .value=${metodos()[nombre].monto} ?disabled=${!multiPago() && tipoVenta() !== 3} @input=${(e) => actualizarMetodo(nombre, 'monto', e.target.value)} class="form-control lbMontoToPay" />
                   </div>
                 `, __when(nombre === 'tarjeta', () => __html`
+                  <div class="col-12">
+                    <label for="addNewTarjeta">Añadir mas tarjetas</label>
+                    <button id="addNewTarjeta" type="button" @click=${agregarTarjetaExtra} class="btn btn-warning btn-sm ml-2">+</button>
+                  </div>
                   <div class="input-group mb-3 mt-3 col-lg-5 col-md-5 col-sm-11">
                     <div class="input-group-prepend"><span class="input-group-text"># Tarjeta</span></div>
                     <input type="text" maxlength="4" placeholder="Ultimos 4 Digitos" .value=${metodos()[nombre].tarjeta} @input=${(e) => actualizarMetodo('tarjeta', 'tarjeta', e.target.value)} class="form-control" />
@@ -1337,9 +1341,6 @@ ${__when(modalPago(), () => __html`
                     <div class="input-group-prepend"><span class="input-group-text">Monto</span></div>
                     <input type="text" .value=${metodos()[nombre].monto} ?disabled=${!multiPago() && tipoVenta() !== 3} @input=${(e) => actualizarMetodo(nombre, 'monto', e.target.value)} class="form-control lbMontoToPay" />
                   </div>
-                  <div class="col-12">
-                    <label for="addNewTarjeta">Añadir mas tarjetas</label>
-                    <button id="addNewTarjeta" type="button" @click=${agregarTarjetaExtra} class="btn btn-warning btn-sm ml-2">+</button>
                     ${__repeat(tarjetasExtra(), (tarjetaExtra, indice) => indice, (tarjetaExtra, indice) => __html`
                       <div class="row">
                         <div class="input-group mb-2 mt-2 col-lg-5 col-md-5 col-sm-11">

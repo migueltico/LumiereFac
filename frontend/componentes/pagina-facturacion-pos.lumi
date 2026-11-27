@@ -1299,7 +1299,7 @@ const paginasNumeradas = (actual, total) => {
 
 {#if modalPago()}
   <div class="app-modal-fondo">
-    <div class="app-modal app-modal-ancho" role="dialog" aria-modal="true" aria-label="Método de pago">
+    <div class="app-modal app-modal-ancho" style="max-width:800px;width:800px" role="dialog" aria-modal="true" aria-label="Método de pago">
       <header class="app-modal-cabecera">
         <h2>Metodo de Pago | Monto a pagar: <span style="color:#0b5ed7;font-weight:700">{dinero(montoAbonoInicial())}</span></h2>
         <button type="button" class="app-modal-cerrar" aria-label="Cerrar" on:click={() => setModalPago(false)}>×</button>
@@ -1348,6 +1348,10 @@ const paginasNumeradas = (actual, total) => {
                            disabled={!multiPago() && tipoVenta() !== 3} on:input={(e) => actualizarMetodo(nombre, 'monto', e.target.value)} />
                   </div>
                 {:else if nombre === 'tarjeta'}
+                  <div class="col-12">
+                    <label for="addNewTarjeta">Añadir mas tarjetas</label>
+                    <button class="btn btn-warning btn-sm ml-2" id="addNewTarjeta" type="button" on:click={agregarTarjetaExtra}>+</button>
+                  </div>
                   <div class="input-group mb-3 mt-3 col-lg-5 col-md-5 col-sm-11">
                     <div class="input-group-prepend"><span class="input-group-text"># Tarjeta</span></div>
                     <input type="text" class="form-control" maxlength="4" placeholder="Ultimos 4 Digitos"
@@ -1359,9 +1363,6 @@ const paginasNumeradas = (actual, total) => {
                     <input type="text" class="form-control lbMontoToPay" value={metodos()[nombre].monto}
                            disabled={!multiPago() && tipoVenta() !== 3} on:input={(e) => actualizarMetodo(nombre, 'monto', e.target.value)} />
                   </div>
-                  <div class="col-12">
-                    <label for="addNewTarjeta">Añadir mas tarjetas</label>
-                    <button class="btn btn-warning btn-sm ml-2" id="addNewTarjeta" type="button" on:click={agregarTarjetaExtra}>+</button>
                     {#each tarjetasExtra() as tarjetaExtra, indice (indice)}
                       <div class="row">
                         <div class="input-group mb-2 mt-2 col-lg-5 col-md-5 col-sm-11">
