@@ -1446,15 +1446,16 @@ ${__when(modalReimpresion(), () => __html`
 
 ${__when(modalNuevoCliente(), () => __html`
   <div class="app-modal-fondo">
-    <div role="dialog" aria-modal="true" aria-label="Agregar nuevo cliente" class="app-modal">
+    <div role="dialog" aria-modal="true" aria-label="Nuevo cliente" class="app-modal app-modal-nuevocliente">
       <header class="app-modal-cabecera">
-        <h2>Agregar Nuevo Cliente</h2>
+        <h2>Nuevo cliente</h2>
         <button type="button" aria-label="Cerrar" @click=${() => setModalNuevoCliente(false)} class="app-modal-cerrar">×</button>
       </header>
       <div class="app-modal-cuerpo">
         <div class="input-group mb-3">
           <div class="input-group-prepend"><span class="input-group-text">Nombre</span></div>
           <input type="text" .value=${nuevoCliente().nombre} @input=${(e) => actualizarNuevoCliente('nombre', e.target.value)} class="form-control p-3" />
+          <div class="input-group-append"><span style="color:#dc3545;border:0;background:transparent" class="input-group-text">*</span></div>
         </div>
         <div class="input-group mb-3">
           <div class="input-group-prepend"><span class="input-group-text">Cedula</span></div>
@@ -1463,6 +1464,7 @@ ${__when(modalNuevoCliente(), () => __html`
         <div class="input-group mb-3">
           <div class="input-group-prepend"><span class="input-group-text">Telefono</span></div>
           <input type="text" .value=${nuevoCliente().tel} @input=${(e) => actualizarNuevoCliente('tel', e.target.value)} class="form-control p-3" />
+          <div class="input-group-append"><span style="color:#dc3545;border:0;background:transparent" class="input-group-text">*</span></div>
         </div>
         <div class="input-group mb-3">
           <div class="input-group-prepend"><span class="input-group-text">Correo</span></div>

@@ -1477,9 +1477,9 @@ const paginasNumeradas = (actual, total) => {
 
 {#if modalNuevoCliente()}
   <div class="app-modal-fondo">
-    <div class="app-modal" role="dialog" aria-modal="true" aria-label="Agregar nuevo cliente">
+    <div class="app-modal app-modal-nuevocliente" role="dialog" aria-modal="true" aria-label="Nuevo cliente">
       <header class="app-modal-cabecera">
-        <h2>Agregar Nuevo Cliente</h2>
+        <h2>Nuevo cliente</h2>
         <button type="button" class="app-modal-cerrar" aria-label="Cerrar" on:click={() => setModalNuevoCliente(false)}>×</button>
       </header>
       <div class="app-modal-cuerpo">
@@ -1487,6 +1487,7 @@ const paginasNumeradas = (actual, total) => {
           <div class="input-group-prepend"><span class="input-group-text">Nombre</span></div>
           <input type="text" class="form-control p-3" value={nuevoCliente().nombre}
                  on:input={(e) => actualizarNuevoCliente('nombre', e.target.value)} />
+          <div class="input-group-append"><span class="input-group-text" style="color:#dc3545;border:0;background:transparent">*</span></div>
         </div>
         <div class="input-group mb-3">
           <div class="input-group-prepend"><span class="input-group-text">Cedula</span></div>
@@ -1497,6 +1498,7 @@ const paginasNumeradas = (actual, total) => {
           <div class="input-group-prepend"><span class="input-group-text">Telefono</span></div>
           <input type="text" class="form-control p-3" value={nuevoCliente().tel}
                  on:input={(e) => actualizarNuevoCliente('tel', e.target.value)} />
+          <div class="input-group-append"><span class="input-group-text" style="color:#dc3545;border:0;background:transparent">*</span></div>
         </div>
         <div class="input-group mb-3">
           <div class="input-group-prepend"><span class="input-group-text">Correo</span></div>
@@ -1700,6 +1702,7 @@ const paginasNumeradas = (actual, total) => {
     </div>
   </div>
 {/if}
+
 
 
 

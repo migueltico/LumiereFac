@@ -82,3 +82,11 @@ Se comparó el modal legacy (`reimprimirModal`) vs SPA:
 - Ancho **800 px** para ambos (legacy usa `modal-lg`) y footer alineado a la izquierda.
 - La búsqueda por descripción/código y la selección siguen funcionando: 20 tarjetas al buscar "jeans", sin errores de consola.
 - Capturas: `pos-spa-buscarprod-r17b.png` (vacío), `pos-spa-buscarprod-results-r17.png` (resultados) y `pos-spa-buscarcli-r17.png`.
+
+### Ronda 18 · modal Nuevo cliente
+
+- Título cambiado a **"Nuevo cliente"** (antes "Agregar Nuevo Cliente"), igual que legacy.
+- Ancho ajustado a ~500 px.
+- Marcas rojas de obligatorio (*) en **Nombre** y **Teléfono**, como el legacy.
+- Mismos campos (Nombre, Cédula, Teléfono, Correo, Dirección, Dirección 2), botones Cancelar/Agregar y validaciones.
+- Captura: `pos-spa-nuevocliente-r18b.png`.
