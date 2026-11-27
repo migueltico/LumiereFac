@@ -41,6 +41,8 @@ const [modalCliente, setModalCliente] = signal(false);
 const [descuentos, setDescuentos] = signal([]);
 const [descuentoActivo, setDescuentoActivo] = signal(false);
 const [descuentoSeleccionado, setDescuentoSeleccionado] = signal('');
+const [ofertasCatalogo, setOfertasCatalogo] = signal([]);
+const [ofertasUso, setOfertasUso] = signal({});
 const [cambios, setCambios] = signal(false);
 const [modalCambios, setModalCambios] = signal(false);
 const [busquedaCambio, setBusquedaCambio] = signal('');
@@ -100,16 +102,27 @@ const exito = (datos) => Boolean(datos) && (datos.error === '00000' || datos.err
 const preparar = async () => {
   setCargando(true);
   try {
-    const [estadoResp, descuentosResp] = await Promise.all([
+    const [estadoResp, descuentosResp, ofertasResp] = await Promise.all([
       fetch('/facturacion/pos/estado.json', { headers: { Accept: 'application/json' } }),
       fetch('/admin/descuentos.json', { headers: { Accept: 'application/json' } }),
+      fetch('/admin/ofertas.json', { headers: { Accept: 'application/json' } }),
     ]);
     const estado = await estadoResp.json();
     const listaDescuentos = await descuentosResp.json();
+    const listaOfertas = await ofertasResp.json();
 
     setCaja(estado.caja || null);
     setUsuario(estado.usuario || { id: sesion.id || 0, nombre: sesion.nombre || '' });
     setDescuentos(Array.isArray(listaDescuentos.items) ? listaDescuentos.items : []);
+    setOfertasCatalogo(
+      (Array.isArray(listaOfertas.items) ? listaOfertas.items : []).map((oferta) => ({
+        ...oferta,
+        codigos: String(oferta.productos || '')
+          .split(',')
+          .map((codigo) => codigo.trim())
+          .filter(Boolean),
+      }))
+    );
   } catch (error) {
     mostrarAviso('No se pudo preparar el punto de venta');
   } finally {
@@ -151,18 +164,41 @@ const nuevoSaldo = () => Math.max(0, saldoDisponible() - totalFactura());
 
 const recalcular = () => setFilas([...filas()]);
 
+const usosOferta = (idOferta) => Number(ofertasUso()[idOferta] || 0);
+
+const incrementarUsoOferta = (idOferta) =>
+  setOfertasUso({ ...ofertasUso(), [idOferta]: usosOferta(idOferta) + 1 });
+
+const decrementarUsoOferta = (idOferta) =>
+  setOfertasUso({ ...ofertasUso(), [idOferta]: Math.max(0, usosOferta(idOferta) - 1) });
+
+/** Misma idea del legacy: descuento de la oferta mientras queden usos disponibles. */
+const ofertaPara = (codigo) => {
+  for (const oferta of ofertasCatalogo()) {
+    if (!oferta.codigos.includes(String(codigo))) continue;
+
+    const cantidad = Number(oferta.cantidad || 1);
+    const maximo = Number(oferta.productoOrlista) === 1 ? cantidad * oferta.codigos.length : cantidad;
+    if (usosOferta(oferta.idOferta) >= maximo) continue;
+
+    return { idOferta: oferta.idOferta, descuento: Number(oferta.descuento || 0) };
+  }
+
+  return null;
+};
+
 const agregarFila = (producto) => {
   const existente = filas().find((fila) => String(fila.id) === String(producto.idproducto));
   if (existente) {
-    setFilas(
-      filas().map((fila) =>
-        String(fila.id) === String(producto.idproducto) ? { ...fila, cantidad: fila.cantidad + 1 } : fila
-      )
-    );
+    cambiarCantidad(existente.id, existente.cantidad + 1);
     return;
   }
 
+  const oferta = ofertaPara(producto.codigo);
   const ivaActivo = Number(producto.activado_iva) === 0 ? 0 : Number(producto.iva || 0);
+  const descuentoBase = producto.descuento == null ? 0 : numero(producto.descuento);
+  const descuento = oferta ? oferta.descuento : descuentoBase;
+
   setFilas([
     ...filas(),
     {
@@ -175,19 +211,29 @@ const agregarFila = (producto) => {
       cantidad: 1,
       stock: producto.stock,
       precio: numero(producto.precio_venta),
-      descuento: producto.descuento == null ? 0 : numero(producto.descuento),
-      descuentoPropio: producto.descuento == null ? 0 : numero(producto.descuento),
-      descuentoDescripcion: producto.descuento_descripcion || '',
+      descuento,
+      descuentoPropio: descuento,
+      descuentoDescripcion: oferta ? `Oferta id:${oferta.idOferta}` : (producto.descuento_descripcion || ''),
+      ofertaId: oferta ? oferta.idOferta : null,
     },
   ]);
+
+  if (oferta) incrementarUsoOferta(oferta.idOferta);
 };
 
 const cambiarCantidad = (id, valor) => {
-  const cantidad = Math.max(1, Math.trunc(numero(valor)));
+  const filaActual = filas().find((fila) => String(fila.id) === String(id));
+  const cantidad = filaActual && filaActual.ofertaId
+    ? 1
+    : Math.max(1, Math.trunc(numero(valor)));
   setFilas(filas().map((fila) => (String(fila.id) === String(id) ? { ...fila, cantidad } : fila)));
 };
 
-const quitarFila = (id) => setFilas(filas().filter((fila) => String(fila.id) !== String(id)));
+const quitarFila = (id) => {
+  const fila = filas().find((item) => String(item.id) === String(id));
+  if (fila && fila.ofertaId) decrementarUsoOferta(fila.ofertaId);
+  setFilas(filas().filter((item) => String(item.id) !== String(id)));
+};
 
 /* ============================ búsqueda producto ============================ */
 
@@ -825,6 +871,7 @@ const generarVenta = async () => {
     setDescuentoSeleccionado('');
     setSaldoInfo(null);
     setSaldoBusqueda('');
+    setOfertasUso({});
   } catch (error) {
     setErrorPago('Error de conexión al generar la venta');
   } finally {
@@ -1087,11 +1134,13 @@ const paginasNumeradas = (actual, total) => {
                   ${__repeat(filas(), (fila, __indice) => fila.id, (fila, __indice) => __html`
                     <tr class="productRowFac">
                       <td scope="row">${fila.codigo}</td>
-                      <td scope="row">${fila.descripcion} | ${fila.marca}</td>
+                      <td scope="row">
+                        ${__when(fila.ofertaId, () => __html`(- OFERTA ${fila.ofertaId}-) `)}${fila.descripcion} | ${fila.marca}
+                      </td>
                       <td scope="row">${fila.talla}</td>
                       <td scope="row">${fila.iva}</td>
                       <td scope="row">
-                        <input type="number" min="1" style="width:43px;text-align:center" .value=${String(fila.cantidad)} @change=${(e) => cambiarCantidad(fila.id, e.target.value)} class="cantInputFact" />
+                        <input type="number" min="1" style="width:43px;text-align:center" max=${fila.ofertaId ? '1' : undefined} ?disabled=${Boolean(fila.ofertaId)} .value=${String(fila.cantidad)} @change=${(e) => cambiarCantidad(fila.id, e.target.value)} class="cantInputFact" />
                       </td>
                       <td scope="row">${fila.stock}</td>
                       <td scope="row">${numeroTexto(fila.precio)}</td>
