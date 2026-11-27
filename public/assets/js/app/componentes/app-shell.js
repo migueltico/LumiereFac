@@ -14,6 +14,119 @@ let ruta = this.props.ruta;
 const [menuAbierto, setMenuAbierto] = signal(false);
 const [abiertos, setAbiertos] = signal(new Set(['inicio', 'clientes']));
 
+/* ============================ perfil de usuario ============================ */
+
+const [modalPerfil, setModalPerfil] = signal(false);
+const [perfil, setPerfil] = signal({ nombre: '', correo: '', telefono: '', direccion: '', usuario: '' });
+const [passCampos, setPassCampos] = signal({ actual: '', nueva: '', confirmar: '' });
+const [avisoPerfil, setAvisoPerfil] = signal('');
+const [errorPerfil, setErrorPerfil] = signal('');
+const [errorPass, setErrorPass] = signal('');
+const [guardandoPerfil, setGuardandoPerfil] = signal(false);
+const [guardandoPass, setGuardandoPass] = signal(false);
+
+const abrirPerfil = async () => {
+  setAvisoPerfil('');
+  setErrorPerfil('');
+  setErrorPass('');
+  setPassCampos({ actual: '', nueva: '', confirmar: '' });
+  setModalPerfil(true);
+
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('id', String(sesion.id || ''));
+    const respuesta = await fetch('/usuarios/getUserById', { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+    const encontrado = datos.data || {};
+    setPerfil({
+      nombre: encontrado.nombre || '',
+      correo: encontrado.email || '',
+      telefono: encontrado.telefono || '',
+      direccion: encontrado.direccion || '',
+      usuario: encontrado.usuario || sesion.usuario || '',
+    });
+  } catch (error) {
+    setErrorPerfil('No se pudieron cargar los datos del perfil');
+  }
+};
+
+const actualizarPerfil = (campo, valor) => setPerfil({ ...perfil(), [campo]: valor });
+
+const guardarPerfil = async () => {
+  if (!String(perfil().nombre).trim()) {
+    setErrorPerfil('El nombre es obligatorio');
+    return;
+  }
+  setGuardandoPerfil(true);
+  setErrorPerfil('');
+  setAvisoPerfil('');
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('id', String(sesion.id || ''));
+    cuerpo.append('nombre', perfil().nombre);
+    cuerpo.append('correo', perfil().correo);
+    cuerpo.append('telefono', perfil().telefono);
+    cuerpo.append('direccion', perfil().direccion);
+    cuerpo.append('usuario', perfil().usuario);
+    const respuesta = await fetch('/usuarios/editUserPerfil', { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+
+    if (datos && datos.error === '00000') {
+      setAvisoPerfil('Perfil actualizado. Si cambiaste el usuario, recarga la página para verlo.');
+      window.dispatchEvent(new CustomEvent('perfil:actualizado'));
+    } else {
+      setErrorPerfil((datos && (datos.msg || datos.errorMsg)) || 'No se pudo actualizar el perfil');
+    }
+  } catch (error) {
+    setErrorPerfil('Error de conexión al actualizar el perfil');
+  } finally {
+    setGuardandoPerfil(false);
+  }
+};
+
+const actualizarPass = (campo, valor) => setPassCampos({ ...passCampos(), [campo]: valor });
+
+const cambiarPassPerfil = async () => {
+  const campos = passCampos();
+  if (!campos.nueva.trim() || campos.nueva.trim() !== campos.confirmar.trim()) {
+    setErrorPass('La nueva contraseña y su confirmación deben coincidir y no estar vacías');
+    return;
+  }
+  setGuardandoPass(true);
+  setErrorPass('');
+  setAvisoPerfil('');
+  try {
+    const revision = new FormData();
+    revision.append('id', String(sesion.id || ''));
+    revision.append('passnow', campos.actual);
+    const confirmacion = await fetch('/usuarios/confirmPassNow', { method: 'POST', body: revision });
+    const resultado = await confirmacion.json();
+
+    if (!resultado || !resultado.data || resultado.data.ok !== true) {
+      setErrorPass('La contraseña actual es incorrecta');
+      return;
+    }
+
+    const cuerpo = new FormData();
+    cuerpo.append('id', String(sesion.id || ''));
+    cuerpo.append('passnow', campos.actual);
+    cuerpo.append('newpass', campos.nueva);
+    const respuesta = await fetch('/usuarios/updatePass', { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+
+    if (datos && datos.error === '00000') {
+      setAvisoPerfil('Contraseña actualizada');
+      setPassCampos({ actual: '', nueva: '', confirmar: '' });
+    } else {
+      setErrorPass((datos && (datos.msg || datos.errorMsg)) || 'No se pudo cambiar la contraseña');
+    }
+  } catch (error) {
+    setErrorPass('Error de conexión al cambiar la contraseña');
+  } finally {
+    setGuardandoPass(false);
+  }
+};
+
 const estaAbierto = (id) => abiertos().has(id);
 
 const alternarGrupo = (id) => {
@@ -51,6 +164,7 @@ onCleanup(effect(() => {
       <strong>${sesion.nombre || sesion.usuario}</strong>
       <small>${sesion.rolname} · ${sesion.db}</small>
     </div>
+    <button type="button" @click=${abrirPerfil} class="app-editar-perfil">Editar perfil</button>
     <a href="/logout" class="app-salir">Cerrar sesión</a>
   </div>
 </header>
@@ -88,7 +202,73 @@ onCleanup(effect(() => {
 
 <main class="app-contenido">
   <div id="vista"></div>
-</main>`;
+</main>
+
+${__when(modalPerfil(), () => __html`
+  <div @click=${(evento) => { if (evento.target === evento.currentTarget) setModalPerfil(false); }} class="app-modal-fondo">
+    <div role="dialog" aria-modal="true" aria-label="Perfil" class="app-modal">
+      <header class="app-modal-cabecera">
+        <h2>Perfil</h2>
+        <button type="button" aria-label="Cerrar" @click=${() => setModalPerfil(false)} class="app-modal-cerrar">×</button>
+      </header>
+
+      <div class="app-modal-cuerpo">
+        ${__when(avisoPerfil(), () => __html`<div class="app-aviso">${avisoPerfil()}</div>`)}
+        ${__when(errorPerfil(), () => __html`<div class="app-error">${errorPerfil()}</div>`)}
+
+        <div class="input-group mb-3">
+          <div class="input-group-prepend"><span class="input-group-text">Nombre y apellidos</span></div>
+          <input type="text" .value=${perfil().nombre} @input=${(evento) => actualizarPerfil('nombre', evento.target.value)} class="form-control" />
+        </div>
+        <div class="input-group mb-3">
+          <div class="input-group-prepend"><span class="input-group-text">Correo</span></div>
+          <input type="text" .value=${perfil().correo} @input=${(evento) => actualizarPerfil('correo', evento.target.value)} class="form-control" />
+        </div>
+        <div class="input-group mb-3">
+          <div class="input-group-prepend"><span class="input-group-text">Teléfono</span></div>
+          <input type="text" .value=${perfil().telefono} @input=${(evento) => actualizarPerfil('telefono', evento.target.value)} class="form-control" />
+        </div>
+        <div class="input-group mb-3">
+          <div class="input-group-prepend"><span class="input-group-text">Dirección</span></div>
+          <input type="text" .value=${perfil().direccion} @input=${(evento) => actualizarPerfil('direccion', evento.target.value)} class="form-control" />
+        </div>
+        <div class="input-group mb-3">
+          <div class="input-group-prepend"><span class="input-group-text">Usuario</span></div>
+          <input type="text" .value=${perfil().usuario} @input=${(evento) => actualizarPerfil('usuario', evento.target.value)} class="form-control" />
+        </div>
+
+        <div class="card border-success mt-3">
+          <div class="card-header">Cambiar Contraseña</div>
+          <div class="card-body">
+            ${__when(errorPass(), () => __html`<div class="app-error mb-2">${errorPass()}</div>`)}
+            <div class="input-group mb-2">
+              <div class="input-group-prepend"><span class="input-group-text">Contraseña actual</span></div>
+              <input type="password" .value=${passCampos().actual} @input=${(evento) => actualizarPass('actual', evento.target.value)} class="form-control" />
+            </div>
+            <div class="input-group mb-2">
+              <div class="input-group-prepend"><span class="input-group-text">Nueva Contraseña</span></div>
+              <input type="password" .value=${passCampos().nueva} @input=${(evento) => actualizarPass('nueva', evento.target.value)} class="form-control" />
+            </div>
+            <div class="input-group mb-2">
+              <div class="input-group-prepend"><span class="input-group-text">Confirmar Contraseña</span></div>
+              <input type="password" .value=${passCampos().confirmar} @input=${(evento) => actualizarPass('confirmar', evento.target.value)} class="form-control" />
+            </div>
+            <button type="button" @click=${cambiarPassPerfil} ?disabled=${guardandoPass()} class="btn btn-success btn-sm">
+              ${guardandoPass() ? 'Cambiando…' : 'Cambiar'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="app-modal-pie">
+        <button type="button" @click=${() => setModalPerfil(false)} class="btn btn-secondary btn-sm">Cancelar</button>
+        <button type="button" @click=${guardarPerfil} ?disabled=${guardandoPerfil()} class="btn btn-primary btn-sm">
+          ${guardandoPerfil() ? 'Guardando…' : 'Guardar Cambios'}
+        </button>
+      </footer>
+    </div>
+  </div>
+`)}`;
     return { __plantilla };
   },
   html(__bindings) {
