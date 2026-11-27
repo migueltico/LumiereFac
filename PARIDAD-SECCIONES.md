@@ -11,7 +11,7 @@ retira hasta que el usuario apruebe cada sección.
 |---|---|---|
 | Clientes | Lista/búsqueda/paginación compartida (`clientes-tabla`), Nuevo, Editar, Eliminar lógico | ✅ La vista legacy ya monta el mismo componente Lumi; el SPA usa la misma tabla y los endpoints `addNewClient`/`updateClienteById`/`deleteCliente`. Flujo equivalente verificado por comparación y smoke. |
 | Productos | Lista/búsqueda (`productos-tabla`), Nuevo, Editar, imágenes, Imprimir etiquetas y **Traslado** | ✅ **Traslado agregado**: botón en la cabecera y modal con pestañas Lista/Crear usando los mismos endpoints (`gettraslado`, `getTrasladobyId`, `acceptTraslado`, `cancelarTraslado`, `devolucionTrasladoBtn`, `insertTraslado`, `getproductTraslado`); nueva API `tiendas.json`. Verificado: lista, pestañas, selector de tienda y agregar producto por código. No se creó un traslado real para no alterar inventario de otra tienda. |
-| Usuarios | Lista (`usuarios-tabla`), Nuevo, Editar, Deshabilitar, cambio de contraseña | ⏳ Revisar detalle contra modales legacy y verificar CRUD |
+| Usuarios | Lista (`usuarios-tabla`), Nuevo, Editar, Deshabilitar, link de contraseña | ✅ Verificado con usuario de prueba: crear (usuario y link generados), editar, generar link y deshabilitar (estado 3, sale de la lista). Datos de prueba limpiados. Cambio de contraseña propio (menú de perfil legacy) queda pendiente de revisar a nivel de shell. |
 | Admin (General/Gastos/Categorías/Descuentos/Lote/Ofertas) | Formularios, tablas y CRUD de cada pestaña | ⏳ Revisar acciones y guardados |
 | Roles | Matriz de permisos, Nuevo rol, Guardar | ⏳ Revisar flujo |
 | Dashboard | Estadísticas y gráficos | ⏳ Revisar datos/flujo |
