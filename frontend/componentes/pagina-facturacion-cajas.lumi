@@ -155,12 +155,15 @@ const abrirCerrar = async (caja) => {
 const totalSistema = () =>
   Number(estadoInfo()?.efectivo || 0) + Number(estadoInfo()?.tarjeta || 0) + Number(estadoInfo()?.transferencia || 0);
 
+/** El legacy compara el total contado contra el total del sistema incluyendo la caja base. */
+const totalSistemaConBase = () => totalSistema() + Number(cajaSel()?.caja_base || 0);
+
 const totalCaja = () =>
   Number(formCerrar.values.efectivo || 0) +
   Number(formCerrar.values.tarjeta || 0) +
   Number(formCerrar.values.transferencia || 0);
 
-const diferenciaCaja = () => totalCaja() - totalSistema();
+const diferenciaCaja = () => totalCaja() - totalSistemaConBase();
 
 const cerrarCaja = async () => {
   if (!cajaSel()) return;
@@ -360,7 +363,7 @@ const columnasUltimoMes = [
         </div>
 
         <div class="app-detalle-totales" style="margin-top: 12px">
-          <div><span>Total sistema</span><strong>{formatoMoneda(totalSistema())}</strong></div>
+          <div><span>Total sistema</span><strong>{formatoMoneda(totalSistemaConBase())}</strong></div>
           <div><span>Total caja</span><strong>{formatoMoneda(totalCaja())}</strong></div>
           <div><span>Diferencia</span><strong>{formatoMoneda(diferenciaCaja())}</strong></div>
         </div>

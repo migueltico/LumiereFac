@@ -13,7 +13,7 @@ consola limpia (`LUMI_COLLECT_ERRORS=1`) y suite Lumi.
 | Pantalla | Flujo legacy | Estado SPA Lumi |
 |---|---|---|
 | **Facturas Pendientes** | Tabla con indicadores Pago (Envío)/Estado; botón ₡ (ver productos si envío sin pagar), botón Ver productos siempre, botón ✓ (cambiar estado si envío pagado); modal de productos con columnas #ID/Cantidad/Descripción/IVA/Talla/Precio/Descuento/Total | ✅ **Igualada y verificada** (ronda 1). Mismas columnas, indicadores y 3 acciones; `changeStateFac` probado con factura real, recargó lista y actualizó estado. |
-| Cajas | Tarjetas por estado (pendiente/abierta/cerrada), abrir/cerrar/ver estado, cajas del último mes | ⏳ Revisar diferencias y ajustar al flujo legacy |
+| Cajas | Tarjetas por estado (pendiente/abierta/cerrada), abrir/cerrar/ver estado, cajas del último mes | ✅ **Igualado y verificado**: abrir caja, abrir caja existente, cerrar con totales sistema/contados y diferencia (incluyendo caja base), cajas del último mes. Flujo probado con caja de prueba y limpiado. |
 | Historial de Facturas | Filtro de fechas, filas del día con detalle de productos/abonos e impresión | ⏳ Rehacer 1:1 |
 | Reimpresión de facturas | Búsqueda por # y últimas 100, modal de impresión | ⏳ Rehacer 1:1 |
 | Apartados | Se crean desde POS (selector Apartado + abono) y se abonan desde el mismo POS; listado de pendientes | ⏳ Rehacer flujo: apartado desde POS y abono como en legacy |
@@ -33,6 +33,7 @@ consola limpia (`LUMI_COLLECT_ERRORS=1`) y suite Lumi.
 2. Cajas e Historial.
 3. Reimpresión y Apartados.
 4. Secciones fuera de Facturación en el mismo esquema.
+
 
 
 
