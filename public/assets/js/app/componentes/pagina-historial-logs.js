@@ -162,6 +162,12 @@ const columnas = [
       </button>
     </div>
   `)}
+
+  ${__when(items().length > Number(porPagina()), () => __html`
+    <div class="app-cargar-mas">
+      <button type="button" @click=${() => window.scrollTo({ top: 0, behavior: 'smooth' })} class="btn btn-outline-secondary btn-sm">Ir arriba</button>
+    </div>
+  `)}
 </section>`;
     return { __plantilla };
   },

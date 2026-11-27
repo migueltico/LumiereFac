@@ -164,4 +164,11 @@ const columnas = [
       </button>
     </div>
   {/if}
+
+  {#if items().length > Number(porPagina())}
+    <div class="app-cargar-mas">
+      <button type="button" class="btn btn-outline-secondary btn-sm"
+              on:click={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Ir arriba</button>
+    </div>
+  {/if}
 </section>
