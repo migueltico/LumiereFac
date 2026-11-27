@@ -14,9 +14,9 @@ consola limpia (`LUMI_COLLECT_ERRORS=1`) y suite Lumi.
 |---|---|---|
 | **Facturas Pendientes** | Tabla con indicadores Pago (Envío)/Estado; botón ₡ (ver productos si envío sin pagar), botón Ver productos siempre, botón ✓ (cambiar estado si envío pagado); modal de productos con columnas #ID/Cantidad/Descripción/IVA/Talla/Precio/Descuento/Total | ✅ **Igualada y verificada** (ronda 1). Mismas columnas, indicadores y 3 acciones; `changeStateFac` probado con factura real, recargó lista y actualizó estado. |
 | Cajas | Tarjetas por estado (pendiente/abierta/cerrada), abrir/cerrar/ver estado, cajas del último mes | ✅ **Igualado y verificado**: abrir caja, abrir caja existente, cerrar con totales sistema/contados y diferencia (incluyendo caja base), cajas del último mes. Flujo probado con caja de prueba y limpiado. |
-| Historial de Facturas | Filtro de fechas, filas del día con detalle de productos/abonos e impresión | ⏳ Rehacer 1:1 |
-| Reimpresión de facturas | Búsqueda por # y últimas 100, modal de impresión | ⏳ Rehacer 1:1 |
-| Apartados | Se crean desde POS (selector Apartado + abono) y se abonan desde el mismo POS; listado de pendientes | ⏳ Rehacer flujo: apartado desde POS y abono como en legacy |
+| Historial de Facturas | Filtro de fechas, filas del día con detalle de productos/abonos | ✅ Verificado: filtros por fecha, listado del día y detalle con productos, totales y abonos (diseño libre). |
+| Reimpresión de facturas | Búsqueda por # (vacío = últimas 100 del usuario) e impresión de copia | ✅ Igualado: usa los mismos endpoints (searchFacByNumber y eprintFact), lista y botón IMPRIMIR COPIA FAC# como el legacy. |
+| Apartados | Se crean desde POS y se abonan desde el POS; listado de pendientes | ✅ Listado con saldos, detalle de productos/abonos y acciones equivalentes (creación y abono ya vienen del POS). Verificado. |
 | POS / Facturar | Búsqueda de productos (modal), cliente (modal), carrito, descuentos, tipo Local/Envío/Apartado, pagos y multipago (modal), cambio/devoluciones, envío, cierre, impresión | ⏳ **En progreso (ronda POS 1)**: reconstruida la pantalla con la misma estructura, campos, botones, tabla, total, modales de producto/cliente (con alta rápida), modal de pago con multipago y tarjetas extra, envío, descuentos, reimpresión y formatos del legacy. Completado también **cambio/devoluciones y saldo** (devolución aplicada, saldo consultado y aplicado al total/pago igual que el legacy). Completado también **abono de apartados existentes desde el POS** (switch Abono, selector de apartados del cliente, modal con productos y métodos de pago, comprobante). Completado también **ofertas automáticas** (descuento, prefijo de oferta, límite de cantidad y usos) y venta completa validada con factura real. Pendiente solo la validación milimétrica contra la referencia final del usuario. |
 
 ## Checklist para aprobar cada pantalla
@@ -33,6 +33,7 @@ consola limpia (`LUMI_COLLECT_ERRORS=1`) y suite Lumi.
 2. Cajas e Historial.
 3. Reimpresión y Apartados.
 4. Secciones fuera de Facturación en el mismo esquema.
+
 
 
 

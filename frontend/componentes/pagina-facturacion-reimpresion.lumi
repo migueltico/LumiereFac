@@ -1,14 +1,10 @@
 <script>
-import { signal, html } from '/js/lumi/index.js';
-import '/js/lumi/ui/index.js';
+import { signal } from '/js/lumi/index.js';
 
-const TIPOS = ['Local', 'Envío', 'Apartado'];
-
-const [facturas, setFacturas] = signal([]);
-const [cargando, setCargando] = signal(true);
-const [aviso, setAviso] = signal('');
 const [busqueda, setBusqueda] = signal('');
-const [reimprimiendo, setReimprimiendo] = signal(false);
+const [contenido, setContenido] = signal('');
+const [cargando, setCargando] = signal(false);
+const [aviso, setAviso] = signal('');
 
 let temporizador = null;
 const mostrarAviso = (texto) => {
@@ -18,35 +14,30 @@ const mostrarAviso = (texto) => {
 };
 onCleanup(() => clearTimeout(temporizador));
 
-const cargar = async () => {
+/** Mismo flujo del legacy: buscar por #; vacío lista las últimas 100 del usuario. */
+const buscar = async () => {
   setCargando(true);
   try {
-    const respuesta = await fetch('/facturacion/reprint.json', { headers: { Accept: 'application/json' } });
-    const datos = await respuesta.json();
-    setFacturas(Array.isArray(datos.items) ? datos.items : []);
+    const cuerpo = new FormData();
+    cuerpo.append('fac', busqueda().trim());
+    const respuesta = await fetch('/facturacion/searchFacByNumber', { method: 'POST', body: cuerpo });
+    setContenido(await respuesta.text());
   } catch (error) {
-    mostrarAviso('No se pudieron cargar las facturas reimprimibles');
+    mostrarAviso('No se pudieron buscar las facturas');
   } finally {
     setCargando(false);
   }
 };
-cargar();
 
-const formatoMoneda = (valor) =>
-  `₡ ${Number(valor || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-const abrirReporte = async (consecutivo) => {
-  if (reimprimiendo()) return;
-  setReimprimiendo(true);
-
+const imprimirCopia = async (fac) => {
   try {
     const cuerpo = new FormData();
-    cuerpo.append('fac', consecutivo);
-    const respuesta = await fetch('/facturacion/searchFacByNumberGeneral', { method: 'POST', body: cuerpo });
-    const htmlReporte = await respuesta.text();
+    cuerpo.append('fac', fac);
+    const respuesta = await fetch('/facturacion/reprintFact', { method: 'POST', body: cuerpo });
+    const html = await respuesta.text();
 
-    if (!htmlReporte || htmlReporte.includes('Fatal error')) {
-      mostrarAviso('No se pudo generar el reporte de la factura');
+    if (!html || html.includes('Fatal error')) {
+      mostrarAviso('No se pudo generar la copia de la factura');
       return;
     }
 
@@ -55,83 +46,59 @@ const abrirReporte = async (consecutivo) => {
       mostrarAviso('El navegador bloqueó la ventana de impresión');
       return;
     }
-
     ventana.document.open();
-    ventana.document.write(htmlReporte);
+    ventana.document.write(html);
     ventana.document.close();
     ventana.focus();
     setTimeout(() => ventana.print(), 400);
   } catch (error) {
-    mostrarAviso('Error de conexión al generar la reimpresión');
-  } finally {
-    setReimprimiendo(false);
+    mostrarAviso('Error de conexión al reimprimir');
   }
 };
 
-const buscar = () => {
-  const numero = busqueda().trim();
-  if (!numero) {
-    mostrarAviso('Escribe el número de factura a reimprimir');
-    return;
-  }
-  if (!/^\d+$/.test(numero)) {
-    mostrarAviso('El número de factura debe ser numérico');
-    return;
-  }
-  abrirReporte(Number(numero));
-};
-
-const columnas = [
-  { key: 'consecutivo', label: '# Factura', align: 'center', width: '110px', type: 'number' },
-  { key: 'fechaFormat', label: 'Fecha', align: 'center' },
-  { key: 'cliente', label: 'Cliente' },
-  { key: 'tipo', label: 'Tipo', align: 'center', render: (fila) => TIPOS[Number(fila.tipo) - 1] || fila.tipo },
-  { key: 'total', label: 'Total', align: 'right', type: 'number', render: (fila) => formatoMoneda(fila.total) },
-  {
-    key: 'acciones',
-    label: 'Acción',
-    width: '130px',
-    sortable: false,
-    render: (fila) =>
-      html`<button type="button" class="btn btn-success btn-sm" data-accion="reimprimir" data-id=${fila.consecutivo}>Reimprimir</button>`,
-  },
-];
-
-const alClicTabla = (evento) => {
-  const boton = evento.target.closest ? evento.target.closest('button[data-accion]') : null;
+const alClicContenido = (evento) => {
+  const boton = evento.target.closest ? evento.target.closest('.execute_reprint') : null;
   if (!boton) return;
-  abrirReporte(Number(boton.dataset.id));
+  imprimirCopia(boton.dataset.fac);
 };
 </script>
 
-<section class="app-pagina" on:click={alClicTabla}>
+<section class="app-pagina">
   <header class="app-cabecera">
     <h1>Reimpresión de facturas</h1>
-    <div class="app-cabecera-acciones">
-      <button type="button" class="btn btn-outline-secondary btn-sm" on:click={cargar}>Actualizar</button>
-    </div>
   </header>
 
   {#if aviso()}
     <div class="app-aviso">{aviso()}</div>
   {/if}
 
-  <div class="app-ayuda">
-    <p>Puedes reimprimir cualquiera de tus últimas facturas o buscar una por número. El reporte se abre en una ventana lista para imprimir.</p>
-  </div>
+  <div class="card mb-3">
+    <div class="card-body">
+      <h3>Busqueda por #factura</h3>
+      <hr />
+      <div class="input-group mb-3">
+        <div class="input-group-prepend">
+          <label class="btn btn-outline-secondary" type="button" on:click={buscar}>Buscar</label>
+        </div>
+        <input type="text" autocomplete="off" class="form-control" placeholder="Buscar por # de Factura"
+               value={busqueda()}
+               on:input={(e) => setBusqueda(e.target.value)}
+               on:keydown={(e) => { if (e.key === 'Enter') buscar(); }} />
+      </div>
 
-  <div class="app-busqueda" style="margin-bottom: 14px">
-    <input class="form-control" placeholder="Buscar por # de factura" value={busqueda()}
-           on:input={(evento) => setBusqueda(evento.target.value)} />
-    <button type="button" class="btn btn-primary btn-sm" on:click={buscar} disabled={reimprimiendo()}>Buscar y reimprimir</button>
-  </div>
+      <div class="alert alert-warning">
+        Recibos de abonos o apartados no estan disponibles para una impresion correcta
+      </div>
 
-  <lumi-table
-    .columns={columnas}
-    .rows={facturas()}
-    row-key="consecutivo"
-    .loading={cargando()}
-    empty="No hay facturas para reimprimir"
-    sortable
-  ></lumi-table>
+      {#if cargando()}
+        <p class="app-nota">Buscando…</p>
+      {:else if contenido()}
+        <div class="row p-2" on:click={alClicContenido}>
+          {@html contenido()}
+        </div>
+      {:else}
+        <p class="app-nota">Escribe un número de factura y presiona Buscar. Déjalo vacío para ver las últimas 100 facturas.</p>
+      {/if}
+    </div>
+  </div>
 </section>
