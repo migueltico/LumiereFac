@@ -334,3 +334,26 @@
 .app-pos-envio { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 10px; }
 .app-pos-envio .app-campo { max-width: 170px; }
 .app-pos-pago-ahora { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; }
+
+/* Reimpresión de facturas: el HTML viene del servidor con clases Bootstrap legacy. */
+.app-modal-reimpresion { max-width: 1120px !important; width: 1120px; }
+.app-reimpresion .card { border: 1px solid #dee2e6; border-radius: 0; margin-bottom: 8px; }
+.app-reimpresion .card-header { padding: 0; background: #fff; }
+.app-reimpresion .card-header .btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; padding: 12px 16px; border: 1px solid #6ea8fe; border-radius: 0;
+  background: #fff; color: #212529; text-align: left; font-size: 14px;
+}
+.app-reimpresion .card-header .btn span { flex: 1; white-space: nowrap; }
+.app-reimpresion .collapse { display: none; }
+.app-reimpresion .collapse.show { display: block; }
+.app-reimpresion .card-body { padding: 12px; }
+.app-reimpresion .alert-primary { display: flex; justify-content: space-between; gap: 12px; background: #cfe2ff; padding: 12px; border-radius: 4px; }
+.app-reimpresion .execute_reprint {
+  display: block; width: 100%; margin-top: 10px; padding: 10px; text-align: center;
+  background: #198754; color: #fff; border-radius: 4px; cursor: pointer; font-weight: 600;
+}
+.app-reimpresion table { width: 100%; border-collapse: collapse; }
+.app-reimpresion th, .app-reimpresion td { padding: 6px 8px; border-bottom: 1px solid #dee2e6; font-size: 13px; }
+.app-reimpresion .table-responsive { overflow-x: auto; }
+.app-reimpresion .app-modal-pie { justify-content: flex-start; }

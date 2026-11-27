@@ -931,6 +931,17 @@ const buscarReimpresion = async (evento) => {
 };
 
 const alClicReimpresion = async (evento) => {
+  // El HTML del servidor trae acordeones Bootstrap; sin Bootstrap en el SPA los abrimos a mano.
+  const cabecera = evento.target.closest ? evento.target.closest('.app-reimpresion .card-header button[data-target]') : null;
+  if (cabecera) {
+    const destino = document.querySelector(cabecera.dataset.target);
+    if (destino) {
+      destino.classList.toggle('show');
+      cabecera.setAttribute('aria-expanded', destino.classList.contains('show') ? 'true' : 'false');
+    }
+    return;
+  }
+
   const boton = evento.target.closest ? evento.target.closest('.execute_reprint') : null;
   if (!boton) return;
 
@@ -1402,7 +1413,7 @@ ${__when(modalPago(), () => __html`
 
 ${__when(modalReimpresion(), () => __html`
   <div class="app-modal-fondo">
-    <div role="dialog" aria-modal="true" aria-label="Reimpresión de facturas" class="app-modal app-modal-ancho">
+    <div role="dialog" aria-modal="true" aria-label="Reimpresión de facturas" class="app-modal app-modal-ancho app-modal-reimpresion app-reimpresion">
       <header class="app-modal-cabecera">
         <h2>Reimpresion de facturas</h2>
         <button type="button" aria-label="Cerrar" @click=${() => setModalReimpresion(false)} class="app-modal-cerrar">×</button>

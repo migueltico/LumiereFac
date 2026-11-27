@@ -64,3 +64,14 @@ Comparado el modal de pago legacy (`FacSendModal`) vs SPA con cliente Genérico 
 - Botón **Añadir mas tarjetas +** movido **arriba** de la primera tarjeta, en el mismo orden que legacy.
 - Mismos campos: habilitar selección múltiple, Efectivo/Monto, Tarjeta/últimos 4/monto, Banco/Referencia/Monto, Imprimir, Generar Venta, Cerrar.
 - Imagen comparativa de 3 estados (vacío, con producto, modal de pago): `E:\Lumiere\backups\lumi\pos-comparativa-r15.png`.
+
+### Ronda 16 · modal Reimprimir Fac
+
+Se comparó el modal legacy (`reimprimirModal`) vs SPA:
+
+- Modal SPA a **1120 px** como el legacy.
+- Se restauró el acordeón: al hacer clic en una factura se despliega el detalle (montos, productos y botón verde **IMPRIMIR COPIA FAC#...**), sin depender de Bootstrap.
+- Se dieron estilos a las tarjetas, alerta de montos, tabla y botón de copia, porque el HTML viene del servidor con clases legacy.
+- Footer `Cerrar` alineado a la izquierda como el legacy.
+- Verificado abrir/cerrar acordeón y visibilidad del botón de copia; sin errores de consola.
+- Capturas: `pos-spa-reprint-r16b.png` y `pos-spa-reprint-expand-r16.png`.
