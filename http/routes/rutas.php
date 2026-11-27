@@ -72,6 +72,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::group('inventario', function () {
         route::get('/productos.json', 'inventarioController@productosJson');
         route::get('/catalogos.json', 'inventarioController@catalogosJson');
+        route::get('/tiendas.json', 'inventarioController@tiendasJson');
         route::post('/listarproductos', 'inventarioController@index');
         route::post('/addtableProduct/getproductTraslado', 'inventarioController@getproductTraslado');
         route::post('/getTrasladobyId', 'inventarioController@getTrasladobyId');
@@ -243,4 +244,5 @@ route::get('/apartados.json', 'facturacionController@apartadosJson');
 // route::post('/tienda/producto', 'indexController@index', ["loginMiddleware@prueba"]);
 
 // route::post('/tienda/producto', 'indexController@index', ["loginMiddleware@prueba"]);
+
 

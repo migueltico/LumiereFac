@@ -190,6 +190,183 @@ const guardar = async () => {
   }
 };
 
+/* ============================ traslados de inventario ============================ */
+
+const [modalTraslado, setModalTraslado] = signal(false);
+const [tabTraslado, setTabTraslado] = signal('lista');
+const [tiendasTraslado, setTiendasTraslado] = signal([]);
+const [listaTrasladosHtml, setListaTrasladosHtml] = signal('');
+const [detalleTrasladoHtml, setDetalleTrasladoHtml] = signal('');
+const [modalDetalleTraslado, setModalDetalleTraslado] = signal(false);
+const [comentarioTraslado, setComentarioTraslado] = signal('');
+const [tiendaTraslado, setTiendaTraslado] = signal('0');
+const [filasTraslado, setFilasTraslado] = signal([]);
+const [avisoTraslado, setAvisoTraslado] = signal('');
+const [creandoTraslado, setCreandoTraslado] = signal(false);
+
+const abrirTraslado = () => {
+  setModalTraslado(true);
+  setTabTraslado('lista');
+  setComentarioTraslado('');
+  setTiendaTraslado('0');
+  setFilasTraslado([]);
+  setAvisoTraslado('');
+  setDetalleTrasladoHtml('');
+  cargarTiendasTraslado();
+  cargarTraslados();
+};
+
+const cargarTiendasTraslado = async () => {
+  try {
+    const respuesta = await fetch('/inventario/tiendas.json', { headers: { Accept: 'application/json' } });
+    const datos = await respuesta.json();
+    setTiendasTraslado(Array.isArray(datos.items) ? datos.items : []);
+  } catch (error) {
+    setAvisoTraslado('No se pudieron cargar las tiendas');
+  }
+};
+
+const cargarTraslados = async () => {
+  try {
+    const respuesta = await fetch('/inventario/gettraslado', { method: 'POST' });
+    setListaTrasladosHtml(await respuesta.text());
+  } catch (error) {
+    setAvisoTraslado('No se pudo cargar la lista de traslados');
+  }
+};
+
+const alClicTraslados = async (evento) => {
+  const accion = evento.target.closest
+    ? evento.target.closest('.seeTrasladoDetalle, .acceptTrasladoOrDevolution, .cancelarTrasladoBtn, .devolucionTrasladoBtn')
+    : null;
+  if (!accion) return;
+
+  const id = accion.dataset.id;
+  try {
+    if (accion.classList.contains('seeTrasladoDetalle')) {
+      const cuerpo = new FormData();
+      cuerpo.append('id', id);
+      const respuesta = await fetch('/inventario/getTrasladobyId', { method: 'POST', body: cuerpo });
+      setDetalleTrasladoHtml(await respuesta.text());
+      setModalDetalleTraslado(true);
+      return;
+    }
+
+    const oculto = document.getElementById(`id_traslado_items${id}`);
+    const cuerpo = new FormData();
+    cuerpo.append('id', id);
+    cuerpo.append('dbOrigen', accion.dataset.dborigen);
+    cuerpo.append('dbTraslado', accion.dataset.dbtraslado);
+    cuerpo.append('codigos', oculto ? oculto.value : '');
+
+    let url = '/inventario/acceptTraslado';
+    if (accion.classList.contains('cancelarTrasladoBtn')) url = '/inventario/cancelarTraslado';
+    if (accion.classList.contains('devolucionTrasladoBtn')) url = '/inventario/devolucionTrasladoBtn';
+
+    await fetch(url, { method: 'POST', body: cuerpo });
+    await cargarTraslados();
+    setAvisoTraslado('Traslado actualizado');
+  } catch (error) {
+    setAvisoTraslado('No se pudo actualizar el traslado');
+  }
+};
+
+const buscarProductoTraslado = async (evento) => {
+  if (evento && evento.key && evento.key !== 'Enter') return;
+  const input = document.getElementById('searchProductTrasladoAdd');
+  const codigo = input ? input.value.trim() : '';
+  if (!codigo) return;
+  input.value = '';
+
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('codigo', codigo);
+    const respuesta = await fetch('/inventario/addtableProduct/getproductTraslado', { method: 'POST', body: cuerpo });
+    const html = await respuesta.text();
+
+    if (!html || html.trim() === '0') {
+      setAvisoTraslado('No se encontró el código de producto');
+      return;
+    }
+
+    // El server devuelve solo la fila (<tr>), hay que envolverla para que el parser no la descarte.
+    const doc = new DOMParser().parseFromString(`<table><tbody>${html}</tbody></table>`, 'text/html');
+    const celdas = doc.querySelectorAll('td');
+    if (celdas.length < 6) {
+      setAvisoTraslado('No se pudo leer el producto');
+      return;
+    }
+
+    const existente = filasTraslado().find((fila) => fila.codigo === celdas[0].textContent.trim());
+    if (existente) {
+      setFilasTraslado(
+        filasTraslado().map((fila) =>
+          fila.codigo === existente.codigo ? { ...fila, cantidad: fila.cantidad + 1 } : fila
+        )
+      );
+      return;
+    }
+
+    const cantidadInput = celdas[5].querySelector('input');
+    setFilasTraslado([
+      ...filasTraslado(),
+      {
+        codigo: celdas[0].textContent.trim(),
+        descripcion: celdas[1].textContent.trim(),
+        marca: celdas[2].textContent.trim(),
+        estilo: celdas[3].textContent.trim(),
+        talla: celdas[4].textContent.trim(),
+        cantidad: Number(cantidadInput ? cantidadInput.value : 1) || 1,
+      },
+    ]);
+  } catch (error) {
+    setAvisoTraslado('No se pudo buscar el producto');
+  }
+};
+
+const cambiarCantidadTraslado = (codigo, valor) => {
+  const cantidad = Math.max(1, Math.trunc(Number(valor) || 1));
+  setFilasTraslado(filasTraslado().map((fila) => (fila.codigo === codigo ? { ...fila, cantidad } : fila)));
+};
+
+const quitarFilaTraslado = (codigo) => setFilasTraslado(filasTraslado().filter((fila) => fila.codigo !== codigo));
+
+const crearTraslado = async () => {
+  if (filasTraslado().length === 0) {
+    setAvisoTraslado('No hay artículos agregados en el traslado');
+    return;
+  }
+  if (String(tiendaTraslado()) === '0') {
+    setAvisoTraslado('Selecciona la tienda a trasladar');
+    return;
+  }
+
+  setCreandoTraslado(true);
+  setAvisoTraslado('');
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('tienda_traslado', tiendaTraslado());
+    cuerpo.append('comentario', comentarioTraslado());
+    cuerpo.append('productos', JSON.stringify(filasTraslado()));
+
+    const respuesta = await fetch('/inventario/insertTraslado', { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+
+    if (datos && datos.dbTraslate === 'SUCCESS') {
+      setModalTraslado(false);
+      setFilasTraslado([]);
+      window.dispatchEvent(new CustomEvent('productos:actualizados'));
+      mostrarAviso('Traslado creado correctamente');
+    } else {
+      setAvisoTraslado('Hubo un error al guardar el traslado');
+    }
+  } catch (error) {
+    setAvisoTraslado('Error de conexión al crear el traslado');
+  } finally {
+    setCreandoTraslado(false);
+  }
+};
+
     const __plantilla = () => __html`<section class="app-pagina">
   <header class="app-cabecera">
     <h1>Productos</h1>
@@ -197,6 +374,7 @@ const guardar = async () => {
       ${__when(puedeCrear, () => __html`
         <button type="button" @click=${abrirNuevo} class="btn btn-primary btn-sm">+ Nuevo producto</button>
       `)}
+      <button type="button" @click=${abrirTraslado} class="btn btn-success btn-sm">Traslado</button>
       <button type="button" @click=${imprimir} class="btn btn-outline-secondary btn-sm">Imprimir etiquetas</button>
     </div>
   </header>
@@ -352,6 +530,143 @@ ${__when(modal() === 'imagenes', () => __html`
 
       <footer class="app-modal-pie">
         <button type="button" @click=${cerrar} class="btn btn-secondary btn-sm">Cerrar</button>
+      </footer>
+    </div>
+  </div>
+`)}
+
+
+
+${__when(modalTraslado(), () => __html`
+  <div class="app-modal-fondo">
+    <div role="dialog" aria-modal="true" aria-label="Traslado de inventario" class="app-modal app-modal-ancho">
+      <header class="app-modal-cabecera">
+        <h2>Traslado de inventario</h2>
+        <button type="button" aria-label="Cerrar" @click=${() => setModalTraslado(false)} class="app-modal-cerrar">×</button>
+      </header>
+
+      <div class="app-modal-cuerpo">
+        <div role="group" class="btn-group mb-3">
+          <button type="button" @click=${() => setTabTraslado('lista')} class=${[`btn btn-sm`, (tabTraslado() === 'lista') ? 'btn-primary' : '', (tabTraslado() !== 'lista') ? 'btn-outline-secondary' : ''].filter(Boolean).join(" ")}>Lista de traslados</button>
+          <button type="button" @click=${() => setTabTraslado('crear')} class=${[`btn btn-sm`, (tabTraslado() === 'crear') ? 'btn-primary' : '', (tabTraslado() !== 'crear') ? 'btn-outline-secondary' : ''].filter(Boolean).join(" ")}>Crear traslado</button>
+        </div>
+
+        ${__when(avisoTraslado(), () => __html`
+          <div class="alert alert-info">${avisoTraslado()}</div>
+        `)}
+
+        ${__when(tabTraslado() === 'lista', () => __html`
+          <div class="alert alert-info">
+            <ul class="mb-0">
+              <li>Los ingresos solo son informativos, deben agregarse manualmente al inventario de la tienda destino; el traslado se confirma con el botón verde.</li>
+              <li>Los traslados modifican el inventario de la tienda de origen.</li>
+              <li>Si se cancela en la tienda de origen el inventario se actualiza; si se cancela en la tienda de traslado, el inventario de origen se actualiza al confirmar la devolución.</li>
+            </ul>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th class="text-center">Id traslado</th>
+                  <th>Tipo traslado</th>
+                  <th>Tienda origen</th>
+                  <th>Tienda a trasladar</th>
+                  <th class="text-center">Fecha</th>
+                  <th class="text-center">Estado</th>
+                  <th class="text-center">Acción</th>
+                </tr>
+              </thead>
+              <tbody @click=${alClicTraslados}>
+                ${__unsafeHTML(listaTrasladosHtml())}
+              </tbody>
+            </table>
+          </div>
+        `, () => __html`
+          <div class="input-group mb-3">
+            <div class="input-group-prepend"><span class="input-group-text">Tienda origen</span></div>
+            <input type="text" .value=${sesion.db || ''} disabled class="form-control" />
+          </div>
+
+          <div class="input-group mb-3">
+            <div class="input-group-prepend"><label class="input-group-text">Tienda traslado</label></div>
+            <select .value=${tiendaTraslado()} @change=${(e) => setTiendaTraslado(e.target.value)} class="custom-select">
+              <option value="0">Seleccione una tienda…</option>
+              ${__repeat(tiendasTraslado(), (tienda, __indice) => tienda.db, (tienda, __indice) => __html`
+                <option .value=${`${tienda.db};${tienda.nombre}`}>${tienda.nombre}</option>
+              `)}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="traslado_comentario">Comentario:</label>
+            <textarea id="traslado_comentario" rows="3" .value=${comentarioTraslado()} @input=${(e) => setComentarioTraslado(e.target.value)} class="form-control"></textarea>
+          </div>
+
+          <div class="input-group mb-3">
+            <div class="input-group-prepend"><span class="input-group-text">Escanear producto</span></div>
+            <input type="text" id="searchProductTrasladoAdd" placeholder="Código del producto y Enter" @keydown=${buscarProductoTraslado} class="form-control" />
+          </div>
+
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th class="text-center">Código</th>
+                  <th>Descripción</th>
+                  <th>Marca</th>
+                  <th class="text-center">Estilo</th>
+                  <th class="text-center">Talla</th>
+                  <th class="text-center">Cantidad</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${__repeat(filasTraslado(), (fila, __indice) => fila.codigo, (fila, __indice) => __html`
+                  <tr>
+                    <td class="text-center">${fila.codigo}</td>
+                    <td>${fila.descripcion}</td>
+                    <td>${fila.marca}</td>
+                    <td class="text-center">${fila.estilo}</td>
+                    <td class="text-center">${fila.talla}</td>
+                    <td class="text-center">
+                      <input type="number" style="width:80px;margin:0 auto" min="1" .value=${String(fila.cantidad)} @change=${(e) => cambiarCantidadTraslado(fila.codigo, e.target.value)} class="form-control" />
+                    </td>
+                    <td>
+                      <button type="button" @click=${() => quitarFilaTraslado(fila.codigo)} class="btn btn-danger btn-sm">X</button>
+                    </td>
+                  </tr>
+                `)}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="d-flex justify-content-end">
+            <button type="button" @click=${crearTraslado} ?disabled=${creandoTraslado()} class="btn btn-primary">
+              ${creandoTraslado() ? 'Creando…' : 'Crear traslado'}
+            </button>
+          </div>
+        `)}
+      </div>
+
+      <footer class="app-modal-pie">
+        <button type="button" @click=${() => setModalTraslado(false)} class="btn btn-secondary btn-sm">Cerrar</button>
+      </footer>
+    </div>
+  </div>
+`)}
+
+${__when(modalDetalleTraslado(), () => __html`
+  <div class="app-modal-fondo">
+    <div role="dialog" aria-modal="true" aria-label="Detalle del traslado" class="app-modal app-modal-ancho">
+      <header class="app-modal-cabecera">
+        <h2>Detalle del traslado</h2>
+        <button type="button" aria-label="Cerrar" @click=${() => setModalDetalleTraslado(false)} class="app-modal-cerrar">×</button>
+      </header>
+      <div class="app-modal-cuerpo">
+        ${__unsafeHTML(detalleTrasladoHtml())}
+      </div>
+      <footer class="app-modal-pie">
+        <button type="button" @click=${() => setModalDetalleTraslado(false)} class="btn btn-secondary btn-sm">Cerrar</button>
       </footer>
     </div>
   </div>

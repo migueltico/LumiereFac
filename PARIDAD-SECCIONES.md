@@ -1,0 +1,28 @@
+# Paridad por secciones (fuera de Facturar)
+
+Regla vigente: **Facturar** debe ser idéntico al legacy. Las demás secciones pueden
+tener diseño libre, pero **deben conservar los mismos flujos, botones y acciones**.
+La app anterior (`/dashboard`) sigue disponible como referencia y respaldo; no se
+retira hasta que el usuario apruebe cada sección.
+
+## Estado
+
+| Sección | Acciones legacy | Estado SPA |
+|---|---|---|
+| Clientes | Lista/búsqueda/paginación compartida (`clientes-tabla`), Nuevo, Editar, Eliminar lógico | ✅ La vista legacy ya monta el mismo componente Lumi; el SPA usa la misma tabla y los endpoints `addNewClient`/`updateClienteById`/`deleteCliente`. Flujo equivalente verificado por comparación y smoke. |
+| Productos | Lista/búsqueda (`productos-tabla`), Nuevo, Editar, imágenes, Imprimir etiquetas y **Traslado** | ✅ **Traslado agregado**: botón en la cabecera y modal con pestañas Lista/Crear usando los mismos endpoints (`gettraslado`, `getTrasladobyId`, `acceptTraslado`, `cancelarTraslado`, `devolucionTrasladoBtn`, `insertTraslado`, `getproductTraslado`); nueva API `tiendas.json`. Verificado: lista, pestañas, selector de tienda y agregar producto por código. No se creó un traslado real para no alterar inventario de otra tienda. |
+| Usuarios | Lista (`usuarios-tabla`), Nuevo, Editar, Deshabilitar, cambio de contraseña | ⏳ Revisar detalle contra modales legacy y verificar CRUD |
+| Admin (General/Gastos/Categorías/Descuentos/Lote/Ofertas) | Formularios, tablas y CRUD de cada pestaña | ⏳ Revisar acciones y guardados |
+| Roles | Matriz de permisos, Nuevo rol, Guardar | ⏳ Revisar flujo |
+| Dashboard | Estadísticas y gráficos | ⏳ Revisar datos/flujo |
+| Stock y Precios | Búsqueda, inactivos, sugerido, guardar stock/precios | ⏳ Revisar acciones |
+| Impresión de etiquetas | Cola y PDF | ⏳ Revisar flujo |
+| Reportes | Selector, fechas, HTML/PDF/Excel | ⏳ Revisar flujo |
+| Historial de logs | Filtros, paginación | ⏳ Revisar flujo |
+
+## Próximo
+
+1. Usuarios: comparar modales/acciones y probar CRUD.
+2. Admin y Roles.
+3. Dashboard, Stock, Etiquetas, Reportes e Historial.
+4. Aprobación por sección y retiro del legacy correspondiente.

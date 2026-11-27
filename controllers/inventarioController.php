@@ -55,6 +55,20 @@ class inventarioController extends view
     $data["tiendas"] =  $listaTiendas;
     echo view::renderElement('inventario/ListaProductos', $data);
   }
+  /**
+   * Tiendas disponibles para traslados (SPA).
+   */
+  public function tiendasJson()
+  {
+    $lista = admin::getAllTiendas();
+    $items = array();
+    foreach ($lista as $db => $nombre) {
+      $items[] = array('db' => $db, 'nombre' => $nombre);
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(array('items' => $items), JSON_UNESCAPED_UNICODE);
+  }
+
   public function getproductTraslado($var)
   {
     $codigo = $_POST['codigo'];
