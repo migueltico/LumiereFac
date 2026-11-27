@@ -63,6 +63,43 @@ const parametros = () => {
   return cuerpo;
 };
 
+/**
+ * El HTML de reportes trae el modal de detalle con atributos Bootstrap.
+ * Dentro del iframe no hay Bootstrap/jQuery, así que agregamos un puente mínimo
+ * que abre el detalle con el mismo endpoint del legacy.
+ */
+const prepararHtmlReporte = (html) => {
+  const estilo = [
+    '<style>',
+    '.modal{display:none;position:fixed;inset:0;z-index:1050;overflow:auto;background:rgba(0,0,0,.5)}',
+    '.modal.show{display:block}',
+    '.modal-dialog{max-width:1100px;margin:30px auto;background:#fff;border-radius:6px}',
+    '.modal-header,.modal-body,.modal-footer{padding:12px}',
+    '.modal-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #dee2e6}',
+    '.modal-footer{border-top:1px solid #dee2e6;text-align:right}',
+    '.modal .close{background:none;border:0;font-size:24px;cursor:pointer}',
+    '.modal-backdrop{display:none}',
+    '</style>',
+  ].join('');
+
+  const codigo = [
+    '(function(){',
+    "var modal=document.getElementById('reportDetalleModal');",
+    "function cerrar(){if(modal){modal.classList.remove('show');modal.style.display='none';}}",
+    "document.addEventListener('click',function(event){",
+    "var enlace=event.target.closest?event.target.closest('.getDataFacModal'):null;",
+    "if(enlace){event.preventDefault();var fac=enlace.dataset.id;var cuerpo=new FormData();cuerpo.append('fac',fac);",
+    "fetch('/facturacion/searchFacByNumberGeneral',{method:'POST',body:cuerpo}).then(function(r){return r.text();}).then(function(contenido){",
+    "var cont=document.getElementById('reportDetalleContent');if(cont){cont.innerHTML=contenido;}",
+    "if(modal){modal.classList.add('show');modal.style.display='block';}});return;}",
+    "if(event.target.closest&&event.target.closest('[data-dismiss=\"modal\"], #reportDetalleModal .close')){cerrar();}",
+    '});',
+    '})();',
+  ].join('');
+
+  return html + estilo + '<scr' + 'ipt>' + codigo + '</scr' + 'ipt>';
+};
+
 const generar = async () => {
   if (!tipo()) {
     mostrarAviso('Selecciona un tipo de reporte');
@@ -82,7 +119,7 @@ const generar = async () => {
       return;
     }
 
-    setContenido(html);
+    setContenido(prepararHtmlReporte(html));
     setGenerado(true);
   } catch (error) {
     mostrarAviso('Error de conexión al generar el reporte');
@@ -198,5 +235,5 @@ const descargarExcel = () => {
   html(__bindings) {
     return __bindings.__plantilla();
   },
-  css: "",
+  css: "',\n    '.modal{display:none;position:fixed;inset:0;z-index:1050;overflow:auto;background:rgba(0,0,0,.5)}',\n    '.modal.show{display:block}',\n    '.modal-dialog{max-width:1100px;margin:30px auto;background:#fff;border-radius:6px}',\n    '.modal-header,.modal-body,.modal-footer{padding:12px}',\n    '.modal-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #dee2e6}',\n    '.modal-footer{border-top:1px solid #dee2e6;text-align:right}',\n    '.modal .close{background:none;border:0;font-size:24px;cursor:pointer}',\n    '.modal-backdrop{display:none}',\n    '",
 });
