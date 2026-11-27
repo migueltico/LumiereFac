@@ -634,12 +634,7 @@ const enviarAbono = async () => {
 /* ============================ tipos de venta ============================ */
 
 const cambiarTipo = (tipo) => {
-  if ((tipo === 2 || tipo === 3) && esGenerico()) {
-    mostrarAviso('Tipo de venta requiere Cliente: debes seleccionar un cliente diferente al genérico');
-    setTipoVenta(1);
-    return;
-  }
-
+  // Igual que el legacy: se puede cambiar el tipo sin cliente; la validación se hace al facturar.
   setTipoVenta(tipo);
   if (tipo !== 2) setMontoEnvio('0.00');
   if (tipo !== 3) {
@@ -682,6 +677,10 @@ const abrirPago = () => {
   }
   if (!cliente().id) {
     mostrarAviso('Asegúrese de tener un cliente seleccionado');
+    return;
+  }
+  if ((tipoVenta() === 2 || tipoVenta() === 3) && esGenerico()) {
+    mostrarAviso('Tipo de venta requiere Cliente: debes seleccionar un cliente diferente al genérico');
     return;
   }
 
@@ -1052,9 +1051,9 @@ const paginasNumeradas = (actual, total) => {
                 </div>
 
                 ${__when(tipoVenta() === 2, () => __html`
-                  <div style="max-width:300px" class="input-group mb-3 mt-3">
+                  <div id="precioEnvioWrapper" style="max-width:300px" class="input-group mb-3 mt-3">
                     <div class="input-group-prepend"><label type="button" class="btn btn-outline-secondary">Precio Envio</label></div>
-                    <input type="text" .value=${montoEnvio()} @input=${(e) => setMontoEnvio(e.target.value)} class="form-control text-right" />
+                    <input type="text" id="precioEnvio" .value=${montoEnvio()} @input=${(e) => setMontoEnvio(e.target.value)} class="form-control text-right" />
                   </div>
                 `)}
 
@@ -1063,7 +1062,7 @@ const paginasNumeradas = (actual, total) => {
                     <div class="input-group-prepend">
                       <button data-factura="0" id="btnMakeAbono" type="button" @click=${abrirAbono} class="btn btn-outline-secondary">Apartados 👁</button>
                     </div>
-                    <select .value=${apartadoSeleccionado() ? String(apartadoSeleccionado().consecutivo) : ''} @change=${(e) => seleccionarApartado(e.target.value)} class="custom-select">
+                    <select id="apartadosSelect" .value=${apartadoSeleccionado() ? String(apartadoSeleccionado().consecutivo) : ''} @change=${(e) => seleccionarApartado(e.target.value)} class="custom-select">
                       <option value="" disabled>Seleccione un apartado</option>
                       ${__repeat(apartadosCliente(), (apartado, __indice) => apartado.consecutivo, (apartado, __indice) => __html`
                         <option .value=${String(apartado.consecutivo)}>

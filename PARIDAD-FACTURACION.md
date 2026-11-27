@@ -90,3 +90,11 @@ Se comparó el modal legacy (`reimprimirModal`) vs SPA:
 - Marcas rojas de obligatorio (*) en **Nombre** y **Teléfono**, como el legacy.
 - Mismos campos (Nombre, Cédula, Teléfono, Correo, Dirección, Dirección 2), botones Cancelar/Agregar y validaciones.
 - Captura: `pos-spa-nuevocliente-r18b.png`.
+
+### Ronda 19 · paneles Envio / Apartado / Cambios
+
+- Se eliminó el bloqueo del SPA al cambiar a **Envio/Apartado sin cliente**: el legacy deja cambiar el tipo y valida al facturar. La validación de cliente no genérico se movió a **FACTURAR**.
+- Se agregaron los ids legacy `precioEnvioWrapper`, `precioEnvio` y `apartadosSelect`.
+- Verificado: al pulsar Envio aparece Precio Envío con 0.00; al pulsar Apartado aparece el switch **Abono** (y el selector de apartados al activarlo).
+- Panel de **Cambio o devoluciones** comparado: misma estructura visible (Devoluciones, campo # factura, reset); etiquetas de Saldo Actual/Nuevo Saldo se muestran al consultar factura, como legacy.
+- Sin errores de consola.
