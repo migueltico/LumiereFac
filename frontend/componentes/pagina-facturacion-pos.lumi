@@ -702,6 +702,30 @@ const abrirPago = () => {
   setModalPago(true);
 };
 
+/** Igual que multiState del legacy: al activar multipago muestra switches, desactiva todos y deja montos en 0. */
+const aplicarModoPagoMultiple = (activo) => {
+  const base = tipoVenta() === 3 ? Math.ceil(totalACobrar() / 3 / 100) * 100 : 0;
+  setMultiPago(activo);
+  setErrorPago('');
+
+  if (activo) {
+    setMetodos({
+      efectivo: { ...metodos().efectivo, activo: false, monto: dinero(base) },
+      tarjeta: { ...metodos().tarjeta, activo: false, monto: dinero(base) },
+      transferencia: { ...metodos().transferencia, activo: false, monto: dinero(base) },
+    });
+    setTarjetasExtra([]);
+    return;
+  }
+
+  const monto = montoAbonoInicial();
+  setMetodos({
+    efectivo: { ...metodos().efectivo, activo: true, monto: dinero(monto) },
+    tarjeta: { ...metodos().tarjeta, activo: false, monto: dinero(monto) },
+    transferencia: { ...metodos().transferencia, activo: false, monto: dinero(monto) },
+  });
+};
+
 const actualizarMetodo = (nombre, campo, valor) => {
   setMetodos({ ...metodos(), [nombre]: { ...metodos()[nombre], [campo]: valor } });
 };
@@ -1337,13 +1361,7 @@ const paginasNumeradas = (actual, total) => {
       <div class="app-modal-cuerpo">
         <div class="custom-control custom-switch mb-3">
           <input type="checkbox" class="custom-control-input" id="MultiTipoPagoFact" checked={multiPago()}
-                 on:change={(e) => {
-                   setMultiPago(e.target.checked);
-                   if (!e.target.checked) {
-                     const primero = metodosActivos()[0]?.[0] || 'efectivo';
-                     seleccionarMetodo(primero);
-                   }
-                 }} />
+                 on:change={(e) => aplicarModoPagoMultiple(e.target.checked)} />
           <label class="custom-control-label" for="MultiTipoPagoFact">Habilitar Seleccion Multiple</label>
         </div>
 
@@ -1361,10 +1379,14 @@ const paginasNumeradas = (actual, total) => {
               <h5>{etiqueta}</h5>
               <div class="inputGroupFact">
                 <input class="fact_rbRadiosBtns" type="radio" name="tipoVenta" checked={metodos()[nombre].activo}
+                       style={multiPago() ? 'display:none' : 'display:block'}
                        on:change={() => seleccionarMetodo(nombre)} />
-                <div class="custom-control custom-switch fact_switchBtns">
-                  <input type="checkbox" class="custom-control-input" checked={metodos()[nombre].activo}
+                <div class="custom-control custom-switch fact_switchBtns"
+                     style={multiPago() ? 'display:block' : 'display:none'}>
+                  <input type="checkbox" class="custom-control-input" id={`multi_${nombre}`}
+                         checked={metodos()[nombre].activo}
                          on:change={() => alternarSwitchMetodo(nombre)} />
+                  <label class="custom-control-label" for={`multi_${nombre}`}></label>
                 </div>
               </div>
             </div>
@@ -1709,6 +1731,7 @@ const paginasNumeradas = (actual, total) => {
     </div>
   </div>
 {/if}
+
 
 
 

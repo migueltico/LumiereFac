@@ -708,6 +708,30 @@ const abrirPago = () => {
   setModalPago(true);
 };
 
+/** Igual que multiState del legacy: al activar multipago muestra switches, desactiva todos y deja montos en 0. */
+const aplicarModoPagoMultiple = (activo) => {
+  const base = tipoVenta() === 3 ? Math.ceil(totalACobrar() / 3 / 100) * 100 : 0;
+  setMultiPago(activo);
+  setErrorPago('');
+
+  if (activo) {
+    setMetodos({
+      efectivo: { ...metodos().efectivo, activo: false, monto: dinero(base) },
+      tarjeta: { ...metodos().tarjeta, activo: false, monto: dinero(base) },
+      transferencia: { ...metodos().transferencia, activo: false, monto: dinero(base) },
+    });
+    setTarjetasExtra([]);
+    return;
+  }
+
+  const monto = montoAbonoInicial();
+  setMetodos({
+    efectivo: { ...metodos().efectivo, activo: true, monto: dinero(monto) },
+    tarjeta: { ...metodos().tarjeta, activo: false, monto: dinero(monto) },
+    transferencia: { ...metodos().transferencia, activo: false, monto: dinero(monto) },
+  });
+};
+
 const actualizarMetodo = (nombre, campo, valor) => {
   setMetodos({ ...metodos(), [nombre]: { ...metodos()[nombre], [campo]: valor } });
 };
@@ -1322,13 +1346,7 @@ ${__when(modalPago(), () => __html`
 
       <div class="app-modal-cuerpo">
         <div class="custom-control custom-switch mb-3">
-          <input type="checkbox" id="MultiTipoPagoFact" ?checked=${multiPago()} @change=${(e) => {
-                   setMultiPago(e.target.checked);
-                   if (!e.target.checked) {
-                     const primero = metodosActivos()[0]?.[0] || 'efectivo';
-                     seleccionarMetodo(primero);
-                   }
-                 }} class="custom-control-input" />
+          <input type="checkbox" id="MultiTipoPagoFact" ?checked=${multiPago()} @change=${(e) => aplicarModoPagoMultiple(e.target.checked)} class="custom-control-input" />
           <label for="MultiTipoPagoFact" class="custom-control-label">Habilitar Seleccion Multiple</label>
         </div>
 
@@ -1344,9 +1362,10 @@ ${__when(modalPago(), () => __html`
             <div class=${[`cardHeaderSwitch`, (metodos()[nombre].activo) ? 'selectedMethodPay' : ''].filter(Boolean).join(" ")}>
               <h5>${etiqueta}</h5>
               <div class="inputGroupFact">
-                <input type="radio" name="tipoVenta" ?checked=${metodos()[nombre].activo} @change=${() => seleccionarMetodo(nombre)} class="fact_rbRadiosBtns" />
-                <div class="custom-control custom-switch fact_switchBtns">
-                  <input type="checkbox" ?checked=${metodos()[nombre].activo} @change=${() => alternarSwitchMetodo(nombre)} class="custom-control-input" />
+                <input type="radio" name="tipoVenta" ?checked=${metodos()[nombre].activo} style=${multiPago() ? 'display:none' : 'display:block'} @change=${() => seleccionarMetodo(nombre)} class="fact_rbRadiosBtns" />
+                <div style=${multiPago() ? 'display:block' : 'display:none'} class="custom-control custom-switch fact_switchBtns">
+                  <input type="checkbox" id=${`multi_${nombre}`} ?checked=${metodos()[nombre].activo} @change=${() => alternarSwitchMetodo(nombre)} class="custom-control-input" />
+                  <label for=${`multi_${nombre}`} class="custom-control-label"></label>
                 </div>
               </div>
             </div>
