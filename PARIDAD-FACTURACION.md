@@ -17,7 +17,7 @@ consola limpia (`LUMI_COLLECT_ERRORS=1`) y suite Lumi.
 | Historial de Facturas | Filtro de fechas, filas del día con detalle de productos/abonos e impresión | ⏳ Rehacer 1:1 |
 | Reimpresión de facturas | Búsqueda por # y últimas 100, modal de impresión | ⏳ Rehacer 1:1 |
 | Apartados | Se crean desde POS (selector Apartado + abono) y se abonan desde el mismo POS; listado de pendientes | ⏳ Rehacer flujo: apartado desde POS y abono como en legacy |
-| POS / Facturar | Búsqueda de productos (modal), cliente (modal), carrito, descuentos, tipo Local/Envío/Apartado, pagos y multipago (modal), cambio/devoluciones, envío, cierre, impresión | ⏳ **En progreso (ronda POS 1)**: reconstruida la pantalla con la misma estructura, campos, botones, tabla, total, modales de producto/cliente (con alta rápida), modal de pago con multipago y tarjetas extra, envío, descuentos, reimpresión y formatos del legacy. Completado también **cambio/devoluciones y saldo** (devolución aplicada, saldo consultado y aplicado al total/pago igual que el legacy). Pendiente: abonar apartados existentes desde POS, ofertas y validación milimétrica con la referencia final del usuario. |
+| POS / Facturar | Búsqueda de productos (modal), cliente (modal), carrito, descuentos, tipo Local/Envío/Apartado, pagos y multipago (modal), cambio/devoluciones, envío, cierre, impresión | ⏳ **En progreso (ronda POS 1)**: reconstruida la pantalla con la misma estructura, campos, botones, tabla, total, modales de producto/cliente (con alta rápida), modal de pago con multipago y tarjetas extra, envío, descuentos, reimpresión y formatos del legacy. Completado también **cambio/devoluciones y saldo** (devolución aplicada, saldo consultado y aplicado al total/pago igual que el legacy). Completado también **abono de apartados existentes desde el POS** (switch Abono, selector de apartados del cliente, modal con productos y métodos de pago, comprobante). Pendiente: ofertas y validación milimétrica con la referencia final del usuario. |
 
 ## Checklist para aprobar cada pantalla
 
@@ -33,5 +33,6 @@ consola limpia (`LUMI_COLLECT_ERRORS=1`) y suite Lumi.
 2. Cajas e Historial.
 3. Reimpresión y Apartados.
 4. Secciones fuera de Facturación en el mismo esquema.
+
 
 

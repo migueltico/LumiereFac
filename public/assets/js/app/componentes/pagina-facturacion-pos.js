@@ -52,6 +52,16 @@ const [aplicandoCambio, setAplicandoCambio] = signal(false);
 const [saldoInfo, setSaldoInfo] = signal(null);
 const [saldoBusqueda, setSaldoBusqueda] = signal('');
 
+// Abonar apartados existentes (idéntico al legacy)
+const [abonoActivo, setAbonoActivo] = signal(false);
+const [apartadosCliente, setApartadosCliente] = signal([]);
+const [apartadoSeleccionado, setApartadoSeleccionado] = signal(null);
+const [modalAbono, setModalAbono] = signal(false);
+const [productosAbono, setProductosAbono] = signal([]);
+const [formAbono, setFormAbono] = signal({ efectivo: '0.00', tarjeta: '0.00', transferencia: '0.00', tarjetaNumero: '', banco: '0', referencia: '' });
+const [guardandoAbono, setGuardandoAbono] = signal(false);
+const [errorAbono, setErrorAbono] = signal('');
+
 // Alta rápida de cliente desde el POS
 const [modalNuevoCliente, setModalNuevoCliente] = signal(false);
 const [nuevoCliente, setNuevoCliente] = signal({ nombre: '', cedula: '', tel: '', email: '', direccion: '', direccion2: '' });
@@ -279,6 +289,7 @@ const abrirBuscarCliente = () => {
 const seleccionarCliente = (seleccionado) => {
   setCliente({ id: seleccionado.idcliente, nombre: seleccionado.nombre, idGenerico: cliente().idGenerico });
   setModalCliente(false);
+  if (tipoVenta() === 3 && abonoActivo()) cargarApartadosCliente(seleccionado.idcliente);
 };
 
 const abrirNuevoCliente = () => {
@@ -454,6 +465,117 @@ const resetSaldo = () => {
   setSaldoBusqueda('');
 };
 
+/* ============================ abonar apartados ============================ */
+
+const cargarApartadosCliente = async (idCliente) => {
+  if (!idCliente) return;
+
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('cliente', idCliente);
+    const respuesta = await fetch('/facturacion/apartados/getApartadosHasClient', { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+    const lista = datos && datos.error === '00000' && Array.isArray(datos.data) ? datos.data : [];
+    setApartadosCliente(lista);
+    setApartadoSeleccionado(null);
+  } catch (error) {
+    mostrarAviso('No se pudieron cargar los apartados del cliente');
+  }
+};
+
+const alternarAbono = (valor) => {
+  setAbonoActivo(valor);
+  if (valor) {
+    if (!cliente().id) mostrarAviso('Selecciona un cliente para cargar sus apartados');
+    else cargarApartadosCliente(cliente().id);
+  } else {
+    setApartadosCliente([]);
+    setApartadoSeleccionado(null);
+  }
+};
+
+const seleccionarApartado = (consecutivo) => {
+  const encontrado = apartadosCliente().find((item) => String(item.consecutivo) === String(consecutivo));
+  setApartadoSeleccionado(encontrado || null);
+};
+
+const saldoApartado = (apartado) => Math.max(0, numero(apartado.total) - numero(apartado.abonado));
+
+const abrirAbono = async () => {
+  const apartado = apartadoSeleccionado();
+  if (!apartado) {
+    mostrarAviso('Selecciona un apartado');
+    return;
+  }
+
+  setErrorAbono('');
+  setFormAbono({ efectivo: '0.00', tarjeta: '0.00', transferencia: '0.00', tarjetaNumero: '', banco: '0', referencia: '' });
+  setModalAbono(true);
+  setProductosAbono([]);
+
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('fac', apartado.consecutivo);
+    const respuesta = await fetch('/facturacion/apartados/getProductsFromApartado', { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+    setProductosAbono(datos && datos.error === '00000' && Array.isArray(datos.data) ? datos.data : []);
+  } catch (error) {
+    mostrarAviso('No se pudieron cargar los productos del apartado');
+  }
+};
+
+const actualizarFormAbono = (campo, valor) => setFormAbono({ ...formAbono(), [campo]: valor });
+
+const enviarAbono = async () => {
+  const apartado = apartadoSeleccionado();
+  if (!apartado) return;
+
+  const valores = formAbono();
+  const total = numero(valores.efectivo) + numero(valores.tarjeta) + numero(valores.transferencia);
+  if (total <= 0) {
+    setErrorAbono('Debes ingresar al menos un monto');
+    return;
+  }
+  if (total > saldoApartado(apartado) + 0.01) {
+    setErrorAbono(`El abono no puede superar el saldo pendiente (₡${saldoApartado(apartado).toFixed(2)})`);
+    return;
+  }
+
+  const bancos = { '0': '', '1': 'BCR', '2': 'BNCR', '3': 'BAC' };
+  setGuardandoAbono(true);
+  setErrorAbono('');
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('idfactura', apartado.consecutivo);
+    cuerpo.append('efectivoMontoAbono', valores.efectivo || '0');
+    cuerpo.append('tarjetaMontoAbono', valores.tarjeta || '0');
+    cuerpo.append('bancoMontoAbono', valores.transferencia || '0');
+    cuerpo.append('tarjetaAbono', valores.tarjetaNumero || '0');
+    cuerpo.append('banco', bancos[valores.banco] || '');
+    cuerpo.append('referenciaAbono', valores.referencia || '');
+    cuerpo.append('cards', '');
+    cuerpo.append('totalCards', '0');
+    cuerpo.append('cliente', cliente().nombre);
+    cuerpo.append('vendedor', usuario().nombre);
+
+    const respuesta = await fetch('/facturacion/apartados/setAbono', { method: 'POST', body: cuerpo });
+    const html = await respuesta.text();
+
+    if (html && html.length > 100 && !html.includes('Fatal error')) {
+      setModalAbono(false);
+      mostrarAviso(`Abono registrado para el apartado #${apartado.consecutivo}`);
+      imprimirRecibo(html);
+      cargarApartadosCliente(cliente().id);
+    } else {
+      setErrorAbono('No se pudo registrar el abono');
+    }
+  } catch (error) {
+    setErrorAbono('Error de conexión al registrar el abono');
+  } finally {
+    setGuardandoAbono(false);
+  }
+};
+
 /* ============================ tipos de venta ============================ */
 
 const cambiarTipo = (tipo) => {
@@ -465,6 +587,11 @@ const cambiarTipo = (tipo) => {
 
   setTipoVenta(tipo);
   if (tipo !== 2) setMontoEnvio('0.00');
+  if (tipo !== 3) {
+    setAbonoActivo(false);
+    setApartadosCliente([]);
+    setApartadoSeleccionado(null);
+  }
 };
 
 /* ============================ descuentos ============================ */
@@ -849,12 +976,34 @@ const paginasNumeradas = (actual, total) => {
                     <input type="checkbox" id="ckCambios" ?checked=${cambios()} @change=${(e) => setCambios(e.target.checked)} class="custom-control-input" />
                     <label for="ckCambios" class="custom-control-label">Cambio o devoluciones</label>
                   </div>
+                  ${__when(tipoVenta() === 3, () => __html`
+                    <div id="ckAbonoSwWrapper" class="custom-control custom-switch mt-2 ml-3">
+                      <input type="checkbox" id="ckAbonoSw" ?checked=${abonoActivo()} @change=${(e) => alternarAbono(e.target.checked)} class="custom-control-input" />
+                      <label for="ckAbonoSw" class="custom-control-label">Abono</label>
+                    </div>
+                  `)}
                 </div>
 
                 ${__when(tipoVenta() === 2, () => __html`
                   <div style="max-width:300px" class="input-group mb-3 mt-3">
                     <div class="input-group-prepend"><label type="button" class="btn btn-outline-secondary">Precio Envio</label></div>
                     <input type="text" .value=${montoEnvio()} @input=${(e) => setMontoEnvio(e.target.value)} class="form-control text-right" />
+                  </div>
+                `)}
+
+                ${__when(tipoVenta() === 3 && abonoActivo(), () => __html`
+                  <div id="apartadosWrapper" class="input-group mb-3 mt-3">
+                    <div class="input-group-prepend">
+                      <button data-factura="0" id="btnMakeAbono" type="button" @click=${abrirAbono} class="btn btn-outline-secondary">Apartados 👁</button>
+                    </div>
+                    <select .value=${apartadoSeleccionado() ? String(apartadoSeleccionado().consecutivo) : ''} @change=${(e) => seleccionarApartado(e.target.value)} class="custom-select">
+                      <option value="" disabled>Seleccione un apartado</option>
+                      ${__repeat(apartadosCliente(), (apartado, __indice) => apartado.consecutivo, (apartado, __indice) => __html`
+                        <option .value=${String(apartado.consecutivo)}>
+                          Fac# ${apartado.consecutivo} (Saldo: ${saldoApartado(apartado).toFixed(2)}) (Total:${apartado.total})
+                        </option>
+                      `)}
+                    </select>
                   </div>
                 `)}
 
@@ -1332,6 +1481,98 @@ ${__when(modalCambios(), () => __html`
         <button type="button" @click=${() => setModalCambios(false)} class="btn btn-secondary btn-sm">Cerrar</button>
         <button type="button" @click=${aplicarCambio} ?disabled=${aplicandoCambio() || !facturaCambio()} class="btn btn-primary btn-sm">
           ${aplicandoCambio() ? 'Aplicando…' : 'Aplicar'}
+        </button>
+      </footer>
+    </div>
+  </div>
+`)}
+
+${__when(modalAbono() && apartadoSeleccionado(), () => __html`
+  <div class="app-modal-fondo">
+    <div role="dialog" aria-modal="true" aria-label="Abonar apartado" class="app-modal app-modal-ancho">
+      <header class="app-modal-cabecera">
+        <h2>Factura#: ${apartadoSeleccionado().consecutivo}</h2>
+        <button type="button" aria-label="Cerrar" @click=${() => setModalAbono(false)} class="app-modal-cerrar">×</button>
+      </header>
+      <div class="app-modal-cuerpo">
+        <div class="alert alert-primary">
+          <strong>Total factura: </strong> ₡${dinero(apartadoSeleccionado().total)} |
+          <strong>Total Abonado: </strong> ₡${dinero(apartadoSeleccionado().abonado)} |
+          <strong>Saldo Pendiente: </strong> ₡${dinero(saldoApartado(apartadoSeleccionado()))}<br />
+          <strong>Fecha Inicio: </strong> ${apartadoSeleccionado().fecha} |
+          <strong>Fecha Final: </strong> ${apartadoSeleccionado().fecha_final}
+        </div>
+
+        <h4>Productos</h4>
+        <div style="width:100%" class="card mb-5">
+          <ul class="list-group list-group-flush">
+            ${__repeat(productosAbono(), (producto, __indice) => producto.idproducto, (producto, __indice) => __html`
+              <li class="list-group-item">
+                ${String(producto.descripcion_short || '').toUpperCase()} |
+                <strong class="text-primary">Precio:</strong> ${numeroTexto(producto.precio)}
+                ${__when(numero(producto.iva) > 0, () => __html` | <strong class="text-primary">IVA:</strong> ${producto.iva}`)}
+                | <strong class="text-primary">Cant:</strong> ${producto.cantidad}
+                | <strong class="text-primary">Total:</strong> ${numeroTexto(producto.total)}
+              </li>
+            `)}
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="cardHeaderAbono selectedMethodPayAbono"><h5>Efectivo</h5></div>
+          <div class="card-body">
+            <div class="input-group mb-3 mt-3 col-lg-6 col-md-6 col-sm-12">
+              <div class="input-group-prepend"><span class="input-group-text">Monto</span></div>
+              <input type="text" .value=${formAbono().efectivo} @input=${(e) => actualizarFormAbono('efectivo', e.target.value)} class="form-control abonoMontosModal" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cardHeaderAbono selectedMethodPayAbono"><h5>Tarjeta</h5></div>
+          <div class="card-body">
+            <div class="input-group mb-3 mt-3 col-lg-5 col-md-5 col-sm-11">
+              <div class="input-group-prepend"><span class="input-group-text"># Tarjeta</span></div>
+              <input type="text" maxlength="4" placeholder="Ultimos 4 Digitos" .value=${formAbono().tarjetaNumero} @input=${(e) => actualizarFormAbono('tarjetaNumero', e.target.value)} class="form-control" />
+            </div>
+            <div class="input-group mb-3 mt-3 col-lg-6 col-md-6 col-sm-12">
+              <div class="input-group-prepend"><span class="input-group-text">Monto</span></div>
+              <input type="text" .value=${formAbono().tarjeta} @input=${(e) => actualizarFormAbono('tarjeta', e.target.value)} class="form-control abonoMontosModal" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cardHeaderAbono selectedMethodPayAbono"><h5>Transferencia</h5></div>
+          <div class="card-body">
+            <div class="input-group mb-3 mt-3 col-lg-3 col-md-6 col-sm-12">
+              <div class="input-group-prepend"><label class="input-group-text">Banco</label></div>
+              <select .value=${formAbono().banco} @change=${(e) => actualizarFormAbono('banco', e.target.value)} class="custom-select">
+                <option value="0">Seleccione</option>
+                <option value="1">BCR</option>
+                <option value="2">BNCR</option>
+                <option value="3">BAC</option>
+              </select>
+            </div>
+            <div class="input-group mb-3 mt-3 col-lg-4 col-md-6 col-sm-12">
+              <div class="input-group-prepend"><span class="input-group-text"># Referencia</span></div>
+              <input type="text" .value=${formAbono().referencia} @input=${(e) => actualizarFormAbono('referencia', e.target.value)} class="form-control" />
+            </div>
+            <div class="input-group mb-3 mt-3 col-lg-4 col-md-6 col-sm-12">
+              <div class="input-group-prepend"><span class="input-group-text">Monto</span></div>
+              <input type="text" .value=${formAbono().transferencia} @input=${(e) => actualizarFormAbono('transferencia', e.target.value)} class="form-control abonoMontosModal" />
+            </div>
+          </div>
+        </div>
+
+        ${__when(errorAbono(), () => __html`
+          <div class="alert alert-danger">${errorAbono()}</div>
+        `)}
+      </div>
+      <footer class="app-modal-pie">
+        <button type="button" @click=${() => setModalAbono(false)} ?disabled=${guardandoAbono()} class="btn btn-secondary btn-sm">Cerrar</button>
+        <button type="button" @click=${enviarAbono} ?disabled=${guardandoAbono()} class="btn btn-primary btn-sm">
+          ${guardandoAbono() ? 'Abonando…' : 'Abonar'}
         </button>
       </footer>
     </div>
