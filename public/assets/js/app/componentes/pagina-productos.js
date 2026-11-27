@@ -131,9 +131,44 @@ const abrirImagenes = (evento) => {
   setModal('imagenes');
 };
 
-const imprimir = () => {
-  mostrarAviso('La impresión de etiquetas se migra con Facturación. Por ahora usa la aplicación anterior para imprimir.');
+const CLAVE_COLA_ETIQUETAS = 'lumi:etiquetas';
+
+const leerColaEtiquetas = () => {
+  try {
+    const cola = JSON.parse(localStorage.getItem(CLAVE_COLA_ETIQUETAS) || '[]');
+    return Array.isArray(cola) ? cola : [];
+  } catch (error) {
+    return [];
+  }
 };
+
+/** Igual que el legacy: el botón de la tabla agrega el producto a la cola de impresión. */
+const imprimir = (evento) => {
+  const producto = evento && evento.detail ? evento.detail : evento;
+  if (!producto || !producto.codigo) {
+    location.assign('/app/inventario/etiquetas');
+    return;
+  }
+
+  const cola = leerColaEtiquetas();
+  if (cola.some((item) => String(item.codigo) === String(producto.codigo))) {
+    mostrarAviso('Ese producto ya está en la cola de impresión');
+    return;
+  }
+
+  cola.push({
+    codigo: String(producto.codigo),
+    producto: String(producto.descripcion || ''),
+    precio: Number(producto.precio_venta || 0),
+    estilo: String(producto.estilo || ''),
+    talla: String(producto.talla || ''),
+    cantidad: 1,
+  });
+  localStorage.setItem(CLAVE_COLA_ETIQUETAS, JSON.stringify(cola));
+  mostrarAviso(`${producto.codigo} - ${producto.descripcion || ''} agregado a la cola de impresión`);
+};
+
+const irEtiquetas = () => location.assign('/app/inventario/etiquetas');
 
 const guardar = async () => {
   if (!form.validate()) return;
@@ -375,7 +410,7 @@ const crearTraslado = async () => {
         <button type="button" @click=${abrirNuevo} class="btn btn-primary btn-sm">+ Nuevo producto</button>
       `)}
       <button type="button" @click=${abrirTraslado} class="btn btn-success btn-sm">Traslado</button>
-      <button type="button" @click=${imprimir} class="btn btn-outline-secondary btn-sm">Imprimir etiquetas</button>
+      <button type="button" @click=${irEtiquetas} class="btn btn-outline-secondary btn-sm">Imprimir etiquetas</button>
     </div>
   </header>
 

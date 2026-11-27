@@ -94,6 +94,13 @@ const nuevaCola = () => {
   mostrarAviso('Cola de impresión vacía');
 };
 
+/** Igual que el legacy: cargar los productos que se marcaron desde la lista de productos. */
+const cargarProductosSeleccionados = () => {
+  const cola = cargarCola();
+  setCola(cola);
+  mostrarAviso(cola.length === 0 ? 'No hay productos seleccionados' : `${cola.length} producto(s) cargados a la cola`);
+};
+
 const generarPdf = async () => {
   if (cola().length === 0) {
     mostrarAviso('La cola está vacía');
@@ -162,6 +169,7 @@ const alClicResultado = (evento) => {
     <h1>Impresión de etiquetas</h1>
     <div class="app-cabecera-acciones">
       <button type="button" @click=${nuevaCola} class="btn btn-outline-secondary btn-sm">Nueva cola</button>
+      <button type="button" @click=${cargarProductosSeleccionados} class="btn btn-info btn-sm">Cargar productos seleccionados</button>
       <button type="button" @click=${generarPdf} ?disabled=${generando()} class="btn btn-primary btn-sm">
         ${generando() ? 'Generando…' : 'Generar PDF'}
       </button>

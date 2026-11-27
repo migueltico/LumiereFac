@@ -11,6 +11,7 @@ const sesion = window.__LUMI_SESION__ || {};
 const permisos = Array.isArray(sesion.permisos) ? sesion.permisos : [];
 const verPrecios = permisos.includes('stock_ver_precios');
 const cambiarPrecios = permisos.includes('stock_cambiar_precios') || permisos.includes('modificar_precio');
+const puedeAgregarStock = permisos.includes('stock_agregar');
 
 const [busqueda, setBusqueda] = signal('');
 const [inactivos, setInactivos] = signal(false);
@@ -76,6 +77,47 @@ const setHistorialPaginas = (paginasTotales, actual) => {
 
 cargar();
 
+const [modalStockRapido, setModalStockRapido] = signal(null);
+const [guardandoRapido, setGuardandoRapido] = signal(false);
+
+/** Actualización rápida de stock/mínimo con modal propio (misma acción que los + del legacy). */
+const abrirStockRapido = (id, tipo) => {
+  const fila = filaPorId(id);
+  if (!fila) return;
+  setModalStockRapido({
+    id,
+    tipo,
+    valor: tipo === 'stock' ? fila.stock_input : fila.min_stock_input,
+    descripcion: fila.descripcion,
+  });
+};
+
+const guardarStockRapido = async () => {
+  const datos = modalStockRapido();
+  if (!datos) return;
+  setGuardandoRapido(true);
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('id', datos.id);
+    cuerpo.append(datos.tipo === 'stock' ? 'stock' : 'MinStock', String(datos.valor || '0'));
+    const respuesta = await fetch(datos.tipo === 'stock' ? '/inventario/updateStock' : '/inventario/updateMinStock', {
+      method: 'POST',
+      body: cuerpo,
+    });
+    const resultado = await respuesta.json();
+    if (exito(resultado)) {
+      actualizarFila(datos.id, datos.tipo === 'stock' ? 'stock_input' : 'min_stock_input', String(datos.valor || '0'));
+      setModalStockRapido(null);
+      mostrarAviso(datos.tipo === 'stock' ? 'Stock actualizado' : 'Mínimo de stock actualizado');
+    } else {
+      mostrarAviso('No se pudo actualizar el stock');
+    }
+  } catch (error) {
+    mostrarAviso('Error de conexión al actualizar stock');
+  } finally {
+    setGuardandoRapido(false);
+  }
+};
 const actualizarFila = (id, campo, valor) => {
   setFilas(filas().map((fila) => (String(fila.idproducto) === String(id) ? { ...fila, [campo]: valor } : fila)));
 };
@@ -255,6 +297,10 @@ const guardarStock = async (id) => {
                 <input type="number" min="0" .value=${fila.stock_input} @input=${(evento) => actualizarFila(fila.idproducto, 'stock_input', evento.target.value)} class="form-control app-input-stock" />
               </td>
               <td class="app-tabla-stock-acciones">
+                ${__when(puedeAgregarStock, () => __html`
+                  <button type="button" @click=${() => abrirStockRapido(fila.idproducto, 'stock')} ?disabled=${guardandoId() === fila.idproducto} class="btn btn-outline-primary btn-sm">+ Stock</button>
+                  <button type="button" @click=${() => abrirStockRapido(fila.idproducto, 'min')} ?disabled=${guardandoId() === fila.idproducto} class="btn btn-outline-primary btn-sm">+ Min. Stock</button>
+                `)}
                 <button type="button" @click=${() => guardarStock(fila.idproducto)} ?disabled=${guardandoId() === fila.idproducto} class="btn btn-outline-secondary btn-sm">Stock</button>
                 ${__when(cambiarPrecios, () => __html`
                   <button type="button" @click=${() => guardarPrecios(fila.idproducto)} ?disabled=${guardandoId() === fila.idproducto} class="btn btn-primary btn-sm">Precios</button>
@@ -272,7 +318,30 @@ const guardarStock = async (id) => {
       <button type="button" @click=${() => irPagina(pagina() + 1)} ?disabled=${pagina() >= paginas()} class="btn btn-outline-secondary btn-sm">Siguiente</button>
     </div>
   `))}
-</section>`;
+</section>
+${__when(modalStockRapido(), () => __html`
+  <div class="app-modal-fondo">
+    <div role="dialog" aria-modal="true" aria-label="Actualizar stock" class="app-modal">
+      <header class="app-modal-cabecera">
+        <h2>${modalStockRapido().tipo === 'stock' ? 'Agregar stock' : 'Cantidad mínima de stock'}</h2>
+        <button type="button" aria-label="Cerrar" @click=${() => setModalStockRapido(null)} class="app-modal-cerrar">×</button>
+      </header>
+      <div class="app-modal-cuerpo">
+        <p class="app-nota">${modalStockRapido().descripcion}</p>
+        <label class="app-campo ancho">
+          <span>${modalStockRapido().tipo === 'stock' ? 'Cantidad para agregar al stock actual' : 'Cantidad mínima de stock'}</span>
+          <input type="number" min="0" .value=${modalStockRapido().valor} @input=${(evento) => setModalStockRapido({ ...modalStockRapido(), valor: evento.target.value })} class="form-control" />
+        </label>
+      </div>
+      <footer class="app-modal-pie">
+        <button type="button" @click=${() => setModalStockRapido(null)} class="btn btn-secondary btn-sm">Cancelar</button>
+        <button type="button" @click=${guardarStockRapido} ?disabled=${guardandoRapido()} class="btn btn-primary btn-sm">
+          ${guardandoRapido() ? 'Guardando…' : 'Guardar'}
+        </button>
+      </footer>
+    </div>
+  </div>
+`)}`;
     return { __plantilla };
   },
   html(__bindings) {

@@ -15,8 +15,8 @@ retira hasta que el usuario apruebe cada sección.
 | Admin (General/Gastos/Categorías/Descuentos/Lote/Ofertas) | Formularios, tablas y CRUD de cada pestaña | ✅ **Ofertas** igualada al legacy: búsqueda de producto por código + tabla de productos (ya no códigos a mano), carga de productos al editar vía `getofertasbyid`, alta/baja/edición verificadas y limpiadas. General y Gastos revisados: mismos campos y acciones (guardar, agregar/quitar línea, recargar). Categorías, tallas, descuentos y lote en smoke sin errores. |
 | Roles | Matriz de permisos, Nuevo rol, Guardar | ✅ Verificado: Administrador 54/54, Cajero 18, guardado sin cambios netos, validación de nuevo rol. BD intacta. |
 | Dashboard | Gráfico de productos más vendidos y ventas de la semana (2 canvases legacy) | ✅ Verificado: SPA usa los mismos endpoints y muestra los mismos datos (top suma 59, semana 33) en tarjetas + dona + barras (diseño libre). Legacy con 2 gráficos sin errores. |
-| Stock y Precios | Búsqueda, inactivos, sugerido, guardar stock/precios | ⏳ Revisar acciones |
-| Impresión de etiquetas | Cola y PDF | ⏳ Revisar flujo |
+| Stock y Precios | Búsqueda, inactivos, sugerido, guardar stock/precios y actualización rápida de stock/mínimo | ✅ Verificado: calcular sugerido, guardar precios/stock y botones rápidos **+ Stock / + Min. Stock** (con modal propio en vez de prompt nativo, diseño libre) actualizan sin cambios netos en la prueba. |
+| Impresión de etiquetas | Seleccionar productos desde la lista, cargar cola, cantidades, Nueva cola y PDF | ✅ Verificado: el botón de imprimir de la tabla de Productos agrega el producto a la cola compartida; la página de etiquetas tiene **Cargar productos seleccionados**, cantidades, quitar, nueva cola y Generar PDF (mismo endpoint `etiquetasPDF`). Cola cargada correctamente en prueba. |
 | Reportes | Selector, fechas, HTML/PDF/Excel | ⏳ Revisar flujo |
 | Historial de logs | Filtros, paginación | ⏳ Revisar flujo |
 
