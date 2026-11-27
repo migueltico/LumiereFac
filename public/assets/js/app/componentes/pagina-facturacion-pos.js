@@ -293,8 +293,12 @@ const agregarPorCodigo = async () => {
 
     if (datos && datos.rows > 0 && datos.data) {
       agregarFila(datos.data);
-      setScanCode('');
-      mostrarAviso('Producto agregado');
+      // Igual que el legacy: el código queda en el input y no aparece un aviso que mueva el layout.
+      const input = document.getElementById('ScanCode');
+      if (input) {
+        input.focus();
+        input.setSelectionRange(0, input.value.length);
+      }
     } else {
       mostrarAviso((datos && datos.msg) || 'No se encontró el producto');
     }
@@ -1100,8 +1104,8 @@ const paginasNumeradas = (actual, total) => {
               </div>
 
               <div class="input-group mb-3 col-lg-6 col-md-6 col-sm-4">
-                <button type="button" @click=${abrirPago} class="btn btn-info">FACTURAR</button>
-                <button type="button" @click=${abrirReimpresion} class="btn btn-primary ml-5"><i class="bi bi-printer-fill"></i> Reimprimir Fac</button>
+                <button type="button" id="PrintFactBtn" @click=${abrirPago} class="btn btn-info">FACTURAR</button>
+                <button type="button" id="rePrintFactBtn" @click=${abrirReimpresion} class="btn btn-primary ml-5"><i class="bi bi-printer-fill"></i> Reimprimir Fac</button>
               </div>
             </div>
           </div>

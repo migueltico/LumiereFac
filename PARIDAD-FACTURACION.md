@@ -39,3 +39,19 @@ consola limpia (`LUMI_COLLECT_ERRORS=1`) y suite Lumi.
 
 
 
+
+## Comparación fina SPA vs legacy (ronda 14)
+
+Se compararon capturas al mismo viewport (1600x1200): estado vacío y con producto.
+Imagen comparativa: `E:\Lumiere\backups\lumi\pos-comparativa-r14.png`.
+
+Ajustes aplicados:
+
+- Al agregar producto ya **no aparece un aviso que empuje el layout** (el legacy no lo muestra).
+- El código escaneado **permanece en el input** después de agregar, como en legacy.
+- Se agregaron los ids legacy `PrintFactBtn` y `rePrintFactBtn` a los botones FACTURAR y Reimprimir.
+
+Diferencias restantes conocidas:
+
+- El shell (barra superior y menú lateral) es el nuevo diseño; el legacy tiene otro ancho de menú y altura de topbar. El contenido interno (campos, total, búsqueda, tabla, footer) conserva orden, tamaños y acciones.
+- Pendiente la imagen de referencia del usuario para cualquier ajuste milimétrico adicional.
