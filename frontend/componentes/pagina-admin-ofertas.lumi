@@ -12,9 +12,11 @@ const [modal, setModal] = signal(null); // 'nuevo' | 'editar'
 const [editId, setEditId] = signal(null);
 const [aviso, setAviso] = signal('');
 const [errorGuardar, setErrorGuardar] = signal('');
+const [productosOferta, setProductosOferta] = signal([]);
+const [busquedaProducto, setBusquedaProducto] = signal('');
 
 const form = createForm(
-  { nombreOferta: '', descuento: '0', cantidad: '1', productoOrlista: '1', unica: false, productos: '' },
+  { nombreOferta: '', descuento: '0', cantidad: '1', productoOrlista: '1', unica: false },
   {
     nombreOferta: (valor) => (valor && valor.trim() ? '' : 'El nombre de la oferta es obligatorio'),
     descuento: (valor) => {
@@ -22,7 +24,6 @@ const form = createForm(
       return Number.isFinite(numero) && numero > 0 && numero <= 100 ? '' : 'El descuento debe estar entre 1 y 100';
     },
     cantidad: (valor) => (Number.isFinite(Number(valor)) && Number(valor) >= 1 ? '' : 'La cantidad debe ser al menos 1'),
-    productos: (valor) => (valor && valor.trim() ? '' : 'Agrega al menos un código de producto'),
   }
 );
 
@@ -54,27 +55,100 @@ const abrirNuevo = () => {
   form.reset();
   setEditId(null);
   setErrorGuardar('');
+  setProductosOferta([]);
+  setBusquedaProducto('');
   setModal('nuevo');
 };
 
-const abrirEditar = (oferta) => {
+const abrirEditar = async (oferta) => {
   form.reset({
     nombreOferta: oferta.nombreOferta || '',
     descuento: String(oferta.descuento ?? '0'),
     cantidad: String(oferta.cantidad ?? '1'),
     productoOrlista: String(oferta.productoOrlista ?? '1'),
     unica: Number(oferta.unica) === 1,
-    productos: oferta.productos || '',
   });
   setEditId(oferta.idOferta);
   setErrorGuardar('');
+  setProductosOferta([]);
+  setBusquedaProducto('');
   setModal('editar');
+
+  // Igual que el legacy: los productos de la oferta se cargan desde getofertasbyid.
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('idOferta', oferta.idOferta);
+    const respuesta = await fetch('/admin/ofertas/getofertasbyid', { method: 'POST', body: cuerpo });
+    const datos = await respuesta.json();
+
+    if (datos && datos.error === '00000' && datos.htmlRows) {
+      setProductosOferta(parsearProductosHtml(datos.htmlRows));
+    }
+  } catch (error) {
+    setErrorGuardar('No se pudieron cargar los productos de la oferta');
+  }
 };
+
+/** Extrae código/descripción de las filas HTML del servidor. */
+const parsearProductosHtml = (html) => {
+  const doc = new DOMParser().parseFromString(`<table><tbody>${html}</tbody></table>`, 'text/html');
+  return [...doc.querySelectorAll('tr')].map((fila) => {
+    const celdas = fila.querySelectorAll('td');
+    return {
+      codigo: celdas[0] ? celdas[0].textContent.trim() : '',
+      descripcion: celdas[1] ? celdas[1].textContent.trim() : '',
+    };
+  }).filter((producto) => producto.codigo);
+};
+
+const buscarProductoOferta = async (evento) => {
+  if (evento && evento.key && evento.key !== 'Enter') return;
+  const codigo = busquedaProducto().trim();
+  if (!codigo) return;
+
+  try {
+    const cuerpo = new FormData();
+    cuerpo.append('codigo', codigo);
+    const respuesta = await fetch('/admin/ofertas/getproduct', { method: 'POST', body: cuerpo });
+    const html = await respuesta.text();
+
+    if (!html || html.trim() === '0') {
+      mostrarAviso('No se encontró el producto');
+      return;
+    }
+    if (html.trim() === 'duplicado') {
+      mostrarAviso('Ese producto ya está en otra oferta');
+      return;
+    }
+
+    const producto = parsearProductosHtml(html)[0];
+    if (!producto) {
+      mostrarAviso('No se pudo leer el producto');
+      return;
+    }
+    if (productosOferta().some((fila) => fila.codigo === producto.codigo)) {
+      mostrarAviso('Ese producto ya está en la oferta');
+      return;
+    }
+
+    setProductosOferta([...productosOferta(), producto]);
+    setBusquedaProducto('');
+  } catch (error) {
+    mostrarAviso('No se pudo buscar el producto');
+  }
+};
+
+const quitarProductoOferta = (codigo) =>
+  setProductosOferta(productosOferta().filter((producto) => producto.codigo !== codigo));
 
 const cerrar = () => setModal(null);
 
 const guardar = async () => {
   if (!form.validate()) return;
+  if (productosOferta().length === 0) {
+    setErrorGuardar('Agrega al menos un producto a la oferta');
+    return;
+  }
 
   const valores = { ...form.values };
   const editando = modal() === 'editar';
@@ -86,7 +160,7 @@ const guardar = async () => {
     cuerpo.append('descuento', valores.descuento);
     cuerpo.append('cantidad', valores.cantidad);
     cuerpo.append('productoOrlista', valores.productoOrlista);
-    cuerpo.append('productos', valores.productos.replace(/\s+/g, ''));
+    cuerpo.append('productos', productosOferta().map((producto) => producto.codigo).join(','));
     if (valores.unica) cuerpo.append('unica', '1');
 
     let url = '/admin/ofertas/addoferta';
@@ -248,12 +322,37 @@ const alClicTabla = (evento) => {
             <span>Válida una sola vez por factura</span>
           </label>
 
-          <label class="app-campo ancho">
-            <span>Códigos de producto (separados por coma) *</span>
-            <textarea class="form-control" rows="3" value={form.values.productos}
-                      on:input={form.input('productos')} on:blur={form.blur('productos')}></textarea>
-            {#if form.errors.productos}<small class="app-error">{form.errors.productos}</small>{/if}
-          </label>
+          <div class="app-campo ancho">
+            <span>Productos de la oferta *</span>
+            <div class="input-group mb-2">
+              <div class="input-group-prepend"><span class="input-group-text">Escanear producto</span></div>
+              <input class="form-control" placeholder="Código del producto y Enter"
+                     value={busquedaProducto()}
+                     on:input={(evento) => setBusquedaProducto(evento.target.value)}
+                     on:keydown={buscarProductoOferta} />
+            </div>
+
+            {#if productosOferta().length === 0}
+              <small class="app-nota">Agrega al menos un producto escaneando su código.</small>
+            {:else}
+              <table class="table table-sm">
+                <thead>
+                  <tr><th>Código</th><th>Descripción</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {#each productosOferta() as producto (producto.codigo)}
+                    <tr>
+                      <td>{producto.codigo}</td>
+                      <td>{producto.descripcion}</td>
+                      <td class="text-right">
+                        <button type="button" class="btn btn-danger btn-sm" on:click={() => quitarProductoOferta(producto.codigo)}>X</button>
+                      </td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            {/if}
+          </div>
         </div>
 
         {#if errorGuardar()}
