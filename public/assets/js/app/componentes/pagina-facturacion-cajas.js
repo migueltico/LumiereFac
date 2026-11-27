@@ -37,7 +37,10 @@ const [guardando, setGuardando] = signal(false);
 
 const formNuevo = createForm(
   { userId: '0', monto: '0', fecha: fechaLocal() },
-  { userId: (valor) => (Number(valor) > 0 ? '' : 'Selecciona un usuario'), monto: (valor) => (Number(valor) >= 0 ? '' : 'Monto inválido') }
+  {
+    userId: (valor) => (Number(valor) > 0 ? '' : 'Selecciona un usuario'),
+    monto: (valor) => (String(valor ?? '').trim() !== '' && Number(valor) >= 0 ? '' : 'Monto inválido'),
+  }
 );
 
 const formCerrar = createForm({ efectivo: '0', tarjeta: '0', transferencia: '0', comentario: '' });
@@ -355,7 +358,7 @@ ${__when(modal() === 'cerrar' && cajaSel(), () => __html`
           </label>
           <label class="app-campo ancho">
             <span>Comentario</span>
-            <input .value=${formCerrar.values.comentario} @input=${formCerrar.input('comentario')} class="form-control" />
+            <textarea rows="4" .value=${formCerrar.values.comentario} @input=${formCerrar.input('comentario')} class="form-control"></textarea>
           </label>
         </div>
 

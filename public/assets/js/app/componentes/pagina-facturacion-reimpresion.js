@@ -1,6 +1,7 @@
 /* Generado por tools/lumi/compilar.mjs desde frontend/componentes/pagina-facturacion-reimpresion.lumi. No editar a mano. */
 import { defineComponent as __defineComponent, html as __html, when as __when, repeat as __repeat, unsafeHTML as __unsafeHTML } from '/js/lumi/index.js';
 import { signal } from '/js/lumi/index.js';
+import { imprimirHtml } from '/js/app/impresion.js';
 
 __defineComponent("pagina-facturacion-reimpresion", {
   props: {},
@@ -47,22 +48,24 @@ const imprimirCopia = async (fac) => {
       return;
     }
 
-    const ventana = window.open('', '_blank');
-    if (!ventana) {
-      mostrarAviso('El navegador bloqueó la ventana de impresión');
-      return;
-    }
-    ventana.document.open();
-    ventana.document.write(html);
-    ventana.document.close();
-    ventana.focus();
-    setTimeout(() => ventana.print(), 400);
+    imprimirHtml(html);
   } catch (error) {
     mostrarAviso('Error de conexión al reimprimir');
   }
 };
 
 const alClicContenido = (evento) => {
+  // El HTML del servidor trae acordeones Bootstrap; sin Bootstrap los abrimos a mano.
+  const cabecera = evento.target.closest ? evento.target.closest('.app-reimpresion .card-header button[data-target]') : null;
+  if (cabecera) {
+    const destino = document.querySelector(cabecera.dataset.target);
+    if (destino) {
+      destino.classList.toggle('show');
+      cabecera.setAttribute('aria-expanded', destino.classList.contains('show') ? 'true' : 'false');
+    }
+    return;
+  }
+
   const boton = evento.target.closest ? evento.target.closest('.execute_reprint') : null;
   if (!boton) return;
   imprimirCopia(boton.dataset.fac);
@@ -95,7 +98,7 @@ const alClicContenido = (evento) => {
       ${__when(cargando(), () => __html`
         <p class="app-nota">Buscando…</p>
       `, __when(contenido(), () => __html`
-        <div @click=${alClicContenido} class="row p-2">
+        <div @click=${alClicContenido} class="row p-2 app-reimpresion">
           ${__unsafeHTML(contenido())}
         </div>
       `, () => __html`

@@ -1,5 +1,6 @@
 <script>
 import { signal, html } from '/js/lumi/index.js';
+import { imprimirHtml } from '/js/app/impresion.js';
 import '/js/lumi/ui/index.js';
 
 const [items, setItems] = signal([]);
@@ -190,6 +191,10 @@ const alClicTabla = (evento) => {
           <div><span>Abonado</span><strong>{dinero(abonado(detalle()))}</strong></div>
           <div><span>Saldo</span><strong>{dinero(saldo(detalle()))}</strong></div>
           <div><span>Vence</span><strong>{detalle().fecha_final}</strong></div>
+          <div><span>Caja ID</span><strong>{detalle().idcaja || '—'}</strong></div>
+          <div><span>Monto Efectivo</span><strong>{dinero(detalle().monto_efectivo)}</strong></div>
+          <div><span>Monto Tarjeta</span><strong>{dinero(detalle().monto_tarjeta)}</strong></div>
+          <div><span>Monto Transferencia</span><strong>{dinero(detalle().monto_transferencia)}</strong></div>
         </div>
 
         {#if detalle().details && detalle().details.length > 0}
@@ -199,7 +204,8 @@ const alClicTabla = (evento) => {
                 <tr>
                   <th>Código</th>
                   <th>Producto</th>
-                  <th>Talla</th>
+                  <th>Marca</th>
+                  <th>Estilo</th>
                   <th class="text-right">Precio</th>
                   <th class="text-center">Cantidad</th>
                   <th class="text-right">Total</th>
@@ -210,7 +216,8 @@ const alClicTabla = (evento) => {
                   <tr>
                     <td>{producto.codigo}</td>
                     <td>{producto.descripcion}</td>
-                    <td>{producto.talla}</td>
+                    <td>{producto.marca || '—'}</td>
+                    <td>{producto.estilo || '—'}</td>
                     <td class="text-right">{dinero(producto.precio)}</td>
                     <td class="text-center">{producto.cantidad}</td>
                     <td class="text-right">{dinero(producto.total)}</td>
@@ -225,7 +232,13 @@ const alClicTabla = (evento) => {
           <h3 class="app-subtitulo-detalle">Abonos registrados</h3>
           <ul class="app-lista-abonos">
             {#each detalle().recibos as recibo (recibo.idrecibo)}
-              <li>{recibo.fechaFormat} · {dinero(recibo.abono)}</li>
+              <li>
+                {recibo.fechaFormat} · {dinero(recibo.abono)}
+                <small class="app-nota">
+                  Efectivo: {dinero(recibo.monto_efectivo)} · Tarjeta: {dinero(recibo.monto_tarjeta)} ·
+                  Transferencia: {dinero(recibo.monto_transferencia)}{recibo.numero_tarjeta ? ` · Tarjeta #${recibo.numero_tarjeta}` : ''}
+                </small>
+              </li>
             {/each}
           </ul>
         {/if}
@@ -315,14 +328,7 @@ const alClicTabla = (evento) => {
       <footer class="app-modal-pie">
         <button type="button" class="btn btn-secondary btn-sm" on:click={() => setReciboAbono('')}>Cerrar</button>
         <button type="button" class="btn btn-primary btn-sm"
-                on:click={() => {
-                  const ventana = window.open('', '_blank');
-                  if (!ventana) return;
-                  ventana.document.open();
-                  ventana.document.write(reciboAbono());
-                  ventana.document.close();
-                  setTimeout(() => ventana.print(), 400);
-                }}>Imprimir comprobante</button>
+                on:click={() => imprimirHtml(reciboAbono())}>Imprimir comprobante</button>
       </footer>
     </div>
   </div>

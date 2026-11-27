@@ -1,5 +1,6 @@
 <script>
 import { signal } from '/js/lumi/index.js';
+import { imprimirHtml } from '/js/app/impresion.js';
 
 const REPORTES = {
   rxfacDia: {
@@ -137,17 +138,7 @@ const imprimir = async () => {
       return;
     }
 
-    const ventana = window.open('', '_blank');
-    if (!ventana) {
-      mostrarAviso('El navegador bloqueó la ventana de impresión');
-      return;
-    }
-
-    ventana.document.open();
-    ventana.document.write(html);
-    ventana.document.close();
-    ventana.focus();
-    setTimeout(() => ventana.print(), 400);
+    imprimirHtml(html);
   } catch (error) {
     mostrarAviso('Error de conexión al preparar la impresión');
   }
@@ -161,7 +152,7 @@ const descargarExcel = () => {
 
   window.open(
     `${REPORTES.rxfacDiaDetalle.excel}?dateInit=${encodeURIComponent(inicio())}&dateEnd=${encodeURIComponent(fin())}`,
-    '_blank'
+    '_self'
   );
 };
 </script>

@@ -1,6 +1,7 @@
 /* Generado por tools/lumi/compilar.mjs desde frontend/componentes/pagina-facturacion-apartados.lumi. No editar a mano. */
 import { defineComponent as __defineComponent, html as __html, when as __when, repeat as __repeat, unsafeHTML as __unsafeHTML } from '/js/lumi/index.js';
 import { signal, html } from '/js/lumi/index.js';
+import { imprimirHtml } from '/js/app/impresion.js';
 import '/js/lumi/ui/index.js';
 
 __defineComponent("pagina-facturacion-apartados", {
@@ -188,6 +189,10 @@ ${__when(detalle(), () => __html`
           <div><span>Abonado</span><strong>${dinero(abonado(detalle()))}</strong></div>
           <div><span>Saldo</span><strong>${dinero(saldo(detalle()))}</strong></div>
           <div><span>Vence</span><strong>${detalle().fecha_final}</strong></div>
+          <div><span>Caja ID</span><strong>${detalle().idcaja || '—'}</strong></div>
+          <div><span>Monto Efectivo</span><strong>${dinero(detalle().monto_efectivo)}</strong></div>
+          <div><span>Monto Tarjeta</span><strong>${dinero(detalle().monto_tarjeta)}</strong></div>
+          <div><span>Monto Transferencia</span><strong>${dinero(detalle().monto_transferencia)}</strong></div>
         </div>
 
         ${__when(detalle().details && detalle().details.length > 0, () => __html`
@@ -197,7 +202,8 @@ ${__when(detalle(), () => __html`
                 <tr>
                   <th>Código</th>
                   <th>Producto</th>
-                  <th>Talla</th>
+                  <th>Marca</th>
+                  <th>Estilo</th>
                   <th class="text-right">Precio</th>
                   <th class="text-center">Cantidad</th>
                   <th class="text-right">Total</th>
@@ -208,7 +214,8 @@ ${__when(detalle(), () => __html`
                   <tr>
                     <td>${producto.codigo}</td>
                     <td>${producto.descripcion}</td>
-                    <td>${producto.talla}</td>
+                    <td>${producto.marca || '—'}</td>
+                    <td>${producto.estilo || '—'}</td>
                     <td class="text-right">${dinero(producto.precio)}</td>
                     <td class="text-center">${producto.cantidad}</td>
                     <td class="text-right">${dinero(producto.total)}</td>
@@ -223,7 +230,13 @@ ${__when(detalle(), () => __html`
           <h3 class="app-subtitulo-detalle">Abonos registrados</h3>
           <ul class="app-lista-abonos">
             ${__repeat(detalle().recibos, (recibo, __indice) => recibo.idrecibo, (recibo, __indice) => __html`
-              <li>${recibo.fechaFormat} · ${dinero(recibo.abono)}</li>
+              <li>
+                ${recibo.fechaFormat} · ${dinero(recibo.abono)}
+                <small class="app-nota">
+                  Efectivo: ${dinero(recibo.monto_efectivo)} · Tarjeta: ${dinero(recibo.monto_tarjeta)} ·
+                  Transferencia: ${dinero(recibo.monto_transferencia)}${recibo.numero_tarjeta ? ` · Tarjeta #${recibo.numero_tarjeta}` : ''}
+                </small>
+              </li>
             `)}
           </ul>
         `)}
@@ -312,14 +325,7 @@ ${__when(reciboAbono(), () => __html`
       </div>
       <footer class="app-modal-pie">
         <button type="button" @click=${() => setReciboAbono('')} class="btn btn-secondary btn-sm">Cerrar</button>
-        <button type="button" @click=${() => {
-                  const ventana = window.open('', '_blank');
-                  if (!ventana) return;
-                  ventana.document.open();
-                  ventana.document.write(reciboAbono());
-                  ventana.document.close();
-                  setTimeout(() => ventana.print(), 400);
-                }} class="btn btn-primary btn-sm">Imprimir comprobante</button>
+        <button type="button" @click=${() => imprimirHtml(reciboAbono())} class="btn btn-primary btn-sm">Imprimir comprobante</button>
       </footer>
     </div>
   </div>

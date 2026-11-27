@@ -1,6 +1,7 @@
 /* Generado por tools/lumi/compilar.mjs desde frontend/componentes/pagina-facturacion-pos.lumi. No editar a mano. */
 import { defineComponent as __defineComponent, html as __html, when as __when, repeat as __repeat, unsafeHTML as __unsafeHTML } from '/js/lumi/index.js';
 import { signal } from '/js/lumi/index.js';
+import { imprimirHtml } from '/js/app/impresion.js';
 
 __defineComponent("pagina-facturacion-pos", {
   props: {},
@@ -926,18 +927,7 @@ const construirMetodosPagoParaEnvio = (pagoContraEntrega) => {
   return construirMetodosPago();
 };
 
-const imprimirRecibo = (html) => {
-  const ventana = window.open('', '_blank');
-  if (!ventana) {
-    mostrarAviso('El navegador bloqueó la ventana de impresión');
-    return;
-  }
-  ventana.document.open();
-  ventana.document.write(html);
-  ventana.document.close();
-  ventana.focus();
-  setTimeout(() => ventana.print(), 400);
-};
+const imprimirRecibo = (html) => imprimirHtml(html);
 
 /* ============================ reimpresión ============================ */
 

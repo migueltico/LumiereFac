@@ -141,6 +141,13 @@ ${__when(detalle(), () => __html`
           <div><span>Impuesto</span><strong>${formatoMoneda(detalle().impuesto)}</strong></div>
           <div><span>Descuento</span><strong>${formatoMoneda(detalle().descuento)}</strong></div>
           <div><span>Envío</span><strong>${formatoMoneda(detalle().monto_envio)}</strong></div>
+          <div><span>Caja ID</span><strong>${detalle().idcaja || '—'}</strong></div>
+          <div><span>Saldo</span><strong>${formatoMoneda(detalle().saldo)}</strong></div>
+          <div><span>Monto Efectivo</span><strong>${formatoMoneda(detalle().monto_efectivo)}</strong></div>
+          <div><span>Monto Tarjeta</span><strong>${formatoMoneda(detalle().monto_tarjeta)}</strong></div>
+          <div><span>Monto Transferencia</span><strong>${formatoMoneda(detalle().monto_transferencia)}</strong></div>
+          <div><span>Tarjetas</span><strong>${detalle().numero_tarjeta || '—'}</strong></div>
+          <div><span>Transferencia</span><strong>${detalle().banco_transferencia ? `${detalle().banco_transferencia} | ${detalle().referencia_transferencia || ''}` : '—'}</strong></div>
         </div>
 
         ${__when(detalle().details && detalle().details.length > 0, () => __html`
@@ -150,6 +157,8 @@ ${__when(detalle(), () => __html`
                 <tr>
                   <th>Código</th>
                   <th>Descripción</th>
+                  <th>Marca</th>
+                  <th>Estilo</th>
                   <th>Talla</th>
                   <th class="text-right">Precio</th>
                   <th class="text-center">Cantidad</th>
@@ -163,6 +172,8 @@ ${__when(detalle(), () => __html`
                   <tr>
                     <td>${producto.codigo}</td>
                     <td>${producto.descripcion}</td>
+                    <td>${producto.marca || '—'}</td>
+                    <td>${producto.estilo || '—'}</td>
                     <td>${producto.talla}</td>
                     <td class="text-right">${formatoMoneda(producto.precio)}</td>
                     <td class="text-center">${producto.cantidad}</td>

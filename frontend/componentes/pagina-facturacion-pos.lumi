@@ -1,5 +1,6 @@
 <script>
 import { signal } from '/js/lumi/index.js';
+import { imprimirHtml } from '/js/app/impresion.js';
 
 const sesion = window.__LUMI_SESION__ || {};
 const permisos = Array.isArray(sesion.permisos) ? sesion.permisos : [];
@@ -920,18 +921,7 @@ const construirMetodosPagoParaEnvio = (pagoContraEntrega) => {
   return construirMetodosPago();
 };
 
-const imprimirRecibo = (html) => {
-  const ventana = window.open('', '_blank');
-  if (!ventana) {
-    mostrarAviso('El navegador bloqueó la ventana de impresión');
-    return;
-  }
-  ventana.document.open();
-  ventana.document.write(html);
-  ventana.document.close();
-  ventana.focus();
-  setTimeout(() => ventana.print(), 400);
-};
+const imprimirRecibo = (html) => imprimirHtml(html);
 
 /* ============================ reimpresión ============================ */
 

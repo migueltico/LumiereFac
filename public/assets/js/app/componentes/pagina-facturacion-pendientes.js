@@ -107,7 +107,7 @@ const botonesAccion = (fila) => {
 const columnas = [
   { key: 'consecutivo', label: '# factura', align: 'center', width: '110px', type: 'number' },
   { key: 'nombre', label: 'Cliente' },
-  { key: 'tipo', label: 'Tipo', align: 'center', render: (fila) => TIPOS[Number(fila.tipo) - 1] || fila.tipo },
+  { key: 'tipo', label: 'Tipo', align: 'center', render: (fila) => TIPOS[Number(fila.tipo) - 1] || '' },
   { key: 'fecha', label: 'Fecha', align: 'center' },
   {
     key: 'cancelado',

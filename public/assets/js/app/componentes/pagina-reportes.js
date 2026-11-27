@@ -1,6 +1,7 @@
 /* Generado por tools/lumi/compilar.mjs desde frontend/componentes/pagina-reportes.lumi. No editar a mano. */
 import { defineComponent as __defineComponent, html as __html, when as __when, repeat as __repeat, unsafeHTML as __unsafeHTML } from '/js/lumi/index.js';
 import { signal } from '/js/lumi/index.js';
+import { imprimirHtml } from '/js/app/impresion.js';
 
 __defineComponent("pagina-reportes", {
   props: {},
@@ -143,17 +144,7 @@ const imprimir = async () => {
       return;
     }
 
-    const ventana = window.open('', '_blank');
-    if (!ventana) {
-      mostrarAviso('El navegador bloqueó la ventana de impresión');
-      return;
-    }
-
-    ventana.document.open();
-    ventana.document.write(html);
-    ventana.document.close();
-    ventana.focus();
-    setTimeout(() => ventana.print(), 400);
+    imprimirHtml(html);
   } catch (error) {
     mostrarAviso('Error de conexión al preparar la impresión');
   }
@@ -167,7 +158,7 @@ const descargarExcel = () => {
 
   window.open(
     `${REPORTES.rxfacDiaDetalle.excel}?dateInit=${encodeURIComponent(inicio())}&dateEnd=${encodeURIComponent(fin())}`,
-    '_blank'
+    '_self'
   );
 };
 

@@ -1,6 +1,7 @@
 /* Generado por tools/lumi/compilar.mjs desde frontend/componentes/pagina-inventario-etiquetas.lumi. No editar a mano. */
 import { defineComponent as __defineComponent, html as __html, when as __when, repeat as __repeat, unsafeHTML as __unsafeHTML } from '/js/lumi/index.js';
 import { signal, html } from '/js/lumi/index.js';
+import { imprimirHtml } from '/js/app/impresion.js';
 import '/js/lumi/ui/index.js';
 
 __defineComponent("pagina-inventario-etiquetas", {
@@ -109,25 +110,23 @@ const generarPdf = async () => {
 
   setGenerando(true);
   try {
-    const respuesta = await fetch('/reportes/etiquetasPDF', {
+    // Igual que el legacy: el servidor devuelve HTML de etiquetas y se imprime
+    // en el contenedor temporal, sin abrir pestañas.
+    const respuesta = await fetch('/reportes/etiquetas', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cola()),
     });
+    const html = await respuesta.text();
 
-    const tipo = respuesta.headers.get('content-type') || '';
-    if (!respuesta.ok || !tipo.includes('pdf')) {
-      mostrarAviso('No se pudo generar el PDF de etiquetas');
+    if (!respuesta.ok || !html || html.includes('Fatal error')) {
+      mostrarAviso('No se pudieron generar las etiquetas');
       return;
     }
 
-    const blob = await respuesta.blob();
-    const url = URL.createObjectURL(blob);
-    window.open(url, '_blank');
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    mostrarAviso('PDF de etiquetas generado');
+    imprimirHtml(html);
   } catch (error) {
-    mostrarAviso('Error de conexión al generar el PDF');
+    mostrarAviso('Error de conexión al generar las etiquetas');
   } finally {
     setGenerando(false);
   }
