@@ -105,3 +105,12 @@ Se comparó el modal legacy (`reimprimirModal`) vs SPA:
 - Ancho ajustado a **800 px** como el legacy.
 - Al consultar una factura se cargan sus productos y se permite marcar devoluciones; el total nuevo saldo se calcula con lo seleccionado.
 - Captura: `pos-spa-devol-r21b.png`. Sin errores de consola.
+
+### Ronda 22 · venta completa de regresión
+
+Prueba end-to-end por el SPA (producto real, cliente Genérico, pago efectivo):
+
+- Producto agregado por código, cliente Genérico seleccionado y modal de pago abierto.
+- **Generar Venta** respondió correctamente: factura de prueba creada (consecutivo 1000017752, total ₡6.900, caja 2217), stock 12 → 11 y recibo generado sin errores de consola.
+- Datos de prueba limpiados: factura, detalle y pagos eliminados; stock restaurado a 12; consecutivo restaurado a 1000017751.
+- Facturas reales 1000017750 y 1000017751 intactas.
