@@ -14,6 +14,11 @@ const form = createForm(
   { nombre: '', cedula: '', tel: '', email: '', direccion: '', direccion2: '' },
   {
     nombre: (valor) => (valor && valor.trim() ? '' : 'El nombre es obligatorio'),
+    tel: (valor) => {
+      const limpio = String(valor || '').trim();
+      if (!limpio) return 'El teléfono es obligatorio';
+      return /^[0-9]+$/.test(limpio) ? '' : 'El teléfono debe ser numérico';
+    },
   }
 );
 
@@ -84,7 +89,7 @@ const guardar = async () => {
     cuerpo.append('direccion', valores.direccion);
     cuerpo.append('direccion2', valores.direccion2);
 
-    let url = '/clientes/addNewClient';
+    let url = '/clientes/addcliente';
     if (editando) {
       url = '/clientes/updateClienteById';
       cuerpo.append('idcliente', clienteId());
@@ -150,8 +155,9 @@ const alFondo = (evento) => {
           </label>
 
           <label class="app-campo">
-            <span>Teléfono</span>
-            <input class="form-control" value={form.values.tel} on:input={form.input('tel')} />
+            <span>Teléfono *</span>
+            <input class="form-control" value={form.values.tel} on:input={form.input('tel')} on:blur={form.blur('tel')} />
+            {#if form.errors.tel}<small class="app-error">{form.errors.tel}</small>{/if}
           </label>
 
           <label class="app-campo ancho">

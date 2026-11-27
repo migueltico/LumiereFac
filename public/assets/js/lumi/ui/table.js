@@ -102,38 +102,32 @@ defineComponent('lumi-table', {
             </tr>
           </thead>
           <tbody>
-            ${when(
-              this.props.loading,
-              () => html`<tr>
-                <td colspan=${columnas} class="text-center text-muted py-4">Cargando…</td>
-              </tr>`,
-              () =>
-                when(
-                  filas.length === 0,
-                  () => html`<tr>
+            ${this.props.loading
+              ? html`<tr>
+                  <td colspan=${columnas} class="text-center text-muted py-4">Cargando…</td>
+                </tr>`
+              : filas.length === 0
+                ? html`<tr>
                     <td colspan=${columnas} class="text-center text-muted py-4">${this.props.empty}</td>
-                  </tr>`,
-                  () => html`
-                    ${repeat(
-                      filas,
-                      (fila, indice) => clave(fila, indice),
-                      (fila, indice) => html`
-                        <tr @click=${() => this.emit('fila', { fila, indice })}>
-                          ${repeat(
-                            columns,
-                            (columna, posicion) => columna.key || posicion,
-                            (columna) => html`<td style=${columna.align ? `text-align:${columna.align}` : ''}>
-                              ${typeof columna.render === 'function'
-                                ? columna.render(fila, indice)
-                                : fila && fila[columna.key] != null
-                                  ? fila[columna.key]
-                                  : ''}
-                            </td>`
-                          )}
-                        </tr>`
-                    )}`
-                )
-            )}
+                  </tr>`
+                : repeat(
+                    filas,
+                    (fila, indice) => clave(fila, indice),
+                    (fila, indice) => html`
+                      <tr @click=${() => this.emit('fila', { fila, indice })}>
+                        ${repeat(
+                          columns,
+                          (columna, posicion) => columna.key || posicion,
+                          (columna) => html`<td style=${columna.align ? `text-align:${columna.align}` : ''}>
+                            ${typeof columna.render === 'function'
+                              ? columna.render(fila, indice)
+                              : fila && fila[columna.key] != null
+                                ? fila[columna.key]
+                                : ''}
+                          </td>`
+                        )}
+                      </tr>`
+                  )}
           </tbody>
         </table>
       </div>`;

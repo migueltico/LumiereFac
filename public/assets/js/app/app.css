@@ -369,3 +369,23 @@
 /* Perfil en topbar */
 .app-editar-perfil { background: transparent; border: 1px solid rgba(255,255,255,.55); color: #fff; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
 .app-editar-perfil:hover { background: rgba(255,255,255,.15); }
+
+.app-donut-css {
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  position: relative;
+  margin: 8px auto;
+}
+.app-donut-css::after {
+  content: "";
+  position: absolute;
+  inset: 52px;
+  background: #fff;
+  border-radius: 50%;
+}
+
+.app-modal-traslado { max-width: 1140px !important; width: 1140px; }
+.app-modal-traslado .app-modal-cuerpo { max-height: 75vh; overflow: auto; }
+.app-traslados-tabla table { width: 100%; }
+.app-traslados-tabla .btn { margin: 1px; }

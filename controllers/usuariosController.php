@@ -51,7 +51,8 @@ class usuariosController extends view
                 'direccion' => $user['direccion'] ?? '',
                 'estado' => (int) ($user['estado'] ?? 0),
                 'roles' => $user['roles'] ?? '',
-                'identificador' => $user['identificador'] ?? null,
+                // No exponer el token del link de contraseña; basta con indicar si existe.
+                'identificador' => !empty($user['identificador']),
             );
         }
 

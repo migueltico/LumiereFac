@@ -45,7 +45,8 @@ const cargarDescuentos = async () => {
   try {
     const respuesta = await fetch('/admin/descuentos.json', { headers: { Accept: 'application/json' } });
     const datos = await respuesta.json();
-    setDescuentos((Array.isArray(datos.items) ? datos.items : []).filter((item) => Number(item.activo) === 1));
+    // El legacy ofrece todos los descuentos (también inactivos) para aplicar por lote.
+    setDescuentos(Array.isArray(datos.items) ? datos.items : []);
   } catch (error) {
     mostrarAviso('No se pudieron cargar los descuentos');
   }
@@ -54,13 +55,10 @@ cargarDescuentos();
 
 const buscar = async () => {
   const texto = busqueda().trim();
-  if (!texto) {
-    mostrarAviso('Escribe algo para buscar productos');
-    return;
-  }
 
   setBuscando(true);
   try {
+    // Igual que el legacy: búsqueda vacía lista el catálogo completo.
     const respuesta = await fetch(
       `/inventario/productos.json?page=1&limit=20&search=${encodeURIComponent(texto)}&estado=1`,
       { headers: { Accept: 'application/json' } }

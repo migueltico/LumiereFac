@@ -71,7 +71,7 @@ const abrirEditar = async (oferta) => {
     nombreOferta: oferta.nombreOferta || '',
     descuento: String(oferta.descuento ?? '0'),
     cantidad: String(oferta.cantidad ?? '1'),
-    productoOrlista: String(oferta.productoOrlista ?? '1'),
+    productoOrlista: String(Number(oferta.productoOrlista) === 0 ? 2 : oferta.productoOrlista ?? '1'),
     unica: Number(oferta.unica) === 1,
   });
   setEditId(oferta.idOferta);
@@ -103,6 +103,10 @@ const parsearProductosHtml = (html) => {
     return {
       codigo: celdas[0] ? celdas[0].textContent.trim() : '',
       descripcion: celdas[1] ? celdas[1].textContent.trim() : '',
+      marca: celdas[2] ? celdas[2].textContent.trim() : '',
+      estilo: celdas[3] ? celdas[3].textContent.trim() : '',
+      talla: celdas[4] ? celdas[4].textContent.trim() : '',
+      precio: celdas[5] ? celdas[5].textContent.trim() : '',
     };
   }).filter((producto) => producto.codigo);
 };
@@ -110,7 +114,11 @@ const parsearProductosHtml = (html) => {
 const buscarProductoOferta = async (evento) => {
   if (evento && evento.key && evento.key !== 'Enter') return;
   const codigo = busquedaProducto().trim();
-  if (!codigo) return;
+  if (!codigo) {
+    mostrarAviso('Falta código: escribe el código del producto');
+    return;
+  }
+  setErrorGuardar('');
 
   try {
     const cuerpo = new FormData();
@@ -144,8 +152,10 @@ const buscarProductoOferta = async (evento) => {
   }
 };
 
-const quitarProductoOferta = (codigo) =>
+const quitarProductoOferta = (codigo) => {
+  setErrorGuardar('');
   setProductosOferta(productosOferta().filter((producto) => producto.codigo !== codigo));
+};
 
 const cerrar = () => setModal(null);
 
@@ -307,7 +317,7 @@ ${__when(modal(), () => __html`
             <span>Aplicación</span>
             <select .value=${form.values.productoOrlista} @change=${form.input('productoOrlista')} class="form-control">
               <option value="1">Por cada producto en la lista</option>
-              <option value="0">Cantidad limitada por oferta</option>
+              <option value="2">Cantidad limitada por oferta</option>
             </select>
           </label>
 
@@ -328,13 +338,17 @@ ${__when(modal(), () => __html`
             `, () => __html`
               <table class="table table-sm">
                 <thead>
-                  <tr><th>Código</th><th>Descripción</th><th></th></tr>
+                  <tr><th>Código</th><th>Descripción</th><th>Marca</th><th>Estilo</th><th>Talla</th><th>Precio</th><th></th></tr>
                 </thead>
                 <tbody>
                   ${__repeat(productosOferta(), (producto, __indice) => producto.codigo, (producto, __indice) => __html`
                     <tr>
                       <td>${producto.codigo}</td>
                       <td>${producto.descripcion}</td>
+                      <td>${producto.marca || '—'}</td>
+                      <td>${producto.estilo || '—'}</td>
+                      <td>${producto.talla || '—'}</td>
+                      <td>${producto.precio || '—'}</td>
                       <td class="text-right">
                         <button type="button" @click=${() => quitarProductoOferta(producto.codigo)} class="btn btn-danger btn-sm">X</button>
                       </td>

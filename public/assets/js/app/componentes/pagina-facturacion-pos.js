@@ -114,7 +114,7 @@ const preparar = async () => {
 
     setCaja(estado.caja || null);
     setUsuario(estado.usuario || { id: sesion.id || 0, nombre: sesion.nombre || '' });
-    setDescuentos(Array.isArray(listaDescuentos.items) ? listaDescuentos.items : []);
+    setDescuentos((Array.isArray(listaDescuentos.items) ? listaDescuentos.items : []).filter((descuento) => Number(descuento.showFac) === 1));
     setOfertasCatalogo(
       (Array.isArray(listaOfertas.items) ? listaOfertas.items : []).map((oferta) => ({
         ...oferta,
@@ -268,6 +268,18 @@ const abrirBuscarProducto = () => {
   setResultadosProducto([]);
 };
 
+// Atajo Ctrl+Q del legacy para abrir el buscador de productos.
+const atajoBuscarProducto = (evento) => {
+  if (evento.ctrlKey && (evento.key === 'q' || evento.key === 'Q')) {
+    evento.preventDefault();
+    abrirBuscarProducto();
+  }
+};
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', atajoBuscarProducto);
+  onCleanup(() => window.removeEventListener('keydown', atajoBuscarProducto));
+}
+
 /** Igual que el legacy: el código elegido pasa al input y se agrega con Enter. */
 const seleccionarProducto = (producto) => {
   setScanCode(String(producto.codigo));
@@ -295,6 +307,10 @@ const agregarPorCodigo = async () => {
     const datos = await respuesta.json();
 
     if (datos && datos.rows > 0 && datos.data) {
+      if (Number(datos.data.stock) <= 0) {
+        mostrarAviso(Number(datos.data.stock) < 0 ? `Producto sin stock (${datos.data.stock})` : 'Producto sin stock');
+        return;
+      }
       agregarFila(datos.data);
       // Igual que el legacy: el código queda en el input y no aparece un aviso que mueva el layout.
       const input = document.getElementById('ScanCode');
@@ -1349,7 +1365,11 @@ ${__when(modalPago(), () => __html`
 
         ${__repeat([['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta'], ['transferencia', 'Transferencia']], ([nombre, etiqueta]) => nombre, ([nombre, etiqueta]) => __html`
           <div class="card mb-2">
-            <div class=${[`cardHeaderSwitch`, (metodos()[nombre].activo) ? 'selectedMethodPay' : ''].filter(Boolean).join(" ")}>
+            <div @click=${(evento) => {
+                   if (evento.target.closest('input, label, select, button')) return;
+                   if (multiPago()) alternarSwitchMetodo(nombre);
+                   else seleccionarMetodo(nombre);
+                 }} class=${[`cardHeaderSwitch`, (metodos()[nombre].activo) ? 'selectedMethodPay' : ''].filter(Boolean).join(" ")}>
               <h5>${etiqueta}</h5>
               <div class="inputGroupFact">
                 <input type="radio" name="tipoVenta" ?checked=${metodos()[nombre].activo} style=${multiPago() ? 'display:none' : 'display:block'} @change=${() => seleccionarMetodo(nombre)} class="fact_rbRadiosBtns" />

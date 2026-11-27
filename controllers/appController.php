@@ -159,7 +159,7 @@ class appController
                 'titulo' => 'Historial',
                 'icono' => $icons['history'],
                 'items' => $tiene('historial_modulo') ? array(
-                    array('titulo' => 'Historial', 'ruta' => '/app/historial', 'disponible' => false),
+                    array('titulo' => 'Historial', 'ruta' => '/app/historial', 'disponible' => true),
                 ) : array(),
             ),
         );

@@ -124,7 +124,8 @@ const guardarTalla = async () => {
   try {
     const cuerpo = new FormData();
     cuerpo.append('descripcion', valores.descripcion);
-    cuerpo.append('talla', valores.talla);
+    // El legacy normaliza la talla a mayúsculas.
+    cuerpo.append('talla', String(valores.talla || '').toUpperCase());
     let url = '/admin/categoriastallas/AddTalla';
     if (editando) {
       url = '/admin/categoriastallas/editTallas';

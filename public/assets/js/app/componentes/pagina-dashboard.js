@@ -83,6 +83,17 @@ const segmentos = () => {
   });
 };
 
+const donutStyle = () => {
+  let inicio = 0;
+  const partes = segmentos().map((segmento) => {
+    const fin = inicio + segmento.porcentaje;
+    const parte = `${segmento.color} ${inicio}% ${fin}%`;
+    inicio = fin;
+    return parte;
+  });
+  return `conic-gradient(${partes.join(', ')})`;
+};
+
 const barras = () => {
   const valores = semana().cantidad;
   const maximo = Math.max(...valores, 1);
@@ -139,14 +150,7 @@ const barras = () => {
         <p class="app-nota">Sin datos de ventas en el período.</p>
       `, () => __html`
         <div class="app-donut-contenedor">
-          <svg viewBox="0 0 42 42" role="img" aria-label="Productos más vendidos" class="app-donut">
-            <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#f1f5f9" stroke-width="6"></circle>
-            <g transform="rotate(-90 21 21)">
-              ${__repeat(segmentos(), (segmento, __indice) => segmento.nombre, (segmento, __indice) => __html`
-                <circle cx="21" cy="21" r="15.9155" fill="none" stroke=${segmento.color} stroke-width="6" stroke-dasharray=${`${segmento.porcentaje} ${100 - segmento.porcentaje}`} stroke-dashoffset=${segmento.offset}></circle>
-              `)}
-            </g>
-          </svg>
+          <div style=${`background: ${donutStyle()}`} role="img" aria-label="Productos más vendidos" class="app-donut-css"></div>
 
           <ul class="app-leyenda">
             ${__repeat(segmentos(), (segmento, __indice) => segmento.nombre, (segmento, __indice) => __html`

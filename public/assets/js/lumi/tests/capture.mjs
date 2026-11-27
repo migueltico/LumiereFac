@@ -198,11 +198,32 @@ async function main() {
     console.log(`imagen: ${output}`);
   } finally {
     if (process.platform === 'win32') {
-      spawn('taskkill', ['/PID', String(browser.pid), '/T', '/F'], { stdio: 'ignore' });
+      // Esperar a que taskkill termine para no dejar Edge headless huérfanos.
+      await new Promise((resolve) => {
+        const killer = spawn('taskkill', ['/PID', String(browser.pid), '/T', '/F'], { stdio: 'ignore' });
+        killer.on('exit', resolve);
+        killer.on('error', resolve);
+        setTimeout(resolve, 5000);
+      });
+      await sleep(600);
+
+      // Segunda pasada: matar cualquier proceso de ESTE perfil (incluidos hijos
+      // que hayan quedado reparentados) y esperar a que Windows lo libere.
+      const token = `lumi-shot-${runToken}`;
+      const ps = `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${token}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+      for (let intento = 0; intento < 2; intento += 1) {
+        await new Promise((resolve) => {
+          const limpiador = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { stdio: 'ignore' });
+          limpiador.on('exit', resolve);
+          limpiador.on('error', resolve);
+          setTimeout(resolve, 8000);
+        });
+        await sleep(400);
+      }
     } else {
       browser.kill('SIGKILL');
     }
-    await sleep(400);
+    await sleep(600);
     try {
       rmSync(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
     } catch (error) {

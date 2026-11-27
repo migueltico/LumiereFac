@@ -1,5 +1,5 @@
 <script>
-import { signal, createForm } from '/js/lumi/index.js';
+import { signal, createForm, effect } from '/js/lumi/index.js';
 import '/js/lumi/ui/index.js';
 
 const sesion = window.__LUMI_SESION__ || {};
@@ -85,6 +85,18 @@ const alternarPermiso = (clave, activo) => {
     setPermisos(permisos().filter((item) => item !== clave));
   }
 };
+
+// El runtime reutiliza los nodos del {#each}; sincronizamos la propiedad checked
+// con el estado real para que casillas y contador no se desincronicen.
+onCleanup(effect(() => {
+  const claves = new Set(permisos());
+  queueMicrotask(() => {
+    document.querySelectorAll('.app-permiso input[data-clave]').forEach((input) => {
+      const activo = claves.has(input.dataset.clave);
+      if (input.checked !== activo) input.checked = activo;
+    });
+  });
+}));
 
 const clavesDeGrupo = (grupo) => {
   const claves = [];
@@ -222,7 +234,7 @@ const crearRol = async () => {
               <h3>{subgrupo.titulo}</h3>
               {#each subgrupo.permisos as permiso (permiso.clave)}
                 <label class="app-permiso" class:app-permiso-activo={tiene(permiso.clave)}>
-                  <input type="checkbox" checked={tiene(permiso.clave)}
+                  <input type="checkbox" checked={tiene(permiso.clave)} data-clave={permiso.clave}
                          on:change={(evento) => alternarPermiso(permiso.clave, evento.target.checked)} />
                   <span>{permiso.texto}</span>
                 </label>
@@ -270,3 +282,4 @@ const crearRol = async () => {
     </div>
   </div>
 {/if}
+

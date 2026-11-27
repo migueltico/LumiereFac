@@ -1,6 +1,6 @@
 /* Generado por tools/lumi/compilar.mjs desde frontend/componentes/pagina-roles.lumi. No editar a mano. */
 import { defineComponent as __defineComponent, html as __html, when as __when, repeat as __repeat, unsafeHTML as __unsafeHTML } from '/js/lumi/index.js';
-import { signal, createForm } from '/js/lumi/index.js';
+import { signal, createForm, effect } from '/js/lumi/index.js';
 import '/js/lumi/ui/index.js';
 
 __defineComponent("pagina-roles", {
@@ -91,6 +91,18 @@ const alternarPermiso = (clave, activo) => {
     setPermisos(permisos().filter((item) => item !== clave));
   }
 };
+
+// El runtime reutiliza los nodos del {#each}; sincronizamos la propiedad checked
+// con el estado real para que casillas y contador no se desincronicen.
+onCleanup(effect(() => {
+  const claves = new Set(permisos());
+  queueMicrotask(() => {
+    document.querySelectorAll('.app-permiso input[data-clave]').forEach((input) => {
+      const activo = claves.has(input.dataset.clave);
+      if (input.checked !== activo) input.checked = activo;
+    });
+  });
+}));
 
 const clavesDeGrupo = (grupo) => {
   const claves = [];
@@ -227,7 +239,7 @@ const crearRol = async () => {
               <h3>${subgrupo.titulo}</h3>
               ${__repeat(subgrupo.permisos, (permiso, __indice) => permiso.clave, (permiso, __indice) => __html`
                 <label class=${[`app-permiso`, (tiene(permiso.clave)) ? 'app-permiso-activo' : ''].filter(Boolean).join(" ")}>
-                  <input type="checkbox" ?checked=${tiene(permiso.clave)} @change=${(evento) => alternarPermiso(permiso.clave, evento.target.checked)} />
+                  <input type="checkbox" ?checked=${tiene(permiso.clave)} data-clave=${permiso.clave} @change=${(evento) => alternarPermiso(permiso.clave, evento.target.checked)} />
                   <span>${permiso.texto}</span>
                 </label>
               `)}

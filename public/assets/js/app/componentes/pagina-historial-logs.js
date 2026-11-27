@@ -76,7 +76,15 @@ cargar(1, false);
 
 const cargarMas = () => cargar(pagina() + 1, true);
 
-const buscar = () => cargar(1, false);
+const buscar = () => {
+  const idUsuario = usuario().trim();
+  if (idUsuario !== '' && !/^\d+$/.test(idUsuario)) {
+    setUsuario('');
+    mostrarAviso('El campo usuario debe ser un número');
+    return;
+  }
+  cargar(1, false);
+};
 
 const columnas = [
   { key: 'idlog', label: 'ID', align: 'center', width: '70px', type: 'number' },

@@ -28,6 +28,10 @@ const [productoId, setProductoId] = signal('');
 const [productoTitulo, setProductoTitulo] = signal('');
 const [imagenes, setImagenes] = signal([]);
 const [guardando, setGuardando] = signal(false);
+const [archivosImagen, setArchivosImagen] = signal([]);
+const [imagenesActuales, setImagenesActuales] = signal([]);
+const [imagenesEliminadas, setImagenesEliminadas] = signal([]);
+const [codigoGenerando, setCodigoGenerando] = signal(false);
 const [aviso, setAviso] = signal('');
 const [errorGuardar, setErrorGuardar] = signal('');
 
@@ -49,6 +53,9 @@ const form = createForm(
   },
   {
     descripcion: (valor) => (valor && valor.trim() ? '' : 'La descripción es obligatoria'),
+    descripcion_short: (valor) => (valor && valor.trim() ? '' : 'La descripción corta es obligatoria'),
+    marca: (valor) => (valor && valor.trim() ? '' : 'La marca es obligatoria'),
+    estilo: (valor) => (valor && valor.trim() ? '' : 'El estilo es obligatorio'),
     codigoBarras: (valor) => (valor && valor.trim() ? '' : 'El código de barras es obligatorio'),
   }
 );
@@ -78,7 +85,35 @@ const alFondo = (evento) => {
 const abrirNuevo = () => {
   form.reset();
   setErrorGuardar('');
+  setArchivosImagen([]);
+  setImagenesActuales([]);
+  setImagenesEliminadas([]);
   setModal('nuevo');
+};
+
+const agregarArchivos = (evento) => setArchivosImagen([...(evento.target.files || [])]);
+
+const quitarImagenActual = (url) => {
+  setImagenesActuales(imagenesActuales().filter((imagen) => imagen !== url));
+  setImagenesEliminadas([...new Set([...imagenesEliminadas(), url])]);
+};
+
+const generarCodigoBarras = async () => {
+  setCodigoGenerando(true);
+  try {
+    const respuesta = await fetch('/inventario/generar/codigobarras', { method: 'POST' });
+    const datos = await respuesta.json();
+    if (datos && datos.codigo) {
+      form.reset({ ...form.values, codigoBarras: String(datos.codigo) });
+      form.blur('codigoBarras');
+    } else {
+      setErrorGuardar('No se pudo generar el código de barras');
+    }
+  } catch (error) {
+    setErrorGuardar('Error de conexión al generar el código');
+  } finally {
+    setCodigoGenerando(false);
+  }
 };
 
 const abrirEditar = async (evento) => {
@@ -88,6 +123,9 @@ const abrirEditar = async (evento) => {
   setProductoId(producto.idproducto);
   setProductoTitulo(producto.descripcion || '');
   setErrorGuardar('');
+  setArchivosImagen([]);
+  setImagenesActuales([]);
+  setImagenesEliminadas([]);
   setModal('editar');
 
   try {
@@ -96,6 +134,12 @@ const abrirEditar = async (evento) => {
     const respuesta = await fetch('/inventario/getProductById', { method: 'POST', body: cuerpo });
     const datos = await respuesta.json();
     const encontrado = Array.isArray(datos.data) ? datos.data[0] || {} : datos.data || {};
+    setImagenesActuales(
+      String(encontrado.image_url || '')
+        .split(',')
+        .map((url) => url.trim())
+        .filter(Boolean)
+    );
 
     form.reset({
       descripcion: String(encontrado.descripcion || '').trim(),
@@ -172,6 +216,10 @@ const irEtiquetas = () => location.assign('/app/inventario/etiquetas');
 
 const guardar = async () => {
   if (!form.validate()) return;
+  if (form.values.iva && Number(form.values.ivaValor) <= 0) {
+    setErrorGuardar('Si el IVA está activo, el IVA % debe ser mayor a cero');
+    return;
+  }
 
   const valores = { ...form.values };
   const editando = modal() === 'editar';
@@ -190,6 +238,8 @@ const guardar = async () => {
     if (valores.iva) cuerpo.append('iva', '1');
     if (valores.estado) cuerpo.append('estado', '1');
 
+    for (const archivo of archivosImagen()) cuerpo.append('file[]', archivo);
+
     let url = '/inventario/addproduct';
 
     if (editando) {
@@ -200,7 +250,7 @@ const guardar = async () => {
       cuerpo.append('talla', valores.talla);
       cuerpo.append('descuento', valores.descuento);
       cuerpo.append('idOferta', valores.idOferta);
-      cuerpo.append('urlsToDelete', '');
+      cuerpo.append('urlsToDelete', imagenesEliminadas().join(','));
     } else {
       const db = catalogo.dbName || '';
       cuerpo.append('dbs', db);
@@ -261,6 +311,13 @@ const cargarTiendasTraslado = async () => {
   }
 };
 
+const tablaTrasladosHtml = () =>
+  '<table class="table"><thead><tr>' +
+  '<th class="text-center">Id traslado</th><th>Tipo traslado</th><th>Tienda origen</th>' +
+  '<th>Tienda a trasladar</th><th class="text-center">Fecha</th>' +
+  '<th class="text-center">Estado</th><th class="text-center">Acción</th>' +
+  '</tr></thead><tbody>' + listaTrasladosHtml() + '</tbody></table>';
+
 const cargarTraslados = async () => {
   try {
     const respuesta = await fetch('/inventario/gettraslado', { method: 'POST' });
@@ -310,7 +367,10 @@ const buscarProductoTraslado = async (evento) => {
   if (evento && evento.key && evento.key !== 'Enter') return;
   const input = document.getElementById('searchProductTrasladoAdd');
   const codigo = input ? input.value.trim() : '';
-  if (!codigo) return;
+  if (!codigo) {
+    setAvisoTraslado('Debes ingresar el código de un producto');
+    return;
+  }
   input.value = '';
 
   try {
@@ -343,6 +403,7 @@ const buscarProductoTraslado = async (evento) => {
     }
 
     const cantidadInput = celdas[5].querySelector('input');
+    setAvisoTraslado('');
     setFilasTraslado([
       ...filasTraslado(),
       {
@@ -438,18 +499,21 @@ ${__when(modal() === 'nuevo' || modal() === 'editar', () => __html`
           </label>
 
           <label class="app-campo ancho">
-            <span>Descripción corta (máx. 30)</span>
-            <input maxlength="30" .value=${form.values.descripcion_short} @input=${form.input('descripcion_short')} class="form-control" />
+            <span>Descripción corta (máx. 30) *</span>
+            <input maxlength="30" .value=${form.values.descripcion_short} @input=${form.input('descripcion_short')} @blur=${form.blur('descripcion_short')} class="form-control" />
+            ${__when(form.errors.descripcion_short, () => __html`<small class="app-error">${form.errors.descripcion_short}</small>`)}
           </label>
 
           <label class="app-campo">
-            <span>Marca</span>
-            <input .value=${form.values.marca} @input=${form.input('marca')} class="form-control" />
+            <span>Marca *</span>
+            <input .value=${form.values.marca} @input=${form.input('marca')} @blur=${form.blur('marca')} class="form-control" />
+            ${__when(form.errors.marca, () => __html`<small class="app-error">${form.errors.marca}</small>`)}
           </label>
 
           <label class="app-campo">
-            <span>Estilo</span>
-            <input .value=${form.values.estilo} @input=${form.input('estilo')} class="form-control" />
+            <span>Estilo *</span>
+            <input .value=${form.values.estilo} @input=${form.input('estilo')} @blur=${form.blur('estilo')} class="form-control" />
+            ${__when(form.errors.estilo, () => __html`<small class="app-error">${form.errors.estilo}</small>`)}
           </label>
 
           <label class="app-campo">
@@ -506,9 +570,32 @@ ${__when(modal() === 'nuevo' || modal() === 'editar', () => __html`
 
           <label class="app-campo ancho">
             <span>Código de barras *</span>
-            <input .value=${form.values.codigoBarras} @input=${form.input('codigoBarras')} @blur=${form.blur('codigoBarras')} class="form-control" />
+            <div class="input-group">
+              <input .value=${form.values.codigoBarras} @input=${form.input('codigoBarras')} @blur=${form.blur('codigoBarras')} class="form-control" />
+              <div class="input-group-append">
+                <button type="button" @click=${generarCodigoBarras} ?disabled=${codigoGenerando()} class="btn btn-outline-secondary">${codigoGenerando() ? 'Generando…' : 'Generar'}</button>
+              </div>
+            </div>
             ${__when(form.errors.codigoBarras, () => __html`<small class="app-error">${form.errors.codigoBarras}</small>`)}
           </label>
+
+          <div class="app-campo ancho">
+            <span>Imágenes del producto</span>
+            <input type="file" multiple accept="image/gif,image/jpeg,image/png" @change=${agregarArchivos} class="form-control" />
+            ${__when(archivosImagen().length > 0, () => __html`
+              <small class="app-nota">${archivosImagen().length} imagen(es) nueva(s) seleccionada(s)</small>
+            `)}
+            ${__when(imagenesActuales().length > 0, () => __html`
+              <div class="app-galeria">
+                ${__repeat(imagenesActuales(), (imagen, __indice) => imagen, (imagen, __indice) => __html`
+                  <div class="app-galeria-item">
+                    <img src=${imagen} alt="Imagen actual" />
+                    <button type="button" @click=${() => quitarImagenActual(imagen)} class="btn btn-danger btn-sm">Quitar</button>
+                  </div>
+                `)}
+              </div>
+            `)}
+          </div>
 
           <label class="app-campo">
             <span>IVA %</span>
@@ -574,7 +661,7 @@ ${__when(modal() === 'imagenes', () => __html`
 
 ${__when(modalTraslado(), () => __html`
   <div class="app-modal-fondo">
-    <div role="dialog" aria-modal="true" aria-label="Traslado de inventario" class="app-modal app-modal-ancho">
+    <div role="dialog" aria-modal="true" aria-label="Traslado de inventario" class="app-modal app-modal-ancho app-modal-traslado">
       <header class="app-modal-cabecera">
         <h2>Traslado de inventario</h2>
         <button type="button" aria-label="Cerrar" @click=${() => setModalTraslado(false)} class="app-modal-cerrar">×</button>
@@ -598,25 +685,9 @@ ${__when(modalTraslado(), () => __html`
               <li>Si se cancela en la tienda de origen el inventario se actualiza; si se cancela en la tienda de traslado, el inventario de origen se actualiza al confirmar la devolución.</li>
             </ul>
           </div>
-          <div class="table-responsive">
-            <table class="table">
-              <thead>
-                <tr>
-                  <th class="text-center">Id traslado</th>
-                  <th>Tipo traslado</th>
-                  <th>Tienda origen</th>
-                  <th>Tienda a trasladar</th>
-                  <th class="text-center">Fecha</th>
-                  <th class="text-center">Estado</th>
-                  <th class="text-center">Acción</th>
-                </tr>
-              </thead>
-              <tbody @click=${alClicTraslados}>
-                ${__unsafeHTML(listaTrasladosHtml())}
-              </tbody>
-            </table>
-          </div>
-        `, () => __html`
+          <div @click=${alClicTraslados} class="table-responsive app-traslados-tabla">
+            ${__unsafeHTML(tablaTrasladosHtml())}
+          </div>        `, () => __html`
           <div class="input-group mb-3">
             <div class="input-group-prepend"><span class="input-group-text">Tienda origen</span></div>
             <input type="text" .value=${sesion.db || ''} disabled class="form-control" />
@@ -624,7 +695,7 @@ ${__when(modalTraslado(), () => __html`
 
           <div class="input-group mb-3">
             <div class="input-group-prepend"><label class="input-group-text">Tienda traslado</label></div>
-            <select .value=${tiendaTraslado()} @change=${(e) => setTiendaTraslado(e.target.value)} class="custom-select">
+            <select .value=${tiendaTraslado()} @change=${(e) => { setTiendaTraslado(e.target.value); setAvisoTraslado(''); }} class="custom-select">
               <option value="0">Seleccione una tienda…</option>
               ${__repeat(tiendasTraslado(), (tienda, __indice) => tienda.db, (tienda, __indice) => __html`
                 <option .value=${`${tienda.db};${tienda.nombre}`}>${tienda.nombre}</option>

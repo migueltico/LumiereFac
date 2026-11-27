@@ -117,9 +117,27 @@ async function main() {
 
     process.exitCode = report.status === 'ok' ? 0 : 1;
   } finally {
-    // Cierra el árbol completo del navegador para no dejar procesos zombis.
+    // Cierra el árbol completo del navegador y espera; si algo queda
+    // reparentado, mata también cualquier proceso de ESTE perfil.
     if (process.platform === 'win32') {
-      spawn('taskkill', ['/PID', String(browser.pid), '/T', '/F'], { stdio: 'ignore' });
+      await new Promise((resolve) => {
+        const killer = spawn('taskkill', ['/PID', String(browser.pid), '/T', '/F'], { stdio: 'ignore' });
+        killer.on('exit', resolve);
+        killer.on('error', resolve);
+        setTimeout(resolve, 5000);
+      });
+      await sleep(600);
+      const token = `lumi-cdp-${runToken}`;
+      const ps = `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${token}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+      for (let intento = 0; intento < 2; intento += 1) {
+        await new Promise((resolve) => {
+          const limpiador = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { stdio: 'ignore' });
+          limpiador.on('exit', resolve);
+          limpiador.on('error', resolve);
+          setTimeout(resolve, 8000);
+        });
+        await sleep(400);
+      }
     } else {
       browser.kill('SIGKILL');
     }
@@ -136,3 +154,4 @@ main().catch((error) => {
   console.error('ERROR:', error.message);
   process.exitCode = 2;
 });
+
