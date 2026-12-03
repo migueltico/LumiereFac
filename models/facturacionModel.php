@@ -213,11 +213,14 @@ class facturacionModel
     {
 
         $con = new conexion();
-        $header = $con->SQR_ONEROW("SELECT *, DATE_FORMAT(f.fecha,'%d-%m-%Y') fechaFormat, DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 15 DAY),'%d-%m-%Y') AS fecha_final
-        FROM facturas f
-        INNER JOIN cliente c 
-        ON c.idcliente = f.idcliente 
-        WHERE  consecutivo = $fac");
+        $fac = (int) $fac;
+        $header = $con->SQR_ONEROW_PARAMS(
+            "SELECT *, DATE_FORMAT(f.fecha,'%d-%m-%Y') fechaFormat, DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 15 DAY),'%d-%m-%Y') AS fecha_final
+             FROM facturas f
+             INNER JOIN cliente c ON c.idcliente = f.idcliente
+             WHERE consecutivo = :fac",
+            array(':fac' => $fac)
+        );
         $data = array();
         if ($header['rows'] > 0) {
             $factura = $header['data'];
@@ -235,12 +238,15 @@ class facturacionModel
             $data = $factura;
             $data['hasDevolution'] = false;
             //verificamos si existe una devolucion ligada a la factura
-            $facDevolution = $con->SQR_ONEROW("SELECT * FROM devoluciones WHERE fac = $fac");
+            $facDevolution = $con->SQR_ONEROW_PARAMS("SELECT * FROM devoluciones WHERE fac = :fac", array(':fac' => $fac));
             if ($facDevolution['rows'] > 0) {
                 $data['hasDevolution'] = true;
                 $data['devolucion_details'] = $facDevolution['data'];
-                $idDevolucion = $facDevolution['data']['idDevolucion'];
-                $facDevolution = $con->SQND("SELECT * FROM detalles_devoluciones WHERE idDevolucion= $idDevolucion");
+                $idDevolucion = (int) $facDevolution['data']['idDevolucion'];
+                $facDevolution = $con->SQND_PARAMS(
+                    "SELECT * FROM detalles_devoluciones WHERE idDevolucion = :id",
+                    array(':id' => $idDevolucion)
+                );
                 $data['productosDevoluciones'] =  $facDevolution['data'];
                 $data['detailsOriginal'] = $data['details'];
                 //recorre cada row de productos de la factura
@@ -264,82 +270,92 @@ class facturacionModel
     }
     public static function setDevolucion($data)
     {
-
-        $fac = trim($data['fac']);
-        $date = DateTime::createFromFormat('d-m-Y', $data['fechaMax']);
+        $fac = (int) trim((string) ($data['fac'] ?? '0'));
+        $date = \DateTime::createFromFormat('d-m-Y', (string) ($data['fechaMax'] ?? ''));
+        if (!$date || $fac <= 0) {
+            return array("estado" => false, "saveLogData" => array(), "error" => "Datos de devolución inválidos");
+        }
         $fechaMax = $date->format('Y-m-d');
-        $iduser = $_SESSION['id'];
-        $total = (float) $data['total'];
+        $iduser = (int) $_SESSION['id'];
+        $total = (float) ($data['total'] ?? 0);
         $con = new conexion();
         $ok = true;
         $saveLogs = [];
-        //verificamos si existe una devolucion ligada a la factura
-        $result = $con->SQR_ONEROW("SELECT * FROM devoluciones WHERE fac = $fac");
-        //validamos si encontro algun registro relacionado
+
+        $result = $con->SQR_ONEROW_PARAMS("SELECT * FROM devoluciones WHERE fac = :fac", array(':fac' => $fac));
+
         if ($result['rows'] == 0) {
-            //Insertamos la devolucion nueva
-            $newDevolucion = $con->SQNDNR("INSERT INTO devoluciones (fac, fechaMaxReclamo, idUsuario, total, Saldo) VALUE ($fac, '$fechaMax', $iduser, $total, $total)");
+            $newDevolucion = $con->SQ(
+                "INSERT INTO devoluciones (fac, fechaMaxReclamo, idUsuario, total, Saldo)
+                 VALUES (:fac, :fechaMax, :idUsuario, :total, :saldo)",
+                array(':fac' => $fac, ':fechaMax' => $fechaMax, ':idUsuario' => $iduser, ':total' => $total, ':saldo' => $total)
+            );
             if ($newDevolucion['error'] == '00000') {
                 $saveLogs['newDevolucion'] = admin::saveLog("Insertar", "Facturacion", "se genera una devolucion a la factura #$fac", json_encode($data), $_SESSION['id']);
             }
-            //verificamos que no haya errores
-            if ($newDevolucion['error'] == '00000' && $newDevolucion['estado'] == true) {
-                //obtener el IdDevolucion para asignar al detalle de productos
-                $result = $con->SQR_ONEROW("SELECT idDevolucion FROM devoluciones WHERE fac = $fac");
-                $idDevolucion = $result['data']['idDevolucion'];
+            if ($newDevolucion['error'] == '00000') {
+                $result = $con->SQR_ONEROW_PARAMS("SELECT idDevolucion FROM devoluciones WHERE fac = :fac", array(':fac' => $fac));
+                $idDevolucion = (int) ($result['data']['idDevolucion'] ?? 0);
                 foreach ($data['items'] as $row) {
-                    $idproducto = $row['idproducto'];
-                    $cant = $row['cant'];
-                    $total = $row['total'];
-                    $newDetalles = $con->SQNDNR("INSERT INTO detalles_devoluciones (idDevolucion, idProducto, cantidad, monto) VALUE ($idDevolucion, '$idproducto', $cant, $total)");
-                    //validamos por cada insercion que no haya errores
-                    if ($newDetalles['error'] != '00000' && $newDetalles['estado'] != true) {
+                    $idproducto = (int) ($row['idproducto'] ?? 0);
+                    $cant = (int) ($row['cant'] ?? 0);
+                    $monto = (float) ($row['total'] ?? 0);
+                    $newDetalles = $con->SQ(
+                        "INSERT INTO detalles_devoluciones (idDevolucion, idProducto, cantidad, monto)
+                         VALUES (:idDevolucion, :idProducto, :cantidad, :monto)",
+                        array(':idDevolucion' => $idDevolucion, ':idProducto' => $idproducto, ':cantidad' => $cant, ':monto' => $monto)
+                    );
+                    if ($newDetalles['error'] != '00000') {
                         $ok = false;
                     } else {
-                        //por cada devolucion se retorna la cantidad de producto especificado al stock
-                        $stockNow = $con->SQR_ONEROW("SELECT stock FROM producto  WHERE idproducto=$idproducto");
-                        $newStock = (int)$stockNow['data']['stock'] + (int)$cant;
-                        $sql = "UPDATE producto SET stock=$newStock WHERE idproducto=$idproducto";
-                        $updateProduct = $con->SQNDNR($sql);
+                        $stockNow = $con->SQR_ONEROW_PARAMS("SELECT stock FROM producto WHERE idproducto = :id", array(':id' => $idproducto));
+                        $newStock = (int) ($stockNow['data']['stock'] ?? 0) + $cant;
+                        $updateProduct = $con->SQ(
+                            "UPDATE producto SET stock = :stock WHERE idproducto = :id",
+                            array(':stock' => $newStock, ':id' => $idproducto)
+                        );
                         if ($updateProduct['error'] != '00000') {
                             $ok = false;
-                        }
-                        if ($updateProduct['error'] == '00000') {
-                            $saveLogs['updateProduct'] = admin::saveLog("Actualizar", "Facturacion", "Actualizacion de stock por devolucion ID: $idproducto  cantidad: $cant", json_encode(array("idDevolucion" => $idDevolucion, "idproducto" => $idproducto, "cantidad" => $cant, "total" => $total)), $_SESSION['id']);
+                        } else {
+                            $saveLogs['updateProduct'] = admin::saveLog("Actualizar", "Facturacion", "Actualizacion de stock por devolucion ID: $idproducto  cantidad: $cant", json_encode(array("idDevolucion" => $idDevolucion, "idproducto" => $idproducto, "cantidad" => $cant, "total" => $monto)), $_SESSION['id']);
                         }
                     }
                 }
             }
-            //verificamos si la factura ya tiene una devolucion ligada
-        } else if ($result['rows'] == 1) {
-
-            $saldo  = (float) $result['data']['Saldo'];
-            $NowTotal  = (float) $result['data']['total'];
-            $newSaldo =  (float) ($saldo + $total);
-            $newTotal =  (float) ($NowTotal + $total);
-            //obtener el IdDevolucion
-            $idDevolucion = $result['data']['idDevolucion'];
+        } elseif ($result['rows'] == 1) {
+            $saldo = (float) $result['data']['Saldo'];
+            $NowTotal = (float) $result['data']['total'];
+            $newSaldo = $saldo + $total;
+            $newTotal = $NowTotal + $total;
+            $idDevolucion = (int) $result['data']['idDevolucion'];
             foreach ($data['items'] as $row) {
-                $idproducto = $row['idproducto'];
-                $cant = $row['cant'];
-                $total = $row['total'];
-                $newDetalles = $con->SQNDNR("INSERT INTO detalles_devoluciones (idDevolucion, idProducto, cantidad, monto) VALUE ($idDevolucion, '$idproducto', $cant, $total)");
-                //validamos por cada insercion que no haya errores
-                if ($newDetalles['error'] != '00000' && $newDetalles['estado'] != true) {
+                $idproducto = (int) ($row['idproducto'] ?? 0);
+                $cant = (int) ($row['cant'] ?? 0);
+                $monto = (float) ($row['total'] ?? 0);
+                $newDetalles = $con->SQ(
+                    "INSERT INTO detalles_devoluciones (idDevolucion, idProducto, cantidad, monto)
+                     VALUES (:idDevolucion, :idProducto, :cantidad, :monto)",
+                    array(':idDevolucion' => $idDevolucion, ':idProducto' => $idproducto, ':cantidad' => $cant, ':monto' => $monto)
+                );
+                if ($newDetalles['error'] != '00000') {
                     $ok = false;
                 } else {
-                    //por cada devolucion se retorna la cantidad de producto especificado al stock
-                    $stockNow = $con->SQR_ONEROW("SELECT stock FROM producto  WHERE idproducto=$idproducto");
-                    $newStock = (int)$stockNow['data']['stock'] + (int)$cant;
-                    $sql = "UPDATE producto SET stock=$newStock WHERE idproducto=$idproducto";
-                    $updateProduct = $con->SQNDNR($sql);
+                    $stockNow = $con->SQR_ONEROW_PARAMS("SELECT stock FROM producto WHERE idproducto = :id", array(':id' => $idproducto));
+                    $newStock = (int) ($stockNow['data']['stock'] ?? 0) + $cant;
+                    $updateProduct = $con->SQ(
+                        "UPDATE producto SET stock = :stock WHERE idproducto = :id",
+                        array(':stock' => $newStock, ':id' => $idproducto)
+                    );
                     if ($updateProduct['error'] != '00000') {
                         $ok = false;
                     }
                 }
             }
             if ($ok) {
-                $newDetalles = $con->SQNDNR("UPDATE devoluciones SET total =$newTotal, Saldo = $newSaldo WHERE fac =$fac");
+                $con->SQ(
+                    "UPDATE devoluciones SET total = :total, Saldo = :saldo WHERE fac = :fac",
+                    array(':total' => $newTotal, ':saldo' => $newSaldo, ':fac' => $fac)
+                );
             }
         }
         return array("estado" => $ok, "saveLogData" => $saveLogs);
@@ -608,17 +624,32 @@ class facturacionModel
     public static function updateCajasTotal($id, $total)
     {
         $con = new conexion();
-        $data = $con->SQNDNR("UPDATE cajas SET total_facturado = $total WHERE idcaja = $id");
+        $data = $con->SQ(
+            "UPDATE cajas SET total_facturado = :total WHERE idcaja = :id",
+            array(':total' => (float) $total, ':id' => (int) $id)
+        );
         return $data;
     }
     public static function getLastMonthCajas()
     {
+        return self::getCajasByRange(date('Y-m-d', strtotime('-1 month')), date('Y-m-d'));
+    }
+
+    /**
+     * Historial de cajas cerradas en un rango de fechas (inclusive).
+     */
+    public static function getCajasByRange($start, $end)
+    {
         $con = new conexion();
-        $data = $con->SQND("SELECT c.idcaja, u.nombre, c.caja_base, c.efectivo, c.tarjetas, c.transferencias, c.total_facturado, c.diferencia,c.comentario, c.fecha_init FROM cajas c
-        INNER JOIN usuario u 
-        ON c.idusuario_openbox = u.idusuario 
-        WHERE c.fecha_init > NOW() - INTERVAL 1 MONTH AND c.estado = 3 ORDER BY c.idcaja DESC");
-        return $data;
+        $sql = "SELECT c.idcaja, u.nombre, c.caja_base, c.efectivo, c.tarjetas,
+                       c.transferencias, c.total_facturado, c.diferencia, c.comentario,
+                       c.fecha_init, c.estado
+                FROM cajas c
+                INNER JOIN usuario u ON c.idusuario_openbox = u.idusuario
+                WHERE c.fecha_init BETWEEN :start AND :end
+                  AND c.estado = 3
+                ORDER BY c.idcaja DESC";
+        return $con->SQND_PARAMS($sql, array(':start' => $start, ':end' => $end));
     }
     public static function cerrarCajafinal($datos)
     {

@@ -18,8 +18,10 @@ class reportesModel
     public static function rxfacDia($init, $end)
     {
         $con = new conexion();
-        $return = $con->SPCALL("CALL sp_reporteDiario('$init', '$end')");
-        return $return;
+        return $con->SQND_PARAMS(
+            "CALL sp_reporteDiario(:inicio, :fin)",
+            array(':inicio' => (string) $init, ':fin' => (string) $end)
+        );
     }
     /**
      * Reporte totales factura por dia detalle
@@ -27,8 +29,10 @@ class reportesModel
     public static function rxfacDiaDetalle($init, $end)
     {
         $con = new conexion();
-        $return1 = $con->SQND("CALL sp_reporteDiarioDetallado('$init', '$end')");
-        return $return1;
+        return $con->SQND_PARAMS(
+            "CALL sp_reporteDiarioDetallado(:inicio, :fin)",
+            array(':inicio' => (string) $init, ':fin' => (string) $end)
+        );
     }
     /**
      * Reporte totales factura por dia detalle por metodo pago
@@ -36,8 +40,10 @@ class reportesModel
     public static function rxfacDiaDetalleMetodoPago($init, $end, $metodo)
     {
         $con = new conexion();
-        $return1 = $con->SQND("CALL sp_reporteFacturaDetallada_por_metodo_pago('$init', '$end',$metodo)");
-        return $return1;
+        return $con->SQND_PARAMS(
+            "CALL sp_reporteFacturaDetallada_por_metodo_pago(:inicio, :fin, :metodo)",
+            array(':inicio' => (string) $init, ':fin' => (string) $end, ':metodo' => (int) $metodo)
+        );
     }
     /**
      * Reporte ventas por cliente
@@ -47,13 +53,17 @@ class reportesModel
         $con = new conexion();
         $idgenerico = $con->SQR_ONEROW("SELECT idclienteGenerico FROM generalinfo WHERE idgeneral = 1");
         $id = $idgenerico['data']['idclienteGenerico'];
-        $Sql= "SELECT f.formatDate as fecha, f.consecutivo as factura, c.nombre, c.telefono, f.total
-                FROM `facturas` AS f 
-                INNER JOIN cliente AS c 
-                ON c.idcliente = f.idcliente 
-                WHERE (f.formatDate 
-                BETWEEN '$init' AND '$end') AND (f.idcliente <> $id)";
-        $return = $con->SQND($Sql);
+        $Sql = "SELECT f.formatDate as fecha, f.consecutivo as factura, c.nombre, c.telefono, f.total
+                FROM `facturas` AS f
+                INNER JOIN cliente AS c
+                ON c.idcliente = f.idcliente
+                WHERE f.formatDate BETWEEN :inicio AND :fin
+                  AND f.idcliente <> :idGenerico";
+        $return = $con->SQND_PARAMS($Sql, array(
+            ':inicio' => (string) $init,
+            ':fin' => (string) $end,
+            ':idGenerico' => (int) $id
+        ));
         return $return;
     }
 }

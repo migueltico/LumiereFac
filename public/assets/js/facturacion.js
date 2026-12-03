@@ -3357,3 +3357,122 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 	let reportTypeSelect = document.getElementById("reportTypeSelect");
 	//console.log(reportTypeSelect.selectedOptions[0].value);
 });
+
+/**
+ * Filtros del historial de cajas.
+ * Se mantiene delegado en #bodyContent porque la vista se recarga por AJAX.
+ */
+(function () {
+	const isoDate = (date) => {
+		const y = date.getFullYear();
+		const m = String(date.getMonth() + 1).padStart(2, "0");
+		const d = String(date.getDate()).padStart(2, "0");
+		return `${y}-${m}-${d}`;
+	};
+
+	const formatoVisible = (valor) => {
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(valor || "")) return valor || "";
+		const [y, m, d] = valor.split("-");
+		return `${d}/${m}/${y}`;
+	};
+
+	const rangoPreset = (tipo) => {
+		const hoy = new Date();
+		hoy.setHours(0, 0, 0, 0);
+		if (tipo === "mes-actual") {
+			return { start: isoDate(new Date(hoy.getFullYear(), hoy.getMonth(), 1)), end: isoDate(hoy) };
+		}
+		if (tipo === "mes-anterior") {
+			const inicio = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+			const fin = new Date(hoy.getFullYear(), hoy.getMonth(), 0);
+			return { start: isoDate(inicio), end: isoDate(fin) };
+		}
+		const inicio = new Date(hoy);
+		inicio.setDate(hoy.getDate() - 29);
+		return { start: isoDate(inicio), end: isoDate(hoy) };
+	};
+
+	const mostrarError = (texto) => {
+		const error = document.getElementById("cajasFiltroError");
+		if (!error) return;
+		error.textContent = texto;
+		error.classList.remove("d-none");
+	};
+
+	const limpiarError = () => {
+		const error = document.getElementById("cajasFiltroError");
+		if (!error) return;
+		error.textContent = "";
+		error.classList.add("d-none");
+	};
+
+	const cargarFiltro = async () => {
+		const form = document.getElementById("cajasFiltroForm");
+		if (!form) return;
+		const startInput = document.getElementById("cajasFiltroStart");
+		const endInput = document.getElementById("cajasFiltroEnd");
+		const start = startInput ? startInput.value : "";
+		const end = endInput ? endInput.value : "";
+
+		limpiarError();
+		if (!start || !end) return mostrarError("Selecciona la fecha inicial y la final.");
+		if (start > end) return mostrarError("La fecha inicial no puede ser mayor que la final.");
+
+		const boton = document.getElementById("cajasFiltroBtn");
+		const textoOriginal = boton ? boton.innerHTML : "";
+		if (boton) {
+			boton.disabled = true;
+			boton.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Filtrando';
+		}
+
+		try {
+			const respuesta = await fetch("/facturacion/cajas/filtrar", {
+				method: "POST",
+				body: new FormData(form),
+			});
+			if (respuesta.status === 422) {
+				const datos = await respuesta.json();
+				throw new Error(datos.error || "Rango de fechas inválido.");
+			}
+			if (!respuesta.ok) throw new Error("No se pudo consultar el historial.");
+			const html = await respuesta.text();
+			const contenedor = document.getElementById("cajasHistorial");
+			if (contenedor) contenedor.innerHTML = html;
+			const cantidad = Number(respuesta.headers.get("X-Cajas-Count") || 0);
+			const resumen = document.getElementById("cajasFiltroResumen");
+			if (resumen) {
+				resumen.textContent = `${cantidad} caja(s) · ${formatoVisible(start)} al ${formatoVisible(end)}`;
+			}
+		} catch (error) {
+			mostrarError(error.message || "Error al filtrar las cajas.");
+		} finally {
+			if (boton) {
+				boton.disabled = false;
+				boton.innerHTML = textoOriginal;
+			}
+		}
+	};
+
+	$("#bodyContent").on("submit", "#cajasFiltroForm", function (e) {
+		e.preventDefault();
+		cargarFiltro();
+	});
+
+	$("#bodyContent").on("click", ".cajasPreset", function () {
+		const rango = rangoPreset(this.dataset.range);
+		const start = document.getElementById("cajasFiltroStart");
+		const end = document.getElementById("cajasFiltroEnd");
+		if (start) start.value = rango.start;
+		if (end) end.value = rango.end;
+		cargarFiltro();
+	});
+
+	$("#bodyContent").on("click", "#cajasFiltroLimpiar", function () {
+		const rango = rangoPreset("ultimos-30");
+		const start = document.getElementById("cajasFiltroStart");
+		const end = document.getElementById("cajasFiltroEnd");
+		if (start) start.value = rango.start;
+		if (end) end.value = rango.end;
+		cargarFiltro();
+	});
+})();

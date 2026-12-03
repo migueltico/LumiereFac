@@ -275,6 +275,21 @@ class conexion
 	 * @param [type] $sql
 	 * @return void
 	 */
+	public function SQND_PARAMS($sql, array $datos)
+	{
+		try {
+			$this->statement = $this->con->prepare($sql);
+			$this->statement->execute($datos);
+			$row = $this->statement->fetchAll(PDO::FETCH_ASSOC);
+			$cuenta = $this->statement->rowCount();
+			$this->statement->closeCursor();
+			return array("rows" => $cuenta, "data" => $row, 'estado' => true, 'error' => $this->statement->errorCode(), 'errorMsg' => $this->statement->errorInfo());
+		} catch (\PDOException $e) {
+			$this->disconnect();
+			return array("rows" => 0, "data" => array(), 'estado' => false, 'error' => $e->getCode(), 'errorMsg' => $e->getMessage());
+		}
+	}
+
 	public function SPCALL($sql)
 	{
 		try {
@@ -411,6 +426,21 @@ class conexion
 	 * @param [type] $datos
 	 * @return void
 	 */
+	public function SQR_ONEROW_PARAMS($sql, array $datos)
+	{
+		try {
+			$this->statement = $this->con->prepare($sql);
+			$this->statement->execute($datos);
+			$row = $this->statement->fetch(PDO::FETCH_ASSOC);
+			$cuenta = $this->statement->rowCount();
+			$this->statement->closeCursor();
+			return array("rows" => $cuenta, "data" => $row, 'estado' => true, 'error' => $this->statement->errorCode(), 'errorMsg' => $this->statement->errorInfo());
+		} catch (\PDOException $e) {
+			$this->disconnect();
+			return array("rows" => 0, "data" => null, 'estado' => false, 'error' => $e->getCode(), 'errorMsg' => $e->getMessage());
+		}
+	}
+
 	public function SPCALLR($sql, $datos)
 	{
 

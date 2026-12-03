@@ -58,10 +58,10 @@ class adminModel
         $ok = true;
         foreach ($codigos as $codigo) {
             $codigo = (int) $codigo;
-            $array[':codigo'] = $codigo;
-            $array[':iddescuento'] = (int) $iddescuento;
-
-            $result = $con->SQNDNR("UPDATE producto SET iddescuento = $iddescuento WHERE codigo=$codigo");
+            $result = $con->SQ(
+                "UPDATE producto SET iddescuento = :iddescuento WHERE codigo = :codigo",
+                array(':iddescuento' => (int) $iddescuento, ':codigo' => $codigo)
+            );
             if ($result['error'] !== '00000') {
                 $ok = false;
             }
@@ -85,7 +85,10 @@ class adminModel
     public static function getproduct($codigo)
     {
         $con = new conexion();
-        $result = $con->SQR_ONEROW("CALL sp_searchCodeProduct('$codigo')");
+        $result = $con->SQR_ONEROW_PARAMS(
+            "CALL sp_searchCodeProduct(:codigo)",
+            array(':codigo' => trim((string) $codigo))
+        );
 
         if ($result['error'] == '00000'  &&  $result['rows'] > 0) {
             return array("data" =>  $result['data'], "rows" => $result['rows'], "error" => 0, "msg" => "Se encontro resultado");
@@ -101,18 +104,23 @@ class adminModel
     public static function updateOfertaID($id, $listaDeProductos)
     {
         $con = new conexion();
-
-        // Escapar cada valor de la lista de productos
-        $codigosEscapados = array_map(function ($codigo) {
-            return "'" . $codigo . "'";
-        }, $listaDeProductos);
-
-        // Unir los códigos de productos en una cadena separada por comas
-        $codigosInQuery = implode(',', $codigosEscapados);
-
-        // Construir y ejecutar la consulta SQL
-        $sql = "UPDATE producto SET idOferta = :id WHERE codigo IN ($codigosInQuery)";
-        return $con->SQ($sql, [':id' => $id]);
+        $codigos = array_values(array_filter(array_map(function ($codigo) {
+            return trim((string) $codigo);
+        }, $listaDeProductos), function ($codigo) {
+            return $codigo !== '';
+        }));
+        if (count($codigos) === 0) {
+            return array('error' => '00000', 'estado' => true);
+        }
+        $marcadores = array();
+        $parametros = array(':id' => (int) $id);
+        foreach ($codigos as $indice => $codigo) {
+            $clave = ':codigo' . $indice;
+            $marcadores[] = $clave;
+            $parametros[$clave] = $codigo;
+        }
+        $sql = "UPDATE producto SET idOferta = :id WHERE codigo IN (" . implode(',', $marcadores) . ")";
+        return $con->SQ($sql, $parametros);
     }
 
 
@@ -124,12 +132,12 @@ class adminModel
     public static function deleteOferta($id)
     {
         $con = new conexion();
-        return $con->SQNDNR("DELETE FROM ofertas WHERE idOferta = $id");
+        return $con->SQ("DELETE FROM ofertas WHERE idOferta = :id", array(':id' => (int) $id));
     }
     public static function getOfertasById($id)
     {
         $con = new conexion();
-        return $con->SQR_ONEROW("SELECT * FROM ofertas WHERE idOferta = $id");
+        return $con->SQR_ONEROW_PARAMS("SELECT * FROM ofertas WHERE idOferta = :id", array(':id' => (int) $id));
     }
     public static function getAllOfertas()
     {

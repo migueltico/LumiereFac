@@ -350,19 +350,14 @@ class productModel
     public static function getProductById($id)
     {
         $con = new conexion();
-        $sq = " SELECT p.*, t.descripcion AS talla_descripcion,c.descripcion AS categoria,t.talla AS talla FROM producto AS p
-	INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
-	LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
-	INNER JOIN tallas AS t ON p.idtalla = t.idtallas
-	WHERE p.idproducto = $id";
-
-        // $result = $con->SPCALL($sq);
-        $result = $con->SPCALL("CALL sp_getProductById($id)");
-        if ($result['error'] == '00000') {
+        $result = $con->SQND_PARAMS(
+            "CALL sp_getProductById(:id)",
+            array(':id' => (int) $id)
+        );
+        if (($result['error'] ?? '') === '00000') {
             return array("data" =>  $result['data'], "rows" => $result['rows'], "error" => 0, "msg" => "Registros cargados correctamente1");
-        } else if ($result['error'] !== '00000') {
-            return array("data" =>  $result['data'], "rows" => $result['rows'], "error" => 1,   "errorData" => $result, "msg" => "Error al Cargar los datos");
         }
+        return array("data" => $result['data'] ?? null, "rows" => $result['rows'] ?? 0, "error" => 1, "errorData" => $result, "msg" => "Error al Cargar los datos");
     }
 
     /**
@@ -373,7 +368,10 @@ class productModel
     public static function searchCodeProduct($data)
     {
         $con = new conexion();
-        $result = $con->SQR_ONEROW("CALL sp_searchCodeProduct('$data')");
+        $result = $con->SQR_ONEROW_PARAMS(
+            "CALL sp_searchCodeProduct(:codigo)",
+            array(':codigo' => trim((string) $data))
+        );
 
         if ($result['error'] == '00000'  &&  $result['rows'] > 0) {
             return array("data" =>  $result['data'], "rows" => $result['rows'], "error" => 0, "msg" => "Se encontro resultado");
@@ -391,23 +389,21 @@ class productModel
         try {
             $con = new conexion();
             $cantToshow = 50;
-            $totalRows = $con->SQR_ONEROW("SELECT COUNT(p.idproducto) AS cantidad FROM producto AS p WHERE p.descripcion LIKE '%$data%' OR p.marca LIKE '%$data%' AND p.estado = 1");
-            $totalRows = $totalRows['data']['cantidad'];
-            $paginacion = helper::paginacion($totalRows, $cantToshow, $nowPage);
-            $init = $paginacion['InitLimit'];
-
-            if (strpos($data, '%') !== false) {
-                $dataArray = explode("%", $data);
-                $string = "";
-                foreach ($dataArray as $value) {
-                    $string .= $value . "%";
-                }
-                $SqlMultiParam = "CALL sp_searchCodeProductCtrlQ('%$string',$init ,$cantToshow)";
-                $result = $con->SPCALL($SqlMultiParam);
-            } else {
-                $SqlOneParam = "CALL sp_searchCodeProductCtrlQ('%$data%',$init ,$cantToshow)";
-                $result = $con->SPCALL($SqlOneParam);
-            }
+            $busqueda = '%' . trim((string) $data) . '%';
+            $total = $con->SQR_ONEROW_PARAMS(
+                "SELECT COUNT(p.idproducto) AS cantidad
+                 FROM producto AS p
+                 WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda)
+                   AND p.estado = 1",
+                array(':busqueda' => $busqueda)
+            );
+            $totalRows = (int) ($total['data']['cantidad'] ?? 0);
+            $paginacion = helper::paginacion($totalRows, $cantToshow, (int) $nowPage);
+            $init = (int) $paginacion['InitLimit'];
+            $result = $con->SQND_PARAMS(
+                "CALL sp_searchCodeProductCtrlQ(:busqueda, :inicio, :limite)",
+                array(':busqueda' => $busqueda, ':inicio' => $init, ':limite' => $cantToshow)
+            );
 
             if ($result['error'] == '00000'  &&  $result['rows'] > 0) {
                 return array("data" =>  $result['data'], "rows" => $result['rows'], "cantidad" => $totalRows, "paginacion" => $paginacion, "nextpage" => (int) $nowPage + 1, "previouspage" => (int) $nowPage - 1, "error" => 0, "msg" => "Se encontro resultado");
@@ -423,9 +419,11 @@ class productModel
             );
         }
     }
-    public static function searchCodeProductWithState($param1, $param2, $param3, $param4)
+    public static function searchCodeProductWithState($busqueda, $offset, $limite, $estado)
     {
         $con = new conexion();
+        $offset = max(0, (int) $offset);
+        $limite = max(1, (int) $limite);
         $sql = "
         SELECT p.*, c.descripcion AS categoria,p.estilo, t.talla AS talla, d.iddescuento,d.descripcion AS descuento_descripcion, d.descuento
         FROM producto AS p
@@ -433,10 +431,14 @@ class productModel
         LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
         INNER JOIN tallas AS t ON p.idtalla = t.idtallas
         LEFT OUTER JOIN descuentos AS d ON p.iddescuento = d.iddescuento
-        WHERE (p.descripcion LIKE $param1 OR p.marca  LIKE $param1 OR p.estilo LIKE $param1 OR p.codigo LIKE $param1) AND p.estado = $param4 ORDER BY p.idproducto ASC LIMIT $param2, $param3;
-        ";
-        $result = $con->SPCALL($sql);
-        return $result;
+        WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda OR p.estilo LIKE :busqueda OR p.codigo LIKE :busqueda)
+          AND p.estado = :estado
+        ORDER BY p.idproducto ASC
+        LIMIT $offset, $limite";
+        return $con->SQND_PARAMS($sql, array(
+            ':busqueda' => (string) $busqueda,
+            ':estado' => (int) $estado
+        ));
     }
     /**
      * obtiene todos los productos segun el resultado
@@ -450,27 +452,19 @@ class productModel
             $cantToshow = 100;
             $data = trim($data);
             $con = new conexion();
-            $totalRows = $con->SQR_ONEROW("SELECT COUNT(p.idproducto) AS cantidad FROM producto AS p WHERE (p.descripcion LIKE '%$data%' OR p.marca  LIKE '%$data%' OR p.estilo LIKE '%$data%' OR p.codigo LIKE '%$data%') AND p.estado = $estado");
-            // $totalRows = $con->SQR_ONEROW("SELECT COUNT(p.idproducto) AS cantidad FROM producto AS p WHERE p.estado = 1");
-            // $totalRows = $con->SQR_ONEROW("sp_SearchProduct_Inventario('%$data%')");
-            $totalRows = $totalRows['data']['cantidad'];
-            $paginacion = helper::paginacion($totalRows, $cantToshow, $nowPage);
-            $init = $paginacion['InitLimit'];
-            $result = [];
-            if (strpos($data, '%') !== false) {
-                $dataArray = explode("%", $data);
-                $string = "";
-                foreach ($dataArray as $value) {
-                    $string .= $value . "%";
-                }
-                $SqlMultiParam = "CALL sp_searchCodeProductWithState('%$string',$init ,$cantToshow,$estado )";
-                // $result = $con->SPCALL($SqlMultiParam);
-                $result = self::searchCodeProductWithState("'%$string'", $init, $cantToshow, $estado);
-            } else {
-                $SqlOneParam = "CALL sp_searchCodeProductWithState('%$data%',$init ,$cantToshow,$estado )";
-                // $result = $con->SPCALL($SqlOneParam);
-                $result = self::searchCodeProductWithState("'%$data%'", $init, $cantToshow, $estado);
-            }
+            $busqueda = '%' . $data . '%';
+            $total = $con->SQR_ONEROW_PARAMS(
+                "SELECT COUNT(p.idproducto) AS cantidad
+                 FROM producto AS p
+                 WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda
+                        OR p.estilo LIKE :busqueda OR p.codigo LIKE :busqueda)
+                   AND p.estado = :estado",
+                array(':busqueda' => $busqueda, ':estado' => (int) $estado)
+            );
+            $totalRows = (int) ($total['data']['cantidad'] ?? 0);
+            $paginacion = helper::paginacion($totalRows, $cantToshow, (int) $nowPage);
+            $init = (int) $paginacion['InitLimit'];
+            $result = self::searchCodeProductWithState($busqueda, $init, $cantToshow, $estado);
             if ($result['error'] == '00000'  &&  $result['rows'] > 0) {
                 return array("data" =>  $result['data'], "rows" => $result['rows'], "cantidad" => $totalRows, "nowPage" => $nowPage, "paginacion" => $paginacion, "nextpage" => (int) $nowPage + 1, "previouspage" => (int) $nowPage - 1, "error" => 0, "msg" => "Se encontro resultado");
             } else if ($result['error'] !== '00000' || $result['data'] == false) {
@@ -657,13 +651,20 @@ class productModel
     public static function disableProduct($id, $estado)
     {
         $con = new conexion();
-        return $con->SQNDNR("UPDATE producto SET estado = $estado WHERE idproducto=$id");
+        return $con->SQ(
+            "UPDATE producto SET estado = :estado WHERE idproducto = :id",
+            array(':estado' => (int) $estado, ':id' => (int) $id)
+        );
     }
 
     public static function getProductColumnDataByID($id, $column)
     {
+        $columnasPermitidas = array('precio_venta', 'stock', 'stock_minimo', 'estado', 'codigo', 'descripcion');
+        if (!in_array($column, $columnasPermitidas, true)) {
+            return array('rows' => 0, 'data' => null, 'estado' => false, 'error' => 'COLUMNA_INVALIDA');
+        }
         $con = new conexion();
-        $sql = "SELECT $column FROM producto WHERE idproducto=$id";
-        return $con->SQR_ONEROW($sql);
+        $sql = "SELECT $column FROM producto WHERE idproducto = :id";
+        return $con->SQR_ONEROW_PARAMS($sql, array(':id' => (int) $id));
     }
 }

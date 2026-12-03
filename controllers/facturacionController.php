@@ -31,17 +31,77 @@ class facturacionController extends view
         $data["descuentos"] =  $descuentos['data'];
         echo view::renderElement('facturacion/facturacion', $data);
     }
+    /**
+     * Valida el rango de fechas del historial de cajas.
+     * El rango por defecto es el último mes. Máximo 2 años por consulta.
+     */
+    private function rangoCajas($inicioRaw, $finRaw)
+    {
+        $hoy = date('Y-m-d');
+        $inicio = trim((string) $inicioRaw);
+        $fin = trim((string) $finRaw);
+        $error = '';
+
+        $validaFecha = function ($fecha) {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) return false;
+            $d = \DateTime::createFromFormat('Y-m-d', $fecha);
+            return $d && $d->format('Y-m-d') === $fecha;
+        };
+
+        if ($inicio === '') $inicio = date('Y-m-d', strtotime('-1 month'));
+        if ($fin === '') $fin = $hoy;
+
+        if (!$validaFecha($inicio) || !$validaFecha($fin)) {
+            return array('start' => date('Y-m-d', strtotime('-1 month')), 'end' => $hoy, 'error' => 'Las fechas no son válidas.');
+        }
+        if ($inicio > $fin) {
+            return array('start' => $inicio, 'end' => $fin, 'error' => 'La fecha inicial no puede ser mayor que la final.');
+        }
+        $dias = (int) floor((strtotime($fin) - strtotime($inicio)) / 86400);
+        if ($dias > 731) {
+            return array('start' => $inicio, 'end' => $fin, 'error' => 'El rango máximo permitido es de 2 años.');
+        }
+
+        return array('start' => $inicio, 'end' => $fin, 'error' => '');
+    }
+
     public function cajas()
     {
         $icon = help::icon();
         $users = user::getUsers();
         $result = fac::getCajas();
-        $cajasLastMonth = fac::getLastMonthCajas();
+        $rango = $this->rangoCajas($_POST['start'] ?? '', $_POST['end'] ?? '');
+        $cajasHistorial = fac::getCajasByRange($rango['start'], $rango['end']);
         $data["users"] = $users['data'];
         $data["icons"] =  $icon['icons'];
         $data["cajas"] =  $result['data'];
-        $data["cajaslast"] =  $cajasLastMonth['data'];
+        $data["cajaslast"] =  $cajasHistorial['data'];
+        $data["cajasRangoInicio"] = $rango['start'];
+        $data["cajasRangoFin"] = $rango['end'];
+        $data["cajasError"] = $rango['error'];
         echo view::renderElement('cajas/cajas', $data);
+    }
+
+    /**
+     * Devuelve solo la tabla del historial para el filtro AJAX.
+     */
+    public function cajasFiltrar()
+    {
+        $rango = $this->rangoCajas($_POST['start'] ?? '', $_POST['end'] ?? '');
+        if ($rango['error'] !== '') {
+            http_response_code(422);
+            header('Content-Type: application/json');
+            echo json_encode(array('error' => $rango['error']));
+            return;
+        }
+
+        $cajasHistorial = fac::getCajasByRange($rango['start'], $rango['end']);
+        $data['cajaslast'] = $cajasHistorial['data'];
+        $data['cajasRangoInicio'] = $rango['start'];
+        $data['cajasRangoFin'] = $rango['end'];
+        header('Content-Type: text/html; charset=utf-8');
+        header('X-Cajas-Count: ' . count($data['cajaslast']));
+        echo view::renderElement('cajas/cajasHistorial', $data);
     }
     public function historialDiario()
     {

@@ -49,11 +49,21 @@ class clientesModel
     public static function searchClient($data, $nowPage)
     {
         $con = new conexion();
-        $totalRows = $con->SQR_ONEROW("SELECT COUNT(c.idcliente) AS cantidad FROM cliente AS c WHERE c.nombre LIKE '%$data%' OR c.cedula LIKE '%$data%' AND c.estado = 1");
-        $totalRows = $totalRows['data']['cantidad'];
-        $paginacion = help::paginacion($totalRows, 16, $nowPage);
-        $init = $paginacion['InitLimit'];
-        $result = $con->SPCALL("CALL sp_searchClient('%$data%',$init ,16)");
+        $busqueda = '%' . trim((string) $data) . '%';
+        $total = $con->SQR_ONEROW_PARAMS(
+            "SELECT COUNT(c.idcliente) AS cantidad
+             FROM cliente AS c
+             WHERE (c.nombre LIKE :busqueda OR c.cedula LIKE :busqueda)
+               AND c.estado = 1",
+            array(':busqueda' => $busqueda)
+        );
+        $totalRows = (int) ($total['data']['cantidad'] ?? 0);
+        $paginacion = help::paginacion($totalRows, 16, (int) $nowPage);
+        $init = (int) $paginacion['InitLimit'];
+        $result = $con->SQND_PARAMS(
+            "CALL sp_searchClient(:busqueda, :inicio, 16)",
+            array(':busqueda' => $busqueda, ':inicio' => $init)
+        );
 
         if ($result['error'] == '00000'  &&  $result['rows'] > 0) {
             return array("data" =>  $result['data'], "rows" => $result['rows'], "cantidad" => $totalRows, "paginacion" => $paginacion, "nextpage" => (int) $nowPage + 1, "previouspage" => (int) $nowPage - 1, "error" => 0, "msg" => "Se encontro resultado");

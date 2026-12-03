@@ -40,60 +40,79 @@
             </div>
         </div>
     </div>
+    <style>
+        .cajas-filtro-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem;
+            align-items: flex-end;
+            margin-bottom: 1rem;
+        }
+        .cajas-filtro-form label {
+            margin: 0;
+            font-size: .82rem;
+            color: #5f6b7a;
+        }
+        .cajas-filtro-form input[type="date"] {
+            display: block;
+            margin-top: .2rem;
+            min-width: 145px;
+        }
+        .cajas-filtro-resumen {
+            margin-left: auto;
+            font-size: .82rem;
+            color: #6c757d;
+            padding-bottom: .45rem;
+        }
+        .cajas-historial td {
+            vertical-align: middle;
+        }
+        .cajas-comentario {
+            max-width: 320px;
+            white-space: normal;
+        }
+        @media (max-width: 767.98px) {
+            .cajas-filtro-resumen {
+                margin-left: 0;
+            }
+        }
+    </style>
+
     <div class="col-lg-12 col-md-12 col-sm-12">
         <div class="card mb-2">
             <div class="card-header">
-                <h4>Cajas del ultimo mes</h4>
+                <h4 class="mb-0">Historial de cajas</h4>
             </div>
 
             <div class="card-body">
-                <div class="row">
-                    <table class="table sort" id="sortable">
-                        <thead>
-                            <tr>
-                                <th data-type="1" data-inner="0" scope="col" style="text-align: center;"># Caja </th>
-                                <th data-type="0" data-inner="0" scope="col">Usuario</th>
-                                <?php if (array_key_exists("caja_ver_total_facturado", $_SESSION['permisos'])) :  ?>
-                                    <th data-type="0" data-inner="0" scope="col" style="text-align: center;">Total Facturado</th>
-                                <?php endif;  ?>
-                                <th data-type="0" data-inner="0" scope="col" style="text-align: center;">Monto Base</th>
-                                <th data-type="0" data-inner="0" scope="col" style="text-align: center;">Efectivo</th>
-                                <th data-type="0" data-inner="0" scope="col" style="text-align: center;">Tarjetas</th>
-                                <th data-type="0" data-inner="0" scope="col" style="text-align: center;">Transferencias</th>
-                                <th data-type="0" data-inner="0" scope="col" style="text-align: center;">Diferencia</th>
-                                <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Comentario</th>
-                                <th data-type="0" data-inner="0" scope="col" style="text-align: center;">Fecha</th>
-
-                            </tr>
-                        </thead>
-                        <tbody data-sorts="DESC">
-                            <?php
-                            $gravado = array("noGravado", "gravado");
-                            $estado = array("inhabilitado", "habilitado");
-                            $visible = array_key_exists("stock_ver_precios", $_SESSION['permisos']) ? true : false;
-                            ?>
-                            <!-- <span class="mr-2"><?php //echo$icons["codebar"] 
-                                                    ?></span> -->
-                            <?php foreach ($cajaslast as $cajas) : ?>
-                                <?php $newDate = date("d-M-y", strtotime($cajas["fecha_init"])); ?>
-                                <tr class="TrRow">
-                                    <td scope="row" style="text-align: center;"><?= $cajas["idcaja"] ?></td>
-                                    <td scope="row"><?= $cajas["nombre"] ?></td>
-                                    <?php if (array_key_exists("caja_ver_total_facturado", $_SESSION['permisos'])) :  ?>
-                                        <td scope="row" style="text-align: center;"><strong><?= number_format($cajas["total_facturado"], 2, ".", ",") ?: "0.00" ?></strong></td>
-                                    <?php endif;  ?>
-                                    <td scope="row" class="text-success" style="text-align: center;"><strong><?= number_format($cajas["caja_base"], 2, ".", ",") ?: "0.00" ?></strong></td>
-                                    <td scope="row" style="text-align: center;"><strong><?= number_format($cajas["efectivo"], 2, ".", ",") ?: "0.00" ?></strong></td>
-                                    <td scope="row" style="text-align: center;"><strong><?= number_format($cajas["tarjetas"], 2, ".", ",") ?: "0.00" ?></strong></td>
-                                    <td scope="row" style="text-align: center;"><strong><?= number_format($cajas["transferencias"], 2, ".", ",") ?: "0.00" ?></strong></td>
-                                    <td scope="row" style="text-align: center;" class="<?= ($cajas["diferencia"] >= 0 ? "text-success" : "text-danger") ?>"> <?= number_format($cajas["diferencia"], 2, ".", ",") ?: "0.00" ?></td>
-                                    <td scope="row" style="text-align: left; max-width: 400px"><?= $cajas["comentario"] == null || $cajas["comentario"] == "" ? "<i style='color:#ddd'>- - Sin comentarios - -</i>" : $cajas["comentario"]  ?></td>
-                                    <td scope="row" style="text-align: center;"><?= $newDate ?></td>
-
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
+                <?php if (!empty($cajasError)) : ?>
+                    <div class="alert alert-warning py-2"><?= htmlspecialchars($cajasError, ENT_QUOTES, 'UTF-8') ?></div>
+                <?php endif; ?>
+                <form id="cajasFiltroForm" class="cajas-filtro-form">
+                    <label>
+                        Desde
+                        <input type="date" class="form-control form-control-sm" name="start" id="cajasFiltroStart"
+                               value="<?= htmlspecialchars($cajasRangoInicio ?? date('Y-m-d', strtotime('-1 month')), ENT_QUOTES, 'UTF-8') ?>" required>
+                    </label>
+                    <label>
+                        Hasta
+                        <input type="date" class="form-control form-control-sm" name="end" id="cajasFiltroEnd"
+                               value="<?= htmlspecialchars($cajasRangoFin ?? date('Y-m-d'), ENT_QUOTES, 'UTF-8') ?>" required>
+                    </label>
+                    <button type="submit" class="btn btn-primary btn-sm" id="cajasFiltroBtn">
+                        <i class="bi bi-search"></i> Filtrar
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm cajasPreset" data-range="mes-actual">Mes actual</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm cajasPreset" data-range="mes-anterior">Mes anterior</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm cajasPreset" data-range="ultimos-30">Últimos 30 días</button>
+                    <button type="button" class="btn btn-link btn-sm" id="cajasFiltroLimpiar">Limpiar</button>
+                    <span id="cajasFiltroResumen" class="cajas-filtro-resumen">
+                        <?= count($cajaslast) ?> caja(s) · <?= htmlspecialchars(date('d/m/Y', strtotime($cajasRangoInicio ?? 'now'))) ?> al <?= htmlspecialchars(date('d/m/Y', strtotime($cajasRangoFin ?? 'now'))) ?>
+                    </span>
+                </form>
+                <div id="cajasFiltroError" class="alert alert-danger py-2 d-none" role="alert"></div>
+                <div id="cajasHistorial">
+                    <?php include __DIR__ . '/cajasHistorial.php'; ?>
                 </div>
             </div>
         </div>

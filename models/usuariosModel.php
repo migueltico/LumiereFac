@@ -24,12 +24,18 @@ class usuariosModel
     public static function validatePassRequest($id)
     {
         $con = new conexion();
-        return $con->SQR_ONEROW("SELECT * FROM usuario WHERE identificador = '$id' AND estado = 2");
+        return $con->SQR_ONEROW_PARAMS(
+            "SELECT * FROM usuario WHERE identificador = :id AND estado = 2",
+            array(':id' => (string) $id)
+        );
     }
     public static function GetIdentificador($id)
     {
         $con = new conexion();
-        return $con->SQR_ONEROW("SELECT * FROM usuario WHERE idusuario = '$id' AND estado = 2");
+        return $con->SQR_ONEROW_PARAMS(
+            "SELECT * FROM usuario WHERE idusuario = :id AND estado = 2",
+            array(':id' => (int) $id)
+        );
     }
     public static function setPass($data)
     {
@@ -65,17 +71,17 @@ class usuariosModel
     public static function getUserById($id)
     {
         $con = new conexion();
-        return $con->SQR_ONEROW("SELECT * FROM usuario WHERE idusuario=$id");
+        return $con->SQR_ONEROW_PARAMS("SELECT * FROM usuario WHERE idusuario = :id", array(':id' => (int) $id));
     }
     public static function confirmPassNow($id)
     {
         $con = new conexion();
-        return $con->SQR_ONEROW("SELECT password FROM usuario WHERE idusuario=$id");
+        return $con->SQR_ONEROW_PARAMS("SELECT password FROM usuario WHERE idusuario = :id", array(':id' => (int) $id));
     }
     public static function confirmUser($user)
     {
         $con = new conexion();
-        return $con->SQR_ONEROW("SELECT * FROM usuario WHERE usuario='$user'");
+        return $con->SQR_ONEROW_PARAMS("SELECT * FROM usuario WHERE usuario = :usuario", array(':usuario' => (string) $user));
     }
     public static function getRols()
     {
