@@ -161,15 +161,22 @@
         }
         .cajas-usuario-panel {
             position: absolute;
-            z-index: 20;
-            top: calc(100% + 4px);
-            right: 0;
-            width: 290px;
+            /* Se abre hacia la derecha del control para no meterse bajo el sidebar. */
+            z-index: 10000;
+            top: calc(100% + 6px);
+            left: 0;
+            right: auto;
+            width: 320px;
+            max-width: calc(100vw - 250px);
             background: #fff;
             border: 1px solid #d5dee7;
-            border-radius: .45rem;
-            box-shadow: 0 10px 24px rgba(18, 43, 68, .18);
-            padding: .5rem;
+            border-radius: .55rem;
+            box-shadow: 0 14px 34px rgba(18, 43, 68, .22);
+            padding: .65rem;
+        }
+        .cajas-usuario-panel.abre-arriba {
+            top: auto;
+            bottom: calc(100% + 6px);
         }
         .cajas-usuario-lista {
             max-height: 230px;
@@ -223,14 +230,106 @@
         .cajas-historial tbody tr:nth-child(even) {
             background: #fcfdfe;
         }
+        .cajas-filtro-panel {
+            padding: 1rem;
+            background: linear-gradient(180deg, #fbfdff 0%, #f6fafc 100%);
+            border-color: #e1eaf2;
+            border-radius: .65rem;
+        }
+        .cajas-filtros-secundarios {
+            gap: .8rem;
+        }
+        .cajas-filtros-secundarios .cajas-usuario-filtro > label {
+            display: block;
+            margin-bottom: .28rem;
+            color: #718395;
+            font-size: .67rem;
+            font-weight: 700;
+            letter-spacing: .065em;
+            text-transform: uppercase;
+        }
+        .cajas-usuario-toggle {
+            height: 38px;
+            padding: .4rem .7rem;
+            border-color: #d6e2ec;
+            border-radius: .45rem;
+            color: #2f485e;
+            box-shadow: inset 0 1px 2px rgba(26, 54, 79, .035);
+            background: #fff;
+        }
+        .cajas-usuario-toggle:hover {
+            border-color: #2b93d8;
+            background: #f8fcff;
+        }
+        .cajas-usuario-panel {
+            background: #fff;
+            border-color: #d6e2ec;
+        }
+        .cajas-usuario-panel input[type="search"] {
+            height: 36px;
+            border-color: #d6e2ec;
+            border-radius: .4rem;
+            font-size: .82rem;
+        }
+        .cajas-usuario-opcion {
+            padding: .48rem .6rem;
+            margin-bottom: .1rem;
+            font-size: .82rem;
+        }
+        .cajas-buscador input {
+            height: 38px;
+            border-color: #d6e2ec;
+            border-radius: .45rem;
+            color: #2f485e;
+            font-size: .84rem;
+            box-shadow: inset 0 1px 2px rgba(26, 54, 79, .035);
+            padding-left: 2.25rem;
+        }
+        .cajas-buscador input:focus {
+            border-color: #2b93d8;
+            box-shadow: 0 0 0 3px rgba(43, 147, 216, .14);
+        }
+        .cajas-buscador i {
+            left: .8rem;
+            font-size: .86rem;
+        }
+        .cajas-por-pagina {
+            font-size: .67rem;
+            font-weight: 700;
+            letter-spacing: .065em;
+            text-transform: uppercase;
+            color: #718395;
+        }
+        .cajas-por-pagina select {
+            height: 38px;
+            min-width: 130px;
+            margin-top: .28rem;
+            border-color: #d6e2ec;
+            border-radius: .45rem;
+            color: #2f485e;
+            font-size: .84rem;
+        }
+        .cajas-filtro-resumen {
+            margin-top: .28rem;
+            padding: .42rem .7rem;
+            border: 1px solid #d9ebf7;
+            border-radius: 2rem;
+            background: #eff8fe;
+            color: #42637d;
+            font-size: .74rem;
+            font-weight: 600;
+        }
         @media (max-width: 767.98px) {
             .cajas-filtro-resumen {
                 margin-left: 0;
                 width: 100%;
-                padding-bottom: 0;
+                padding-bottom: .42rem;
             }
             .cajas-corte-titulo {
                 font-size: 1.25rem;
+            }
+            .cajas-usuario-panel {
+                max-width: calc(100vw - 40px);
             }
         }
     </style>

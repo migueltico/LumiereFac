@@ -3586,6 +3586,10 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		const panel = document.getElementById("cajasUsuarioPanel");
 		if (!panel) return;
 		const abrir = panel.classList.contains("d-none");
+		const rect = this.getBoundingClientRect();
+		const espacioAbajo = window.innerHeight - rect.bottom;
+		// Si el control está cerca del borde inferior, el panel se abre hacia arriba.
+		panel.classList.toggle("abre-arriba", espacioAbajo < 340 && rect.top > 340);
 		panel.classList.toggle("d-none", !abrir);
 		this.setAttribute("aria-expanded", abrir ? "true" : "false");
 		if (abrir) {
