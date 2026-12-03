@@ -587,6 +587,36 @@ class facturacionController extends view
         header('Content-Type: application/json');
         echo json_encode($result);
     }
+    public function cancelarCajaPendiente()
+    {
+        header('Content-Type: application/json');
+        $id = (int) ($_POST['idcaja'] ?? 0);
+        if ($id <= 0) {
+            echo json_encode(array('error' => true, 'msg' => 'Caja inválida.'));
+            return;
+        }
+        $caja = fac::getCajaPendiente($id);
+        if (empty($caja['data'])) {
+            echo json_encode(array('error' => true, 'msg' => 'La caja ya no está pendiente.'));
+            return;
+        }
+        $esAdmin = strpos(strtoupper((string) ($_SESSION['rolname'] ?? '')), 'ADMIN') !== false;
+        $esPropia = (int) $caja['data']['idvendedor'] === (int) $_SESSION['id']
+            || (int) $caja['data']['idusuario_openbox'] === (int) $_SESSION['id'];
+        if (!$esAdmin && !$esPropia) {
+            http_response_code(403);
+            echo json_encode(array('error' => true, 'msg' => 'No tenés permiso para cancelar esta caja.'));
+            return;
+        }
+        $result = fac::cancelarCajaPendiente($id);
+        if (($result['error'] ?? '') === '00000') {
+            cache::clear();
+            echo json_encode(array('error' => '00000', 'msg' => 'Caja pendiente cancelada.'));
+        } else {
+            echo json_encode(array('error' => true, 'msg' => 'No se pudo cancelar la caja.'));
+        }
+    }
+
     public function abrirCajaEstado()
     {
         $data[':idcaja'] = (int) $_POST['idcaja'];

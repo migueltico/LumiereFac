@@ -2802,6 +2802,53 @@ $("#bodyContent").on("click", ".btnAbrirCajaEstado", function (e) {
 	let id = this.dataset.caja;
 	AbrirCajaEstado(id);
 });
+$("#bodyContent").on("click", ".btnCancelarCajaPendiente", function (e) {
+	const id = this.dataset.caja;
+	if (!id) return;
+	Swal.fire({
+		title: "¿Cancelar caja pendiente?",
+		text: "La caja no llegó a abrirse y no aparecerá en el historial de cajas cerradas.",
+		icon: "warning",
+		showCancelButton: true,
+		confirmButtonText: "Sí, cancelar",
+		cancelButtonText: "Volver",
+		confirmButtonColor: "#c74444",
+		cancelButtonColor: "#6e8193",
+	}).then((resultado) => {
+		if (!resultado.isConfirmed) return;
+		const formData = new FormData();
+		formData.append("idcaja", id);
+		fetch("/facturacion/cajas/cancelar", {
+			method: "POST",
+			body: formData,
+		})
+			.then((resp) => resp.json())
+			.then((resp) => {
+				if (resp.error === "00000") {
+					loadPage(null, "/facturacion/cajas");
+					Swal.fire({
+						position: "top",
+						title: "Caja cancelada",
+						text: "La caja pendiente fue cancelada.",
+						icon: "success",
+						confirmButtonText: "OK",
+						timer: 2200,
+						timerProgressBar: true,
+					});
+				} else {
+					Swal.fire({
+						title: "No se pudo cancelar",
+						text: resp.msg || "Intentá nuevamente.",
+						icon: "error",
+						confirmButtonText: "OK",
+					});
+				}
+			})
+			.catch(() => {
+				Swal.fire("Error", "No se pudo cancelar la caja.", "error");
+			});
+	});
+});
 $("#bodyContent").on("click", ".btnCerrarCajaEstado", function (e) {
 	let id = this.dataset.caja;
 	let monto = this.dataset.monto;

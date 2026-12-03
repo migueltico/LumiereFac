@@ -612,8 +612,31 @@ class facturacionModel
         INNER JOIN usuario AS u 
         ON u.idusuario = c.idusuario_openbox 
         INNER JOIN usuario AS u2 
-        ON u2.idusuario = c.idvendedor WHERE NOT c.estado =3");
+        ON u2.idusuario = c.idvendedor WHERE c.estado NOT IN (3, 4)");
         return $data;
+    }
+
+    public static function getCajaPendiente($id)
+    {
+        $con = new conexion();
+        return $con->SQR_ONEROW_PARAMS(
+            "SELECT idcaja, idusuario_openbox, idvendedor, caja_base, fecha_init, estado
+             FROM cajas WHERE idcaja = :id AND estado = 0",
+            array(':id' => (int) $id)
+        );
+    }
+
+    /**
+     * Cancela una caja que todavía estaba pendiente de apertura.
+     * No se elimina físicamente: queda con estado 4 y fuera de la UI.
+     */
+    public static function cancelarCajaPendiente($id)
+    {
+        $con = new conexion();
+        return $con->SQ(
+            "UPDATE cajas SET estado = 4 WHERE idcaja = :id AND estado = 0",
+            array(':id' => (int) $id)
+        );
     }
     public static function getCajasIDUpdate()
     {

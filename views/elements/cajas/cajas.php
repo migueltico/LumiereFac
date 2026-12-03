@@ -13,6 +13,7 @@
                     <?php
                     $estadosCaja = array('Pendiente', 'Abierta', 'Cerrada');
                     $clasesCaja = array('pendiente', 'abierta', 'cerrada');
+                    $esAdminCajas = strpos(strtoupper((string) ($_SESSION['rolname'] ?? '')), 'ADMIN') !== false;
                     ?>
                     <?php foreach ($cajas as $caja) :  ?>
                         <?php if ($caja['estado'] != 4) :  ?>
@@ -21,6 +22,9 @@
                             $partesNombre = preg_split('/\s+/', $nombreVendedor) ?: array($nombreVendedor);
                             $iniciales = mb_strtoupper(mb_substr($partesNombre[0] ?? '', 0, 1) . mb_substr($partesNombre[1] ?? '', 0, 1));
                             $esPropia = (int) $caja['idvendedor'] === (int) $_SESSION['id'];
+                            $puedeCancelarCaja = $esPropia
+                                || (int) $caja['idusuario_openbox'] === (int) $_SESSION['id']
+                                || $esAdminCajas;
                             $fechaCaja = !empty($caja['fecha_init']) ? date('d/m/Y', strtotime($caja['fecha_init'])) : '';
                             ?>
                             <div class="col-lg-3 col-md-6 col-sm-12">
@@ -43,9 +47,14 @@
                                         <span>Base inicial</span>
                                         <strong>₡<?= number_format((float) $caja['caja_base'], 2, '.', ',') ?></strong>
                                     </div>
-                                    <div class="caja-card-footer">
-                                        <?php if ($caja['estado'] == 0 && $caja['idvendedor'] == $_SESSION['id']) :  ?>
-                                            <button class="btn btn-sm caja-btn-accion btnAbrirCajaEstado" data-caja="<?= (int) $caja['idcaja'] ?>">Abrir caja <i class="bi bi-arrow-right"></i></button>
+                                    <div class="caja-card-footer <?= $caja['estado'] == 0 ? 'caja-acciones' : '' ?>">
+                                        <?php if ($caja['estado'] == 0) :  ?>
+                                            <?php if ($caja['idvendedor'] == $_SESSION['id']) :  ?>
+                                                <button class="btn btn-sm caja-btn-accion btnAbrirCajaEstado" data-caja="<?= (int) $caja['idcaja'] ?>">Abrir caja <i class="bi bi-arrow-right"></i></button>
+                                            <?php endif;  ?>
+                                            <?php if ($puedeCancelarCaja) :  ?>
+                                                <button class="btn btn-sm caja-btn-accion caja-btn-cancelar btnCancelarCajaPendiente" data-caja="<?= (int) $caja['idcaja'] ?>">Cancelar <i class="bi bi-x-lg"></i></button>
+                                            <?php endif;  ?>
                                         <?php elseif ($caja['estado'] == 1  && ($caja['idvendedor'] == $_SESSION['id'] || array_key_exists("caja_cerrar_caja", $_SESSION['permisos']))) :  ?>
                                             <button class="btn btn-sm caja-btn-accion btnCerrarCajaEstado" data-toggle="modal" data-target="#cajas_cerrarCaja" data-monto="<?= htmlspecialchars((string) $caja['caja_base'], ENT_QUOTES, 'UTF-8') ?>" data-caja="<?= (int) $caja['idcaja'] ?>">Cerrar caja <i class="bi bi-box-arrow-right"></i></button>
                                         <?php elseif ($caja['estado'] == 2  && $caja['idvendedor'] == $_SESSION['id']) :  ?>
@@ -201,6 +210,24 @@
         }
         .caja-card-footer {
             margin-top: auto;
+        }
+        .caja-acciones {
+            display: flex;
+            gap: .4rem;
+        }
+        .caja-acciones .caja-btn-accion {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+        .caja-btn-cancelar {
+            background: #fff;
+            border-color: #efcaca;
+            color: #a94a4a;
+        }
+        .caja-btn-cancelar:hover {
+            background: #fbf1f1;
+            border-color: #dfa9a9;
+            color: #923838;
         }
         .caja-btn-accion {
             width: 100%;

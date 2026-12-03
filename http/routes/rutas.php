@@ -97,6 +97,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
         route::post('/cajas', 'facturacionController@cajas');
         route::post('/cajas/filtrar', 'facturacionController@cajasFiltrar');
         route::post('/cajas/abrirCaja', 'facturacionController@abrirCaja');
+        route::post('/cajas/cancelar', 'facturacionController@cancelarCajaPendiente');
         route::post('/cajas/abrirCajaEstado', 'facturacionController@abrirCajaEstado');
         route::post('/cajas/obtenerEstadoCajaEstado', 'facturacionController@obtenerEstadoCajaEstado');
         route::post('/cajas/cerrarcajafinal', 'facturacionController@cerrarcajafinal');
