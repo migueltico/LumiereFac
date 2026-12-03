@@ -133,6 +133,11 @@ base de datos y semana. Clase: `config/cache.php`.
   - teclado (Enter/Espacio) en encabezados.
 - La tabla de cajas usa ese plugin y tiene búsqueda local además del filtro
   por rango/mes.
+- El filtro de fechas es ahora un componente reutilizable
+  (`public/assets/js/filtro-fecha.js`) con dos modos, `Por rango` y `Por mes`.
+  Los atajos de período solo rellenan los campos; existe **un único botón
+  “Aplicar filtro”**. Se puede reutilizar en otras secciones pasando
+  `start`, `end` y callbacks `onApply`/`onReset`.
 - Filtro por usuario: solo usuarios con `estado = 1`; lista con buscador y
   scroll, no un `<select>` gigante. El backend vuelve a validar que el usuario
   esté habilitado antes de filtrar.

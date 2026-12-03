@@ -66,3 +66,27 @@
     color: #8a97a6;
     font-size: .8rem;
 }
+
+/* Componente reutilizable de rango/mes (filtro-fecha.js) */
+.ff { background: #fff; border: 1px solid #dce5ee; border-radius: .5rem; padding: .75rem; }
+.ff-tabs { display: inline-flex; background: #edf2f7; border-radius: .4rem; padding: .18rem; gap: .15rem; margin-bottom: .65rem; }
+.ff-tab { border: 0; background: transparent; color: #506176; padding: .35rem .8rem; font-size: .84rem; border-radius: .3rem; cursor: pointer; }
+.ff-tab:hover { color: #0b5e94; }
+.ff-tab.activo { background: #fff; color: #0b5e94; box-shadow: 0 1px 4px rgba(20, 50, 80, .15); font-weight: 600; }
+.ff-campos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .45rem; }
+.ff-campo { margin: 0; }
+.ff-campo > span { display: block; font-size: .76rem; color: #6c7a8a; margin-bottom: .15rem; }
+.ff-campo input { min-width: 145px; }
+.ff-separador { color: #8a97a6; font-size: .8rem; padding-bottom: .35rem; }
+.ff-presets { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .55rem; }
+.ff-mes-control { display: flex; align-items: center; gap: .35rem; }
+.ff-mes-control input { max-width: 165px; }
+.ff-mes-nombre { display: block; margin-top: .3rem; font-size: .8rem; color: #6c7a8a; }
+.ff-pie { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin-top: .65rem; padding-top: .6rem; border-top: 1px solid #edf1f5; }
+.ff-ayuda { font-size: .78rem; color: #7b8a9a; }
+.ff-ayuda.ff-hint-error { color: #c0392b; font-weight: 600; }
+@media (max-width: 767.98px) {
+    .ff-campos { align-items: stretch; }
+    .ff-campo, .ff-campo input { width: 100%; }
+    .ff-separador { display: none; }
+}

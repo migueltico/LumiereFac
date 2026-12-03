@@ -3359,17 +3359,11 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 });
 
 /**
- * Historial de cajas: rango visible, mes completo, búsqueda y filtros.
- * Delegado en #bodyContent para sobrevivir a la navegación AJAX del legacy.
+ * Historial de cajas: componente de fecha unificado, filtro por usuario,
+ * búsqueda local y actualización por AJAX.
  */
 (function () {
 	const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"];
-	const isoDate = (date) => {
-		const y = date.getFullYear();
-		const m = String(date.getMonth() + 1).padStart(2, "0");
-		const d = String(date.getDate()).padStart(2, "0");
-		return `${y}-${m}-${d}`;
-	};
 	const parseIso = (valor) => {
 		const partes = String(valor || "").split("-").map(Number);
 		if (partes.length !== 3 || partes.some((n) => !Number.isFinite(n))) return null;
@@ -3381,25 +3375,6 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		return `${d}/${m}/${y}`;
 	};
 	const nombreMes = (date) => `${MESES[date.getMonth()]} ${date.getFullYear()}`;
-
-	const rangoPreset = (tipo) => {
-		const hoy = new Date();
-		hoy.setHours(0, 0, 0, 0);
-		if (tipo === "mes-actual") {
-			return {
-				start: isoDate(new Date(hoy.getFullYear(), hoy.getMonth(), 1)),
-				end: isoDate(hoy)
-			};
-		}
-		if (tipo === "mes-anterior") {
-			const inicio = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
-			const fin = new Date(hoy.getFullYear(), hoy.getMonth(), 0);
-			return { start: isoDate(inicio), end: isoDate(fin) };
-		}
-		const inicio = new Date(hoy);
-		inicio.setDate(hoy.getDate() - 29);
-		return { start: isoDate(inicio), end: isoDate(hoy) };
-	};
 
 	const tituloRango = (start, end) => {
 		const inicio = parseIso(start);
@@ -3415,12 +3390,9 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 				detalle: `${primerosDias && ultimoDiaDelMes ? "Mes completo" : `Del ${formatoVisible(start)} al ${formatoVisible(end)}`} · ${dias} día(s)`
 			};
 		}
-		if (primerosDias && ultimoDiaDelMes) {
-			return { titulo: `${nombreMes(inicio)} – ${nombreMes(fin)}`, detalle: `Meses completos · ${dias} día(s)` };
-		}
 		return {
 			titulo: `${nombreMes(inicio)} – ${nombreMes(fin)}`,
-			detalle: `Del ${formatoVisible(start)} al ${formatoVisible(end)} · ${dias} día(s)`
+			detalle: `${primerosDias && ultimoDiaDelMes ? "Meses completos" : `Del ${formatoVisible(start)} al ${formatoVisible(end)}`} · ${dias} día(s)`
 		};
 	};
 
@@ -3446,17 +3418,18 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		actualizarResultado(resultado.visibles, resultado.total);
 	};
 
-	const actualizarEtiquetas = () => {
-		const hoy = new Date();
-		const actual = document.getElementById("cajasPresetActual");
-		const anterior = document.getElementById("cajasPresetAnterior");
-		if (actual) actual.textContent = `Este mes · ${nombreMes(hoy)}`;
-		if (anterior) anterior.textContent = `Mes anterior · ${nombreMes(new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1))}`;
-		const mes = document.getElementById("cajasMes");
-		if (mes) {
-			const start = document.getElementById("cajasFiltroStart");
-			if (start && start.value) mes.value = start.value.slice(0, 7);
-		}
+	const mostrarError = (texto) => {
+		const error = document.getElementById("cajasFiltroError");
+		if (!error) return;
+		error.textContent = texto;
+		error.classList.remove("d-none");
+	};
+
+	const limpiarError = () => {
+		const error = document.getElementById("cajasFiltroError");
+		if (!error) return;
+		error.textContent = "";
+		error.classList.add("d-none");
 	};
 
 	const cerrarPanelUsuario = () => {
@@ -3492,6 +3465,86 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		}
 	};
 
+	let componenteFecha = null;
+
+	const rangoActual = () => {
+		if (componenteFecha && typeof componenteFecha.getRange === "function") {
+			return componenteFecha.getRange();
+		}
+		const root = document.getElementById("cajasFiltroFecha");
+		if (!root) return null;
+		return { start: root.dataset.start, end: root.dataset.end, mode: "rango" };
+	};
+
+	const resetUsuario = () => {
+		const usuario = document.getElementById("cajasUsuario");
+		const etiqueta = document.getElementById("cajasUsuarioLabel");
+		if (usuario) usuario.value = "0";
+		if (etiqueta) etiqueta.textContent = "Todos los usuarios";
+		const lista = document.getElementById("cajasUsuarioLista");
+		if (lista) {
+			lista.querySelectorAll(".cajas-usuario-opcion").forEach((opcion) => {
+				opcion.classList.toggle("activo", opcion.dataset.id === "0");
+			});
+		}
+	};
+
+	const cargarFiltro = async (limpiarBusqueda) => {
+		const rango = rangoActual();
+		if (!rango || !rango.start || !rango.end) {
+			return mostrarError("Selecciona un rango o un mes válido.");
+		}
+		if (rango.start > rango.end) {
+			return mostrarError("La fecha inicial no puede ser mayor que la final.");
+		}
+
+		limpiarError();
+		if (componenteFecha && typeof componenteFecha.setLoading === "function") {
+			componenteFecha.setLoading(true);
+		}
+
+		try {
+			const datos = new FormData();
+			datos.append("start", rango.start);
+			datos.append("end", rango.end);
+			const usuario = document.getElementById("cajasUsuario");
+			datos.append("usuario", usuario ? usuario.value || "0" : "0");
+
+			const respuesta = await fetch("/facturacion/cajas/filtrar", { method: "POST", body: datos });
+			if (respuesta.status === 422) {
+				const error = await respuesta.json();
+				throw new Error(error.error || "Rango de fechas inválido.");
+			}
+			if (!respuesta.ok) throw new Error("No se pudo consultar el historial.");
+			const html = await respuesta.text();
+			const contenedor = document.getElementById("cajasHistorial");
+			if (contenedor) contenedor.innerHTML = html;
+
+			const corte = tituloRango(rango.start, rango.end);
+			const tituloHeader = respuesta.headers.get("X-Cajas-Titulo");
+			const detalleHeader = respuesta.headers.get("X-Cajas-Detalle");
+			actualizarCorte(
+				tituloHeader ? decodeURIComponent(tituloHeader) : corte.titulo,
+				detalleHeader ? decodeURIComponent(detalleHeader) : corte.detalle
+			);
+			const cantidad = Number(respuesta.headers.get("X-Cajas-Count") || 0);
+			actualizarResultado(cantidad, cantidad);
+			const resumen = document.getElementById("cajasFiltroResumen");
+			if (resumen) resumen.textContent = `${cantidad} caja(s) · ${formatoVisible(rango.start)} al ${formatoVisible(rango.end)}`;
+			if (limpiarBusqueda) {
+				const buscador = document.getElementById("cajasBuscar");
+				if (buscador) buscador.value = "";
+			}
+			aplicarBusqueda();
+		} catch (error) {
+			mostrarError(error.message || "Error al filtrar las cajas.");
+		} finally {
+			if (componenteFecha && typeof componenteFecha.setLoading === "function") {
+				componenteFecha.setLoading(false);
+			}
+		}
+	};
+
 	const seleccionarUsuario = (id, nombre) => {
 		const hidden = document.getElementById("cajasUsuario");
 		const label = document.getElementById("cajasUsuarioLabel");
@@ -3507,133 +3560,26 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		cargarFiltro(true);
 	};
 
-	const mostrarError = (texto) => {
-		const error = document.getElementById("cajasFiltroError");
-		if (!error) return;
-		error.textContent = texto;
-		error.classList.remove("d-none");
-	};
-
-	const limpiarError = () => {
-		const error = document.getElementById("cajasFiltroError");
-		if (!error) return;
-		error.textContent = "";
-		error.classList.add("d-none");
-	};
-
-	const cargarFiltro = async (limpiarBusqueda) => {
-		const form = document.getElementById("cajasFiltroForm");
-		if (!form) return;
-		const start = document.getElementById("cajasFiltroStart");
-		const end = document.getElementById("cajasFiltroEnd");
-		const inicio = start ? start.value : "";
-		const fin = end ? end.value : "";
-
-		limpiarError();
-		if (!inicio || !fin) return mostrarError("Selecciona la fecha inicial y la final.");
-		if (inicio > fin) return mostrarError("La fecha inicial no puede ser mayor que la final.");
-
-		const boton = document.getElementById("cajasFiltroBtn");
-		const textoOriginal = boton ? boton.innerHTML : "";
-		if (boton) {
-			boton.disabled = true;
-			boton.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Filtrando';
-		}
-
-		try {
-			const respuesta = await fetch("/facturacion/cajas/filtrar", {
-				method: "POST",
-				body: new FormData(form),
-			});
-			if (respuesta.status === 422) {
-				const datos = await respuesta.json();
-				throw new Error(datos.error || "Rango de fechas inválido.");
-			}
-			if (!respuesta.ok) throw new Error("No se pudo consultar el historial.");
-			const html = await respuesta.text();
-			const contenedor = document.getElementById("cajasHistorial");
-			if (contenedor) contenedor.innerHTML = html;
-
-			const corte = tituloRango(inicio, fin);
-			const tituloHeader = respuesta.headers.get("X-Cajas-Titulo");
-			const detalleHeader = respuesta.headers.get("X-Cajas-Detalle");
-			actualizarCorte(
-				tituloHeader ? decodeURIComponent(tituloHeader) : corte.titulo,
-				detalleHeader ? decodeURIComponent(detalleHeader) : corte.detalle
-			);
-			const cantidad = Number(respuesta.headers.get("X-Cajas-Count") || 0);
-			actualizarResultado(cantidad, cantidad);
-			const resumen = document.getElementById("cajasFiltroResumen");
-			if (resumen) resumen.textContent = `${cantidad} caja(s) · ${formatoVisible(inicio)} al ${formatoVisible(fin)}`;
-			const mes = document.getElementById("cajasMes");
-			if (mes) mes.value = inicio.slice(0, 7);
-			if (limpiarBusqueda) {
-				const buscador = document.getElementById("cajasBuscar");
-				if (buscador) buscador.value = "";
-			}
-			aplicarBusqueda();
-		} catch (error) {
-			mostrarError(error.message || "Error al filtrar las cajas.");
-		} finally {
-			if (boton) {
-				boton.disabled = false;
-				boton.innerHTML = textoOriginal;
-			}
-		}
-	};
-
 	const inicializarCajas = () => {
-		if (!document.getElementById("cajasFiltroForm")) return;
-		actualizarEtiquetas();
+		const root = document.getElementById("cajasFiltroFecha");
+		if (!root || typeof window.FiltroFecha !== "function") return;
+		if (!componenteFecha || componenteFecha.root !== root) {
+			const inicio = root.dataset.start || "";
+			const fin = root.dataset.end || "";
+			componenteFecha = new window.FiltroFecha({
+				root: root,
+				start: inicio,
+				end: fin,
+				onApply: () => cargarFiltro(true),
+				onReset: () => {
+					resetUsuario();
+					cargarFiltro(true);
+				}
+			});
+			window.cajasFiltroFecha = componenteFecha;
+		}
 		aplicarBusqueda();
 	};
-
-	$("#bodyContent").on("submit", "#cajasFiltroForm", function (e) {
-		e.preventDefault();
-		cargarFiltro(true);
-	});
-
-	$("#bodyContent").on("click", ".cajasPreset", function () {
-		const rango = rangoPreset(this.dataset.range);
-		const start = document.getElementById("cajasFiltroStart");
-		const end = document.getElementById("cajasFiltroEnd");
-		if (start) start.value = rango.start;
-		if (end) end.value = rango.end;
-		const buscador = document.getElementById("cajasBuscar");
-		if (buscador) buscador.value = "";
-		cargarFiltro(true);
-	});
-
-	$("#bodyContent").on("click", "#cajasVerMes", function () {
-		const mes = document.getElementById("cajasMes");
-		if (!mes || !/^\d{4}-\d{2}$/.test(mes.value || "")) {
-			return mostrarError("Selecciona un mes válido.");
-		}
-		const partes = mes.value.split("-").map(Number);
-		const inicio = `${partes[0]}-${String(partes[1]).padStart(2, "0")}-01`;
-		const ultimoDia = new Date(partes[0], partes[1], 0).getDate();
-		const fin = `${partes[0]}-${String(partes[1]).padStart(2, "0")}-${ultimoDia}`;
-		const start = document.getElementById("cajasFiltroStart");
-		const end = document.getElementById("cajasFiltroEnd");
-		if (start) start.value = inicio;
-		if (end) end.value = fin;
-		cargarFiltro(true);
-	});
-
-	$("#bodyContent").on("click", "#cajasFiltroLimpiar", function () {
-		const rango = rangoPreset("ultimos-30");
-		const start = document.getElementById("cajasFiltroStart");
-		const end = document.getElementById("cajasFiltroEnd");
-		if (start) start.value = rango.start;
-		if (end) end.value = rango.end;
-		const buscador = document.getElementById("cajasBuscar");
-		if (buscador) buscador.value = "";
-		const usuario = document.getElementById("cajasUsuario");
-		if (usuario) usuario.value = "0";
-		const etiqueta = document.getElementById("cajasUsuarioLabel");
-		if (etiqueta) etiqueta.textContent = "Todos los usuarios";
-		cargarFiltro(true);
-	});
 
 	$("#bodyContent").on("click", "#cajasUsuarioToggle", function (evento) {
 		evento.stopPropagation();
@@ -3670,16 +3616,11 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 
 	$("#bodyContent").on("input keyup", "#cajasBuscar", aplicarBusqueda);
 
-	// La vista se inyecta por AJAX después de cargar este script.
-	// Se usa un evento explícito al terminar la carga para NO observar
-	// mutaciones del DOM (un MutationObserver aquí se retroalimentaba con
-	// los cambios de la tabla y congelaba la página).
 	document.addEventListener("pagina:cargada", function () {
-		if (document.getElementById("cajasFiltroForm")) {
+		if (document.getElementById("cajasFiltroFecha")) {
 			inicializarCajas();
 		}
 	});
 	$(document).ready(inicializarCajas);
 })();
-
 

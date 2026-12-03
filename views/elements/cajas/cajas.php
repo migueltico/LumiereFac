@@ -85,23 +85,20 @@
             border-radius: .55rem;
             padding: .85rem;
         }
-        .cajas-filtro-form {
+        .cajas-filtros-secundarios {
             display: flex;
             flex-wrap: wrap;
-            gap: .5rem;
+            gap: .65rem;
             align-items: flex-end;
-            margin-bottom: 0;
+            margin-top: .75rem;
+            padding-top: .75rem;
+            border-top: 1px solid #e7edf3;
         }
-        .cajas-filtro-form label {
-            margin: 0;
-            font-size: .78rem;
-            color: #5f6b7a;
+        .cajas-filtros-secundarios .cajas-buscador {
+            flex: 1 1 230px;
         }
-        .cajas-filtro-form input[type="date"],
-        .cajas-filtro-form input[type="month"] {
-            display: block;
-            margin-top: .2rem;
-            min-width: 142px;
+        .cajas-filtros-secundarios .cajas-filtro-resumen {
+            margin-left: auto;
         }
         .cajas-filtro-resumen {
             margin-left: auto;
@@ -271,28 +268,11 @@
                 </div>
 
                 <div class="cajas-filtro-panel">
-                    <form id="cajasFiltroForm" class="cajas-filtro-form">
-                        <label>
-                            Desde
-                            <input type="date" class="form-control form-control-sm" name="start" id="cajasFiltroStart"
-                                   value="<?= htmlspecialchars($cajasRangoInicio ?? date('Y-m-d', strtotime('-1 month')), ENT_QUOTES, 'UTF-8') ?>" required>
-                        </label>
-                        <label>
-                            Hasta
-                            <input type="date" class="form-control form-control-sm" name="end" id="cajasFiltroEnd"
-                                   value="<?= htmlspecialchars($cajasRangoFin ?? date('Y-m-d'), ENT_QUOTES, 'UTF-8') ?>" required>
-                        </label>
-                        <label>
-                            Mes completo
-                            <input type="month" class="form-control form-control-sm" id="cajasMes"
-                                   value="<?= htmlspecialchars(substr($cajasRangoInicio ?? date('Y-m-d'), 0, 7), ENT_QUOTES, 'UTF-8') ?>">
-                        </label>
-                        <button type="button" class="btn btn-outline-primary btn-sm" id="cajasVerMes">
-                            <i class="bi bi-calendar3"></i> Ver mes
-                        </button>
-                        <button type="submit" class="btn btn-primary btn-sm" id="cajasFiltroBtn">
-                            <i class="bi bi-search"></i> Aplicar rango
-                        </button>
+                    <div id="cajasFiltroFecha"
+                         data-start="<?= htmlspecialchars($cajasRangoInicio ?? date('Y-m-d', strtotime('-1 month')), ENT_QUOTES, 'UTF-8') ?>"
+                         data-end="<?= htmlspecialchars($cajasRangoFin ?? date('Y-m-d'), ENT_QUOTES, 'UTF-8') ?>"></div>
+
+                    <div class="cajas-filtros-secundarios">
                         <div class="cajas-usuario-filtro">
                             <label for="cajasUsuarioToggle">Usuario</label>
                             <button type="button" class="cajas-usuario-toggle" id="cajasUsuarioToggle"
@@ -324,13 +304,6 @@
                         <span id="cajasFiltroResumen" class="cajas-filtro-resumen">
                             <?= count($cajaslast) ?> caja(s) · <?= htmlspecialchars(date('d/m/Y', strtotime($cajasRangoInicio ?? 'now'))) ?> al <?= htmlspecialchars(date('d/m/Y', strtotime($cajasRangoFin ?? 'now'))) ?>
                         </span>
-                    </form>
-                    <div class="cajas-atajos mt-2">
-                        <span class="text-muted small">Períodos rápidos:</span>
-                        <button type="button" class="btn btn-outline-secondary btn-sm cajasPreset" data-range="mes-actual" id="cajasPresetActual">Este mes</button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm cajasPreset" data-range="mes-anterior" id="cajasPresetAnterior">Mes anterior</button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm cajasPreset" data-range="ultimos-30" id="cajasPreset30">Últimos 30 días</button>
-                        <button type="button" class="btn btn-link btn-sm" id="cajasFiltroLimpiar">Restablecer</button>
                     </div>
                 </div>
                 <div id="cajasFiltroError" class="alert alert-danger py-2 d-none" role="alert"></div>
