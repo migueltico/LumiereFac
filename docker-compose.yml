@@ -6,8 +6,9 @@ services:
     container_name: lumiere_alajuela
     restart: unless-stopped
     ports:
-      # Solo accesible desde Nginx/proxy local; nunca directo a Internet.
-      - "127.0.0.1:82:80"
+      # Acceso público directo por IP:82 (los archivos internos quedan
+      # bloqueados por .htaccess y Nginx). MySQL 3305 sigue solo local.
+      - "82:80"
     environment:
       MYSQL_HOST: "db"  # Sigue funcionando internamente con este alias
       MYSQL_USER: "admin_user"
