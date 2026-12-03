@@ -85,7 +85,7 @@
             position: absolute;
             inset: 0 auto 0 0;
             width: 4px;
-            background: linear-gradient(180deg, #2b9fe3, #176fa9);
+            background: #2b9fe3;
         }
         .caja-card:hover {
             transform: translateY(-2px);
@@ -97,10 +97,10 @@
             box-shadow: 0 8px 22px rgba(23, 111, 169, .14);
         }
         .caja-card--pendiente::before {
-            background: linear-gradient(180deg, #f5b84b, #d9941c);
+            background: #e0a12d;
         }
         .caja-card--cerrada::before {
-            background: linear-gradient(180deg, #a7b6c5, #73879a);
+            background: #8195a7;
         }
         .caja-card-top {
             display: flex;
@@ -162,7 +162,7 @@
             align-items: center;
             justify-content: center;
             border-radius: 50%;
-            background: linear-gradient(135deg, #eaf6fd, #d7edfb);
+            background: #e8f4fc;
             color: #126b9d;
             font-size: .8rem;
             font-weight: 800;
@@ -228,7 +228,7 @@
             color: #8a5d0b;
         }
         .cajas-corte {
-            background: linear-gradient(135deg, #0f2f4f 0%, #1b4f72 100%);
+            background: #123b56;
             color: #fff;
             border-radius: .65rem;
             padding: 1rem 1.25rem;
@@ -418,7 +418,7 @@
         }
         .cajas-filtro-panel {
             padding: 1rem;
-            background: linear-gradient(180deg, #fbfdff 0%, #f6fafc 100%);
+            background: #f8fbfd;
             border-color: #e1eaf2;
             border-radius: .65rem;
         }
@@ -611,3 +611,8 @@
 
 <?php include_once(self::modal('modalAddCaja')) ?>
 <?php include_once(self::modal('modalCerrarCaja')) ?>
+
+
+
+
+

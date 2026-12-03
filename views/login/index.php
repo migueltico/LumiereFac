@@ -172,8 +172,8 @@
 
     .wrapper {
       background: #0d67cc;
-      background: -webkit-gradient(linear, left top, right bottom, from(#0d67cc), to(#14a6ff));
-      background: linear-gradient(to bottom, #0d67cc 0%, #14a6ff 100%);
+      background: #0b2b47;
+      background: #0b2b47;
       position: absolute;
       top: 0;
       left: 0;
@@ -429,15 +429,9 @@
       color: #eaf5ff !important;
       background: #071a2b !important;
     }
-    .wrapper {
-      background: radial-gradient(circle at 15% 10%, rgba(31, 131, 196, .35), transparent 34%),
-                  linear-gradient(135deg, #071a2b 0%, #0b2b47 48%, #0d4d6e 100%) !important;
-    }
-    .container h1 {
-      color: #f5fbff !important;
-      font-weight: 700 !important;
-      letter-spacing: -.03em;
-      text-shadow: 0 6px 22px rgba(0, 0, 0, .22);
+    .wrapper
+    {
+      background: #0b2b47 !important;
     }
     .form {
       background: rgba(9, 32, 52, .62) !important;
@@ -470,7 +464,7 @@
       background: #ffffff;
     }
     #login-button {
-      background: linear-gradient(180deg, #38bdf0 0%, #1583be 100%) !important;
+      background: #1f93c9 !important;
       color: #ffffff !important;
       border: 0 !important;
       border-radius: 10px !important;
@@ -500,3 +494,6 @@
 </body>
 
 </html>
+
+
+

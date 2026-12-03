@@ -91,7 +91,7 @@ a:hover {
 /* ------------------------------ Topbar ------------------------------ */
 .topbar,
 .topbar.bg-primary {
-    background: linear-gradient(100deg, #0b2237 0%, #0f3b5e 55%, #12628f 100%) !important;
+    background: #0d2c46 !important;
     border-bottom: 1px solid rgba(255, 255, 255, .08);
     box-shadow: 0 3px 14px rgba(8, 27, 44, .16);
 }
@@ -112,7 +112,7 @@ a:hover {
 
 /* ------------------------------ Sidebar ----------------------------- */
 .lateral {
-    background: linear-gradient(180deg, #0b2237 0%, #0d2b44 55%, #0b2338 100%) !important;
+    background: #0b2237 !important;
     box-shadow: inset -1px 0 0 rgba(255, 255, 255, .06);
 }
 
@@ -249,14 +249,14 @@ label {
 .btn-primary {
     color: #fff !important;
     border-color: var(--ui-primary) !important;
-    background: linear-gradient(180deg, #2b9bdd 0%, var(--ui-primary-600) 100%) !important;
+    background: var(--ui-primary-600) !important;
     box-shadow: 0 3px 10px rgba(22, 107, 158, .22);
 }
 
 .btn-primary:hover,
 .btn-primary:focus {
     border-color: var(--ui-primary-700) !important;
-    background: linear-gradient(180deg, #238ecf 0%, var(--ui-primary-700) 100%) !important;
+    background: var(--ui-primary-700) !important;
     box-shadow: 0 6px 16px rgba(22, 107, 158, .28);
 }
 
@@ -273,26 +273,26 @@ label {
 
 .btn-success {
     border-color: #157a56 !important;
-    background: linear-gradient(180deg, #25a97c, #18875e) !important;
+    background: #18875e !important;
     color: #fff !important;
     box-shadow: 0 3px 10px rgba(24, 135, 94, .18);
 }
 
 .btn-info {
     border-color: #0e7f94 !important;
-    background: linear-gradient(180deg, #1aa7bd, #0e7f94) !important;
+    background: #0e7f94 !important;
     color: #fff !important;
 }
 
 .btn-warning {
     border-color: #b47c0d !important;
-    background: linear-gradient(180deg, #e0a82f, #bc840f) !important;
+    background: #bc840f !important;
     color: #fff !important;
 }
 
 .btn-danger {
     border-color: #b83a3a !important;
-    background: linear-gradient(180deg, #e25a5a, #c74444) !important;
+    background: #c74444 !important;
     color: #fff !important;
 }
 
@@ -500,7 +500,7 @@ label {
 
 .modal-header {
     border-bottom: 1px solid var(--ui-border);
-    background: linear-gradient(180deg, #fff, #fbfdff);
+    background: #ffffff;
 }
 
 .modal-title {
@@ -614,20 +614,20 @@ hr {
 .sec-toolbar,
 .cajas-filtro-panel,
 .ff {
-    background: linear-gradient(180deg, #fbfdff 0%, #f6fafc 100%);
+    background: #f8fbfd;
     border-color: var(--ui-border);
 }
 
 .sec-acciones .btn-primary {
-    background: linear-gradient(180deg, #2b9bdd 0%, var(--ui-primary-600) 100%);
+    background: var(--ui-primary-600);
 }
 
 .sec-acciones .btn-primary:hover {
-    background: linear-gradient(180deg, #238ecf 0%, var(--ui-primary-700) 100%);
+    background: var(--ui-primary-700);
 }
 
 .tabla-paginacion .page-item.active .page-link {
-    background: linear-gradient(180deg, #2b9bdd, var(--ui-primary-600));
+    background: var(--ui-primary-600);
     border-color: var(--ui-primary-600);
 }
 
@@ -636,7 +636,7 @@ hr {
 }
 
 .ff-pie .btn-primary {
-    background: linear-gradient(180deg, #2b9bdd, var(--ui-primary-600));
+    background: var(--ui-primary-600);
 }
 
 .cajas-usuario-toggle:hover,
@@ -647,4 +647,17 @@ hr {
 }
 
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
 
