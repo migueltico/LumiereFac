@@ -32,10 +32,21 @@
                     </div>
                     <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12">
                         <div class="form-group col-lg-12 col-md-12 col-sm-12">
+                            <?php
+                            $usuariosModal = $users;
+                            usort($usuariosModal, function ($a, $b) {
+                                $actual = (int) $_SESSION['id'];
+                                if ((int) $a['idusuario'] === $actual) return -1;
+                                if ((int) $b['idusuario'] === $actual) return 1;
+                                return strcasecmp((string) $a['nombre'], (string) $b['nombre']);
+                            });
+                            ?>
                             <select class="custom-select" id="cbSelectuser" name="userId">
-                                <option selected disabled value="0">Seleccione un usuario</option>
-                                <?php foreach ($users as $user) : ?>
-                                    <option value="<?= $user['idusuario'] ?>"><?= $user['nombre'] ?> (<?= $user['roles'] ?>)</option>
+                                <option disabled value="0">Seleccione un usuario</option>
+                                <?php foreach ($usuariosModal as $user) : ?>
+                                    <option value="<?= (int) $user['idusuario'] ?>" <?= (int) $user['idusuario'] === (int) $_SESSION['id'] ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars((string) $user['nombre'], ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars((string) $user['roles'], ENT_QUOTES, 'UTF-8') ?>)
+                                    </option>
                                 <?php endforeach; ?>
                             </select>
                         </div>

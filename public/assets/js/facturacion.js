@@ -2774,33 +2774,58 @@ function abrirCaja() {
 	let monto = parseInt(document.getElementById("cajas_monto").value);
 	let user = parseInt(cb.options[cb.selectedIndex].value);
 	if (user !== 0 && !isNaN(monto)) {
-		fetch("/facturacion/cajas/abrirCaja", {
-			method: "POST",
-			body: formData,
-		})
-			.then((resp) => resp.json())
-			.then((resp) => {
-				if (resp.error == "00000") {
-					$("#cajas_addcaja").modal("toggle");
-					form.reset();
-					loadPage(null, "/facturacion/cajas");
-					Swal.fire({
-						position: "top",
-						title: `Se creo caja Correctamente`,
-						icon: "success",
-						confirmButtonText: "OK",
-						timer: 2500,
-						timerProgressBar: true,
-					});
-				}
-			});
+		Swal.fire({
+			title: "¿Deseas abrir esta caja?",
+			text: "Se va a crear y abrir la caja con el monto inicial indicado.",
+			icon: "question",
+			showCancelButton: true,
+			confirmButtonText: "Sí, abrir caja",
+			cancelButtonText: "Cancelar",
+			confirmButtonColor: "#1f83c4",
+			cancelButtonColor: "#6e8193",
+		}).then((resultado) => {
+			if (!resultado.isConfirmed) return;
+			fetch("/facturacion/cajas/abrirCaja", {
+				method: "POST",
+				body: formData,
+			})
+				.then((resp) => resp.json())
+				.then((resp) => {
+					if (resp.error == "00000") {
+						$("#cajas_addcaja").modal("toggle");
+						form.reset();
+						loadPage(null, "/facturacion/cajas");
+						Swal.fire({
+							position: "top",
+							title: `Se creó la caja correctamente`,
+							icon: "success",
+							confirmButtonText: "OK",
+							timer: 2500,
+							timerProgressBar: true,
+						});
+					}
+				});
+		});
 	} else {
-		alert("Debe rellenar los campos con la informacion correcta");
+		Swal.fire("Datos incompletos", "Selecciona un usuario y escribe un monto inicial válido.", "warning");
 	}
 }
 $("#bodyContent").on("click", ".btnAbrirCajaEstado", function (e) {
-	let id = this.dataset.caja;
-	AbrirCajaEstado(id);
+	const id = this.dataset.caja;
+	Swal.fire({
+		title: "¿Deseas abrir esta caja?",
+		text: "La caja quedará habilitada para facturar.",
+		icon: "question",
+		showCancelButton: true,
+		confirmButtonText: "Sí, abrir caja",
+		cancelButtonText: "Cancelar",
+		confirmButtonColor: "#1f83c4",
+		cancelButtonColor: "#6e8193",
+	}).then((resultado) => {
+		if (resultado.isConfirmed) {
+			AbrirCajaEstado(id);
+		}
+	});
 });
 $("#bodyContent").on("click", ".btnCancelarCajaPendiente", function (e) {
 	const id = this.dataset.caja;

@@ -64,7 +64,13 @@ class route
                 //["return" => true,"send_json_error"=>true, "send_msg" =>true,"msg"=>"No tienes una caja asignada"]
                 if ($GLOBALS['middleware_active']) {
                     $result = route::middleware_exc($GLOBALS['middleware_array']);
-                    if (!$result['return']) {
+                    if (!is_array($result) || empty($result['return'])) {
+                        $GLOBALS["error404"] = false;
+                        if (is_array($result) && !empty($result['send_json_error'])) {
+                            $GLOBALS["errorMsg"]['send_msg'] = true;
+                            $GLOBALS["errorMsg"]['data'] = $result['data'] ?? null;
+                            $GLOBALS["errorMsg"]['url'] = $result['url'] ?? 'error404';
+                        }
                         return;
                     }
 
@@ -73,11 +79,14 @@ class route
                 //*Verifica si cada Ruta tiene Middlewares individuales
                 if (!empty($middlewares)) {
                     $result = route::middleware_exc($middlewares);
-                    if (!$result['return']) {
-                        if ($result['send_json_error']) {
+                    if (!is_array($result) || empty($result['return'])) {
+                        // Si falla un middleware de ruta, la petición debe
+                        // renderizar la vista de error; antes quedaba en blanco.
+                        $GLOBALS["error404"] = false;
+                        if (is_array($result) && !empty($result['send_json_error'])) {
                             $GLOBALS["errorMsg"]['send_msg'] = true;
-                            $GLOBALS["errorMsg"]['data'] = $result['data'];
-                            $GLOBALS["errorMsg"]['url'] = $result['url'];
+                            $GLOBALS["errorMsg"]['data'] = $result['data'] ?? null;
+                            $GLOBALS["errorMsg"]['url'] = $result['url'] ?? 'error404';
                         }
                         return;
                     }
@@ -99,14 +108,26 @@ class route
                 //*Verifica si la url se encuntra dentro de un grupo de middleware
                 if ($GLOBALS['middleware_active']) {
                     $result = route::middleware_exc($GLOBALS['middleware_array'], $hasVar["vars"]);
-                    if (!$result) {
+                    if (!is_array($result) || empty($result['return'])) {
+                        $GLOBALS["error404"] = false;
+                        if (is_array($result) && !empty($result['send_json_error'])) {
+                            $GLOBALS["errorMsg"]['send_msg'] = true;
+                            $GLOBALS["errorMsg"]['data'] = $result['data'] ?? null;
+                            $GLOBALS["errorMsg"]['url'] = $result['url'] ?? 'error404';
+                        }
                         return;
                     }
                 }
                 //*Verifica si cada Ruta tiene Middlewares individuales
                 if (!empty($middlewares)) {
                     $result = route::middleware_exc($middlewares, $hasVar["vars"]);
-                    if (!$result) {
+                    if (!is_array($result) || empty($result['return'])) {
+                        $GLOBALS["error404"] = false;
+                        if (is_array($result) && !empty($result['send_json_error'])) {
+                            $GLOBALS["errorMsg"]['send_msg'] = true;
+                            $GLOBALS["errorMsg"]['data'] = $result['data'] ?? null;
+                            $GLOBALS["errorMsg"]['url'] = $result['url'] ?? 'error404';
+                        }
                         return;
                     }
                 }
