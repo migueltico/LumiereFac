@@ -7,8 +7,13 @@ $(document).ready(function () {
         let ctx2 = document.getElementById("getLastWeekSales").getContext("2d");
         let columnsName = []
 
-
-
+        // Al refrescar el caché se vuelven a dibujar los gráficos.
+        if (window.__dashboardCharts && window.__dashboardCharts.length) {
+            window.__dashboardCharts.forEach((chart) => {
+                try { chart.destroy(); } catch (error) { /* gráfico ya eliminado */ }
+            });
+        }
+        window.__dashboardCharts = [];
 
         let myChart1 = new Chart(ctx1, {
             type: "pie",
@@ -99,10 +104,59 @@ $(document).ready(function () {
 
             }
         });
+        window.__dashboardCharts = [myChart1, myChart2];
+        actualizarEstadoCache();
     }
+
+    const formatoDuracion = (segundos) => {
+        const total = Math.max(0, Number(segundos) || 0);
+        const horas = Math.floor(total / 3600);
+        const minutos = Math.floor((total % 3600) / 60);
+        if (horas > 0) return `${horas} h ${minutos} min`;
+        return `${minutos} min`;
+    };
+
+    async function actualizarEstadoCache() {
+        const info = document.getElementById("dashboardCacheInfo");
+        if (!info) return;
+        try {
+            const respuesta = await fetch("/estadisticas/cache-status", { method: "POST" });
+            if (!respuesta.ok) throw new Error("sin respuesta");
+            const datos = await respuesta.json();
+            const entradas = [datos.masVendidos, datos.semana];
+            const activas = entradas.filter((entrada) => entrada && entrada.existe);
+            if (!activas.length) {
+                info.textContent = "Caché vacío · los datos se están generando";
+                return;
+            }
+            const edad = Math.max(...activas.map((entrada) => Number(entrada.edad) || 0));
+            const restante = Math.min(...activas.map((entrada) => Number(entrada.restante) || 0));
+            info.textContent = `Caché: ${formatoDuracion(edad)} usados · quedan ${formatoDuracion(restante)} (TTL ${formatoDuracion(datos.ttl)})`;
+        } catch (error) {
+            info.textContent = "No se pudo consultar el estado del caché";
+        }
+    }
+
+    $("#dashboardCacheRefresh").on("click", async function () {
+        const boton = this;
+        const texto = boton.innerHTML;
+        boton.disabled = true;
+        boton.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Actualizando';
+        try {
+            const respuesta = await fetch("/estadisticas/refresh-cache", { method: "POST" });
+            if (!respuesta.ok) throw new Error("No se pudo refrescar");
+            await startChars();
+            await actualizarEstadoCache();
+        } catch (error) {
+            Swal.fire("Caché", "No se pudo refrescar el caché.", "error");
+        } finally {
+            boton.disabled = false;
+            boton.innerHTML = texto;
+        }
+    });
+
     startChars()
-
-
+    setInterval(actualizarEstadoCache, 60000)
 })
 async function getMoreSalesPerMonth() {
     let data = await fetch("/estadisticas/getMoreSalesPerMonth", {

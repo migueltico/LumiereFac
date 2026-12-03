@@ -638,7 +638,7 @@ class facturacionModel
     /**
      * Historial de cajas cerradas en un rango de fechas (inclusive).
      */
-    public static function getCajasByRange($start, $end)
+    public static function getCajasByRange($start, $end, $usuarioId = 0)
     {
         $con = new conexion();
         $sql = "SELECT c.idcaja, u.nombre, c.caja_base, c.efectivo, c.tarjetas,
@@ -647,9 +647,14 @@ class facturacionModel
                 FROM cajas c
                 INNER JOIN usuario u ON c.idusuario_openbox = u.idusuario
                 WHERE c.fecha_init BETWEEN :start AND :end
-                  AND c.estado = 3
-                ORDER BY c.idcaja DESC";
-        return $con->SQND_PARAMS($sql, array(':start' => $start, ':end' => $end));
+                  AND c.estado = 3";
+        $parametros = array(':start' => $start, ':end' => $end);
+        if ((int) $usuarioId > 0) {
+            $sql .= " AND c.idusuario_openbox = :usuario";
+            $parametros[':usuario'] = (int) $usuarioId;
+        }
+        $sql .= " ORDER BY c.idcaja DESC";
+        return $con->SQND_PARAMS($sql, $parametros);
     }
     public static function cerrarCajafinal($datos)
     {

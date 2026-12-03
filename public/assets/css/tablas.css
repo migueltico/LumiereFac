@@ -46,3 +46,23 @@
     border-bottom: 1px solid rgb(128, 128, 128);
     cursor: pointer;
 }
+/* Ordenamiento accesible de tablas (main.js) */
+.table.sort thead th {
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+.table.sort thead th.sorted-asc::after {
+    content: " ↑";
+    color: #0192ec;
+    font-weight: 700;
+}
+.table.sort thead th.sorted-desc::after {
+    content: " ↓";
+    color: #0192ec;
+    font-weight: 700;
+}
+.table-sort-hint {
+    color: #8a97a6;
+    font-size: .8rem;
+}

@@ -3,26 +3,26 @@ $mostrarTotal = array_key_exists("caja_ver_total_facturado", $_SESSION['permisos
 $columnas = $mostrarTotal ? 10 : 9;
 ?>
 <div class="table-responsive">
-    <table class="table table-sm table-hover cajas-historial" id="cajasHistorialTabla">
+    <table class="table table-sm table-hover cajas-historial table sort" id="cajasHistorialTabla" data-table-key="cajas">
         <thead>
             <tr>
-                <th scope="col" class="text-center"># Caja</th>
-                <th scope="col">Usuario</th>
+                <th scope="col" class="text-center" data-type="1"># Caja</th>
+                <th scope="col" data-type="0">Usuario</th>
                 <?php if ($mostrarTotal) : ?>
-                    <th scope="col" class="text-center">Total Facturado</th>
+                    <th scope="col" class="text-center" data-type="1">Total Facturado</th>
                 <?php endif; ?>
-                <th scope="col" class="text-center">Monto Base</th>
-                <th scope="col" class="text-center">Efectivo</th>
-                <th scope="col" class="text-center">Tarjetas</th>
-                <th scope="col" class="text-center">Transferencias</th>
-                <th scope="col" class="text-center">Diferencia</th>
-                <th scope="col">Comentario</th>
-                <th scope="col" class="text-center">Fecha</th>
+                <th scope="col" class="text-center" data-type="1">Monto Base</th>
+                <th scope="col" class="text-center" data-type="1">Efectivo</th>
+                <th scope="col" class="text-center" data-type="1">Tarjetas</th>
+                <th scope="col" class="text-center" data-type="1">Transferencias</th>
+                <th scope="col" class="text-center" data-type="1">Diferencia</th>
+                <th scope="col" data-type="0">Comentario</th>
+                <th scope="col" class="text-center" data-type="1" data-inner="1">Fecha</th>
             </tr>
         </thead>
         <tbody>
             <?php if (empty($cajaslast)) : ?>
-                <tr>
+                <tr class="cajas-empty-row" data-empty="1">
                     <td colspan="<?= $columnas ?>" class="text-center text-muted py-4">
                         No hay cajas cerradas en el rango seleccionado.
                     </td>
@@ -31,26 +31,27 @@ $columnas = $mostrarTotal ? 10 : 9;
                 <?php foreach ($cajaslast as $caja) : ?>
                     <?php
                     $fecha = !empty($caja['fecha_init']) ? date("d-M-Y", strtotime($caja['fecha_init'])) : '';
+                    $timestamp = !empty($caja['fecha_init']) ? strtotime($caja['fecha_init']) : 0;
                     $comentario = trim((string) ($caja['comentario'] ?? ''));
                     $diferencia = (float) ($caja['diferencia'] ?? 0);
                     ?>
                     <tr>
-                        <td class="text-center"><?= (int) ($caja['idcaja'] ?? 0) ?></td>
+                        <td class="text-center" data-value="<?= (int) ($caja['idcaja'] ?? 0) ?>"><?= (int) ($caja['idcaja'] ?? 0) ?></td>
                         <td><?= htmlspecialchars((string) ($caja['nombre'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                         <?php if ($mostrarTotal) : ?>
-                            <td class="text-center"><strong><?= number_format((float) ($caja['total_facturado'] ?? 0), 2, ".", ",") ?></strong></td>
+                            <td class="text-center" data-value="<?= (float) ($caja['total_facturado'] ?? 0) ?>"><strong><?= number_format((float) ($caja['total_facturado'] ?? 0), 2, ".", ",") ?></strong></td>
                         <?php endif; ?>
-                        <td class="text-center text-success"><strong><?= number_format((float) ($caja['caja_base'] ?? 0), 2, ".", ",") ?></strong></td>
-                        <td class="text-center"><strong><?= number_format((float) ($caja['efectivo'] ?? 0), 2, ".", ",") ?></strong></td>
-                        <td class="text-center"><strong><?= number_format((float) ($caja['tarjetas'] ?? 0), 2, ".", ",") ?></strong></td>
-                        <td class="text-center"><strong><?= number_format((float) ($caja['transferencias'] ?? 0), 2, ".", ",") ?></strong></td>
-                        <td class="text-center <?= $diferencia >= 0 ? 'text-success' : 'text-danger' ?>">
+                        <td class="text-center text-success" data-value="<?= (float) ($caja['caja_base'] ?? 0) ?>"><strong><?= number_format((float) ($caja['caja_base'] ?? 0), 2, ".", ",") ?></strong></td>
+                        <td class="text-center" data-value="<?= (float) ($caja['efectivo'] ?? 0) ?>"><strong><?= number_format((float) ($caja['efectivo'] ?? 0), 2, ".", ",") ?></strong></td>
+                        <td class="text-center" data-value="<?= (float) ($caja['tarjetas'] ?? 0) ?>"><strong><?= number_format((float) ($caja['tarjetas'] ?? 0), 2, ".", ",") ?></strong></td>
+                        <td class="text-center" data-value="<?= (float) ($caja['transferencias'] ?? 0) ?>"><strong><?= number_format((float) ($caja['transferencias'] ?? 0), 2, ".", ",") ?></strong></td>
+                        <td class="text-center <?= $diferencia >= 0 ? 'text-success' : 'text-danger' ?>" data-value="<?= $diferencia ?>">
                             <strong><?= number_format($diferencia, 2, ".", ",") ?></strong>
                         </td>
-                        <td class="cajas-comentario">
+                        <td class="cajas-comentario" data-value="<?= htmlspecialchars($comentario, ENT_QUOTES, 'UTF-8') ?>">
                             <?= $comentario === '' ? '<i class="text-muted">Sin comentarios</i>' : nl2br(htmlspecialchars($comentario, ENT_QUOTES, 'UTF-8')) ?>
                         </td>
-                        <td class="text-center"><?= $fecha ?></td>
+                        <td class="text-center" data-value="<?= $timestamp ?>"><?= $fecha ?></td>
                     </tr>
                 <?php endforeach; ?>
             <?php endif; ?>

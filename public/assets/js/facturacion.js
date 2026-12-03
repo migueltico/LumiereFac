@@ -3359,28 +3359,37 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 });
 
 /**
- * Filtros del historial de cajas.
- * Se mantiene delegado en #bodyContent porque la vista se recarga por AJAX.
+ * Historial de cajas: rango visible, mes completo, búsqueda y filtros.
+ * Delegado en #bodyContent para sobrevivir a la navegación AJAX del legacy.
  */
 (function () {
+	const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Setiembre", "Octubre", "Noviembre", "Diciembre"];
 	const isoDate = (date) => {
 		const y = date.getFullYear();
 		const m = String(date.getMonth() + 1).padStart(2, "0");
 		const d = String(date.getDate()).padStart(2, "0");
 		return `${y}-${m}-${d}`;
 	};
-
+	const parseIso = (valor) => {
+		const partes = String(valor || "").split("-").map(Number);
+		if (partes.length !== 3 || partes.some((n) => !Number.isFinite(n))) return null;
+		return new Date(partes[0], partes[1] - 1, partes[2]);
+	};
 	const formatoVisible = (valor) => {
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(valor || "")) return valor || "";
 		const [y, m, d] = valor.split("-");
 		return `${d}/${m}/${y}`;
 	};
+	const nombreMes = (date) => `${MESES[date.getMonth()]} ${date.getFullYear()}`;
 
 	const rangoPreset = (tipo) => {
 		const hoy = new Date();
 		hoy.setHours(0, 0, 0, 0);
 		if (tipo === "mes-actual") {
-			return { start: isoDate(new Date(hoy.getFullYear(), hoy.getMonth(), 1)), end: isoDate(hoy) };
+			return {
+				start: isoDate(new Date(hoy.getFullYear(), hoy.getMonth(), 1)),
+				end: isoDate(hoy)
+			};
 		}
 		if (tipo === "mes-anterior") {
 			const inicio = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
@@ -3390,6 +3399,112 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		const inicio = new Date(hoy);
 		inicio.setDate(hoy.getDate() - 29);
 		return { start: isoDate(inicio), end: isoDate(hoy) };
+	};
+
+	const tituloRango = (start, end) => {
+		const inicio = parseIso(start);
+		const fin = parseIso(end);
+		if (!inicio || !fin) return { titulo: "Período seleccionado", detalle: "" };
+		const dias = Math.round((fin - inicio) / 86400000) + 1;
+		const mismoMes = inicio.getMonth() === fin.getMonth() && inicio.getFullYear() === fin.getFullYear();
+		const primerosDias = inicio.getDate() === 1;
+		const ultimoDiaDelMes = fin.getDate() === new Date(fin.getFullYear(), fin.getMonth() + 1, 0).getDate();
+		if (mismoMes) {
+			return {
+				titulo: nombreMes(inicio),
+				detalle: `${primerosDias && ultimoDiaDelMes ? "Mes completo" : `Del ${formatoVisible(start)} al ${formatoVisible(end)}`} · ${dias} día(s)`
+			};
+		}
+		if (primerosDias && ultimoDiaDelMes) {
+			return { titulo: `${nombreMes(inicio)} – ${nombreMes(fin)}`, detalle: `Meses completos · ${dias} día(s)` };
+		}
+		return {
+			titulo: `${nombreMes(inicio)} – ${nombreMes(fin)}`,
+			detalle: `Del ${formatoVisible(start)} al ${formatoVisible(end)} · ${dias} día(s)`
+		};
+	};
+
+	const actualizarCorte = (titulo, detalle) => {
+		const tituloEl = document.getElementById("cajasCorteTitulo");
+		const detalleEl = document.getElementById("cajasCorteDetalle");
+		if (tituloEl && titulo) tituloEl.textContent = titulo;
+		if (detalleEl && detalle) detalleEl.textContent = detalle;
+	};
+
+	const actualizarResultado = (visibles, total) => {
+		const resultado = document.getElementById("cajasCorteResultado");
+		if (!resultado) return;
+		resultado.textContent = visibles === total ? String(total) : `${visibles} de ${total}`;
+	};
+
+	const aplicarBusqueda = () => {
+		const buscador = document.getElementById("cajasBuscar");
+		if (!buscador) return;
+		const resultado = window.filtrarTablaPorTexto
+			? window.filtrarTablaPorTexto("#cajasHistorialTabla", buscador.value)
+			: { visibles: 0, total: 0 };
+		actualizarResultado(resultado.visibles, resultado.total);
+	};
+
+	const actualizarEtiquetas = () => {
+		const hoy = new Date();
+		const actual = document.getElementById("cajasPresetActual");
+		const anterior = document.getElementById("cajasPresetAnterior");
+		if (actual) actual.textContent = `Este mes · ${nombreMes(hoy)}`;
+		if (anterior) anterior.textContent = `Mes anterior · ${nombreMes(new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1))}`;
+		const mes = document.getElementById("cajasMes");
+		if (mes) {
+			const start = document.getElementById("cajasFiltroStart");
+			if (start && start.value) mes.value = start.value.slice(0, 7);
+		}
+	};
+
+	const cerrarPanelUsuario = () => {
+		const panel = document.getElementById("cajasUsuarioPanel");
+		const toggle = document.getElementById("cajasUsuarioToggle");
+		if (panel) panel.classList.add("d-none");
+		if (toggle) toggle.setAttribute("aria-expanded", "false");
+	};
+
+	const filtrarListaUsuarios = () => {
+		const buscador = document.getElementById("cajasUsuarioBuscar");
+		const lista = document.getElementById("cajasUsuarioLista");
+		if (!buscador || !lista) return;
+		const termino = buscador.value.trim().toLowerCase();
+		const opciones = Array.from(lista.querySelectorAll(".cajas-usuario-opcion"));
+		let visibles = 0;
+		opciones.forEach((opcion) => {
+			const coincide = termino === "" || (opcion.dataset.nombre || "").toLowerCase().includes(termino);
+			opcion.style.display = coincide ? "" : "none";
+			if (coincide) visibles += 1;
+		});
+		let vacio = lista.querySelector(".cajas-usuario-vacio");
+		if (visibles === 0) {
+			if (!vacio) {
+				vacio = document.createElement("div");
+				vacio.className = "cajas-usuario-vacio";
+				vacio.textContent = "No hay usuarios que coincidan.";
+				lista.appendChild(vacio);
+			}
+			vacio.style.display = "";
+		} else if (vacio) {
+			vacio.style.display = "none";
+		}
+	};
+
+	const seleccionarUsuario = (id, nombre) => {
+		const hidden = document.getElementById("cajasUsuario");
+		const label = document.getElementById("cajasUsuarioLabel");
+		if (hidden) hidden.value = String(id);
+		if (label) label.textContent = nombre || "Todos los usuarios";
+		const lista = document.getElementById("cajasUsuarioLista");
+		if (lista) {
+			lista.querySelectorAll(".cajas-usuario-opcion").forEach((opcion) => {
+				opcion.classList.toggle("activo", String(opcion.dataset.id) === String(id));
+			});
+		}
+		cerrarPanelUsuario();
+		cargarFiltro(true);
 	};
 
 	const mostrarError = (texto) => {
@@ -3406,17 +3521,17 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		error.classList.add("d-none");
 	};
 
-	const cargarFiltro = async () => {
+	const cargarFiltro = async (limpiarBusqueda) => {
 		const form = document.getElementById("cajasFiltroForm");
 		if (!form) return;
-		const startInput = document.getElementById("cajasFiltroStart");
-		const endInput = document.getElementById("cajasFiltroEnd");
-		const start = startInput ? startInput.value : "";
-		const end = endInput ? endInput.value : "";
+		const start = document.getElementById("cajasFiltroStart");
+		const end = document.getElementById("cajasFiltroEnd");
+		const inicio = start ? start.value : "";
+		const fin = end ? end.value : "";
 
 		limpiarError();
-		if (!start || !end) return mostrarError("Selecciona la fecha inicial y la final.");
-		if (start > end) return mostrarError("La fecha inicial no puede ser mayor que la final.");
+		if (!inicio || !fin) return mostrarError("Selecciona la fecha inicial y la final.");
+		if (inicio > fin) return mostrarError("La fecha inicial no puede ser mayor que la final.");
 
 		const boton = document.getElementById("cajasFiltroBtn");
 		const textoOriginal = boton ? boton.innerHTML : "";
@@ -3438,11 +3553,25 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 			const html = await respuesta.text();
 			const contenedor = document.getElementById("cajasHistorial");
 			if (contenedor) contenedor.innerHTML = html;
+
+			const corte = tituloRango(inicio, fin);
+			const tituloHeader = respuesta.headers.get("X-Cajas-Titulo");
+			const detalleHeader = respuesta.headers.get("X-Cajas-Detalle");
+			actualizarCorte(
+				tituloHeader ? decodeURIComponent(tituloHeader) : corte.titulo,
+				detalleHeader ? decodeURIComponent(detalleHeader) : corte.detalle
+			);
 			const cantidad = Number(respuesta.headers.get("X-Cajas-Count") || 0);
+			actualizarResultado(cantidad, cantidad);
 			const resumen = document.getElementById("cajasFiltroResumen");
-			if (resumen) {
-				resumen.textContent = `${cantidad} caja(s) · ${formatoVisible(start)} al ${formatoVisible(end)}`;
+			if (resumen) resumen.textContent = `${cantidad} caja(s) · ${formatoVisible(inicio)} al ${formatoVisible(fin)}`;
+			const mes = document.getElementById("cajasMes");
+			if (mes) mes.value = inicio.slice(0, 7);
+			if (limpiarBusqueda) {
+				const buscador = document.getElementById("cajasBuscar");
+				if (buscador) buscador.value = "";
 			}
+			aplicarBusqueda();
 		} catch (error) {
 			mostrarError(error.message || "Error al filtrar las cajas.");
 		} finally {
@@ -3453,9 +3582,15 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		}
 	};
 
+	const inicializarCajas = () => {
+		if (!document.getElementById("cajasFiltroForm")) return;
+		actualizarEtiquetas();
+		aplicarBusqueda();
+	};
+
 	$("#bodyContent").on("submit", "#cajasFiltroForm", function (e) {
 		e.preventDefault();
-		cargarFiltro();
+		cargarFiltro(true);
 	});
 
 	$("#bodyContent").on("click", ".cajasPreset", function () {
@@ -3464,7 +3599,25 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		const end = document.getElementById("cajasFiltroEnd");
 		if (start) start.value = rango.start;
 		if (end) end.value = rango.end;
-		cargarFiltro();
+		const buscador = document.getElementById("cajasBuscar");
+		if (buscador) buscador.value = "";
+		cargarFiltro(true);
+	});
+
+	$("#bodyContent").on("click", "#cajasVerMes", function () {
+		const mes = document.getElementById("cajasMes");
+		if (!mes || !/^\d{4}-\d{2}$/.test(mes.value || "")) {
+			return mostrarError("Selecciona un mes válido.");
+		}
+		const partes = mes.value.split("-").map(Number);
+		const inicio = `${partes[0]}-${String(partes[1]).padStart(2, "0")}-01`;
+		const ultimoDia = new Date(partes[0], partes[1], 0).getDate();
+		const fin = `${partes[0]}-${String(partes[1]).padStart(2, "0")}-${ultimoDia}`;
+		const start = document.getElementById("cajasFiltroStart");
+		const end = document.getElementById("cajasFiltroEnd");
+		if (start) start.value = inicio;
+		if (end) end.value = fin;
+		cargarFiltro(true);
 	});
 
 	$("#bodyContent").on("click", "#cajasFiltroLimpiar", function () {
@@ -3473,6 +3626,60 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		const end = document.getElementById("cajasFiltroEnd");
 		if (start) start.value = rango.start;
 		if (end) end.value = rango.end;
-		cargarFiltro();
+		const buscador = document.getElementById("cajasBuscar");
+		if (buscador) buscador.value = "";
+		const usuario = document.getElementById("cajasUsuario");
+		if (usuario) usuario.value = "0";
+		const etiqueta = document.getElementById("cajasUsuarioLabel");
+		if (etiqueta) etiqueta.textContent = "Todos los usuarios";
+		cargarFiltro(true);
 	});
+
+	$("#bodyContent").on("click", "#cajasUsuarioToggle", function (evento) {
+		evento.stopPropagation();
+		const panel = document.getElementById("cajasUsuarioPanel");
+		if (!panel) return;
+		const abrir = panel.classList.contains("d-none");
+		panel.classList.toggle("d-none", !abrir);
+		this.setAttribute("aria-expanded", abrir ? "true" : "false");
+		if (abrir) {
+			const buscador = document.getElementById("cajasUsuarioBuscar");
+			if (buscador) {
+				buscador.value = "";
+				filtrarListaUsuarios();
+				setTimeout(() => buscador.focus(), 30);
+			}
+		}
+	});
+
+	$("#bodyContent").on("click", "#cajasUsuarioPanel", function (evento) {
+		evento.stopPropagation();
+	});
+
+	$("#bodyContent").on("input keyup", "#cajasUsuarioBuscar", filtrarListaUsuarios);
+
+	$("#bodyContent").on("click", ".cajas-usuario-opcion", function () {
+		seleccionarUsuario(this.dataset.id || "0", this.dataset.nombre || "Todos los usuarios");
+	});
+
+	$(document).on("click", function (evento) {
+		if (!evento.target.closest || !evento.target.closest("#cajasUsuarioPanel, #cajasUsuarioToggle")) {
+			cerrarPanelUsuario();
+		}
+	});
+
+	$("#bodyContent").on("input keyup", "#cajasBuscar", aplicarBusqueda);
+
+	// La vista se inyecta por AJAX después de cargar este script.
+	// Se usa un evento explícito al terminar la carga para NO observar
+	// mutaciones del DOM (un MutationObserver aquí se retroalimentaba con
+	// los cambios de la tabla y congelaba la página).
+	document.addEventListener("pagina:cargada", function () {
+		if (document.getElementById("cajasFiltroForm")) {
+			inicializarCajas();
+		}
+	});
+	$(document).ready(inicializarCajas);
 })();
+
+

@@ -15,85 +15,127 @@ $(document).on('click', '.pass_show .ptxt', function () {
 
 $("#bodyHtml").on("click", "#subirBtn", function () {
     $("#bodyMain").scrollTop(0)
-})
-$("#bodyContent").on("click", ".table.sort thead tr th", function (e) {
-    console.log(e)
-    let classTable = e.target.offsetParent.dataset.class
-    let body = e.target.offsetParent.lastElementChild
-    let columnId = null
-    console.log(classTable)
-    if (classTable != undefined && classTable != "undefined" && classTable != null) {
-        columnId = $(`.${classTable}.table.sort thead tr th`).index(this)
-        console.log(`.${classTable}.table.sort thead tr th`)
-    } else {
-        columnId = $(".table.sort thead tr th").index(this)
-        console.log(".table.sort thead tr th")
-    }
-    let tipo = $(this).data('type')
-    let inner = $(this).data('inner')
-    let tbodyMain = $(body)
-    let tbody = $(tbodyMain).children()
-    let sortr = $(tbodyMain).data('sorts')
-    let result;
-    console.log(columnId)
-    if (!inner) {
-        result = ordenarFila(columnId, tipo, sortr, tbody)
-    } else {
-        result = ordenarFilaByData(columnId, tipo, sortr, tbody)
-    }
-    $(tbodyMain).html(result)
-    if (sortr == 'ASC') {
-        $(tbodyMain).data('sorts', 'DESC')
+});
 
-    } else {
-        $(tbodyMain).data('sorts', 'ASC')
-    }
-})
+/**
+ * Mejora progresiva de tablas.
+ * Reemplaza el ordenamiento heredado, que dependía de índices globales y se
+ * rompía cuando había más de una tabla o filas de estado vacío.
+ */
+;(function () {
+    const esFilaEspecial = (fila) => {
+        return fila.dataset.empty === '1'
+            || fila.classList.contains('cajas-empty-row')
+            || fila.classList.contains('table-search-empty');
+    };
+
+    const numero = (valor) => {
+        if (typeof valor === 'number') return valor;
+        let texto = String(valor == null ? '' : valor).trim();
+        if (texto === '') return 0;
+        texto = texto.replace(/[₡$\s]/g, '');
+        if (texto.includes(',') && texto.includes('.')) {
+            texto = texto.replace(/,/g, '');
+        } else {
+            texto = texto.replace(/,/g, '.');
+        }
+        const n = parseFloat(texto);
+        return Number.isFinite(n) ? n : 0;
+    };
+
+    const valorCelda = (celda, tipo) => {
+        if (!celda) return '';
+        const dataValue = celda.getAttribute('data-value');
+        const valor = dataValue !== null ? dataValue : celda.textContent.trim();
+        return tipo === 1 ? numero(valor) : String(valor);
+    };
+
+    const ordenarTabla = (th) => {
+        const tabla = th.closest('table');
+        if (!tabla || !tabla.classList.contains('sort') || !tabla.tHead || !tabla.tBodies[0]) return;
+        const cabeceras = Array.from(tabla.tHead.rows[0].cells);
+        const columna = cabeceras.indexOf(th);
+        if (columna < 0 || th.dataset.sort === 'false') return;
+
+        const filas = Array.from(tabla.tBodies[0].rows).filter((fila) => !esFilaEspecial(fila));
+        if (filas.length < 2) return;
+
+        const tipo = Number(th.dataset.type) === 1 ? 1 : 0;
+        const direccion = th.dataset.sortDir === 'asc' ? 'desc' : 'asc';
+        const factor = direccion === 'asc' ? 1 : -1;
+
+        cabeceras.forEach((cabecera) => {
+            cabecera.classList.remove('sorted-asc', 'sorted-desc');
+            cabecera.removeAttribute('aria-sort');
+        });
+        th.dataset.sortDir = direccion;
+        th.classList.add(direccion === 'asc' ? 'sorted-asc' : 'sorted-desc');
+        th.setAttribute('aria-sort', direccion === 'asc' ? 'ascending' : 'descending');
+
+        filas.sort((a, b) => {
+            const va = valorCelda(a.cells[columna], tipo);
+            const vb = valorCelda(b.cells[columna], tipo);
+            if (tipo === 1) return (va - vb) * factor;
+            return String(va).localeCompare(String(vb), 'es', { numeric: true, sensitivity: 'base' }) * factor;
+        });
+
+        const filaVacia = Array.from(tabla.tBodies[0].rows).find(esFilaEspecial);
+        filas.forEach((fila) => tabla.tBodies[0].appendChild(fila));
+        if (filaVacia) tabla.tBodies[0].appendChild(filaVacia);
+    };
+
+    $(document).on('click', '#bodyContent .table.sort thead th', function () {
+        ordenarTabla(this);
+    });
+
+    $(document).on('keydown', '#bodyContent .table.sort thead th', function (evento) {
+        if (evento.key === 'Enter' || evento.key === ' ') {
+            evento.preventDefault();
+            ordenarTabla(this);
+        }
+    });
+
+    /**
+     * Filtro local por texto. Se usa en el buscador del historial de cajas.
+     * Devuelve cuántas filas quedaron visibles y cuántas había.
+     */
+    window.filtrarTablaPorTexto = function (tabla, termino) {
+        const elemento = typeof tabla === 'string' ? document.querySelector(tabla) : tabla;
+        if (!elemento || !elemento.tBodies[0]) return { visibles: 0, total: 0 };
+
+        const busqueda = String(termino == null ? '' : termino).trim().toLowerCase();
+        const filas = Array.from(elemento.tBodies[0].rows).filter((fila) => {
+            return fila.dataset.empty !== '1' && !fila.classList.contains('cajas-empty-row');
+        });
+        let visibles = 0;
+        filas.forEach((fila) => {
+            const coincide = busqueda === '' || fila.textContent.toLowerCase().includes(busqueda);
+            fila.style.display = coincide ? '' : 'none';
+            if (coincide) visibles += 1;
+        });
+
+        let filaVacia = elemento.tBodies[0].querySelector('tr.table-search-empty');
+        if (visibles === 0 && filas.length > 0 && busqueda !== '') {
+            if (!filaVacia) {
+                filaVacia = document.createElement('tr');
+                filaVacia.className = 'table-search-empty';
+                filaVacia.innerHTML = '<td colspan="' + elemento.tHead.rows[0].cells.length + '" class="text-center text-muted py-4">No hay coincidencias con la búsqueda.</td>';
+                elemento.tBodies[0].appendChild(filaVacia);
+            }
+            filaVacia.style.display = '';
+        } else if (filaVacia) {
+            filaVacia.style.display = 'none';
+        }
+
+        const vaciaOriginal = elemento.tBodies[0].querySelector('tr.cajas-empty-row');
+        if (vaciaOriginal) {
+            vaciaOriginal.style.display = busqueda === '' || filas.length === 0 ? '' : 'none';
+        }
+
+        return { visibles, total: filas.length };
+    };
+})();
 
 function hasClass(element, cls) {
     return (' ' + element.className + ' ').indexOf(' ' + cls + ' ') > -1;
-}
-
-function ordenarFila(columna, tipo, sortr, tr) {
-    let rows;
-    if (sortr == 'ASC') {
-        if (tipo == 1) {
-            rows = tr.sort((a, b) => a.children[columna].innerText - b.children[columna].innerText);
-        } else {
-            rows = tr.sort((a, b) =>
-                ("" + a.children[columna].innerText).localeCompare(b.children[columna].innerText)
-            );
-        }
-    } else {
-        if (tipo == 1) {
-            rows = tr.sort((a, b) => b.children[columna].innerText - a.children[columna].innerText);
-        } else {
-            rows = tr.sort((a, b) =>
-                ("" + b.children[columna].innerText).localeCompare(a.children[columna].innerText)
-            );
-        }
-    }
-    return rows
-}
-
-function ordenarFilaByData(columna, tipo, sortr, tr) {
-    let rows;
-    if (sortr == 'ASC') {
-        if (tipo == 1) {
-            rows = tr.sort((a, b) => $(a.children[columna]).data("value") - $(b.children[columna]).data("value"));
-        } else {
-            rows = tr.sort((a, b) =>
-                ("" + $(a.children[columna]).data("value")).localeCompare($(b.children[columna]).data("value"))
-            );
-        }
-    } else {
-        if (tipo == 1) {
-            rows = tr.sort((a, b) => $(b.children[columna]).data("value") - $(a.children[columna]).data("value"));
-        } else {
-            rows = tr.sort((a, b) =>
-                ("" + $(b.children[columna]).data("value")).localeCompare($(a.children[columna]).data("value"))
-            );
-        }
-    }
-    return rows
 }

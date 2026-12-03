@@ -16,12 +16,22 @@ use config\cache;
 class estadisticasController extends view
 
 {
+    private function claveMasVendidos()
+    {
+        return 'dashboard:more-sales:' . ($_SESSION['db'] ?? 'default');
+    }
+
+    private function claveSemana()
+    {
+        return 'dashboard:last-week:' . date('o-W') . ':' . ($_SESSION['db'] ?? 'default');
+    }
+
     public function getMoreSalesPerMonth()
     {
         // Los datos del dashboard pueden tener hasta 8 h de antigüedad.
         // Evita repetir agregaciones sobre detalle_factura/facturas en cada carga.
         $json = cache::remember(
-            'dashboard:more-sales:' . ($_SESSION['db'] ?? 'default'),
+            $this->claveMasVendidos(),
             cache::DASHBOARD_TTL,
             function () {
                 $result = estadisticas::getMoreSalesPerMonth();
@@ -42,7 +52,7 @@ class estadisticasController extends view
     public function getLastWeekSales()
     {
         $json = cache::remember(
-            'dashboard:last-week:' . date('o-W') . ':' . ($_SESSION['db'] ?? 'default'),
+            $this->claveSemana(),
             cache::DASHBOARD_TTL,
             function () {
                 $result = estadisticas::getLastWeekSales();
@@ -57,5 +67,30 @@ class estadisticasController extends view
         );
         header('Content-Type: application/json');
         echo json_encode($json);
+    }
+
+    /**
+     * Estado del caché para mostrarlo en el dashboard sin exponer el contenido.
+     */
+    public function cacheStatus()
+    {
+        $ttl = cache::DASHBOARD_TTL;
+        header('Content-Type: application/json');
+        echo json_encode(array(
+            'ttl' => $ttl,
+            'masVendidos' => cache::meta($this->claveMasVendidos(), $ttl),
+            'semana' => cache::meta($this->claveSemana(), $ttl),
+        ));
+    }
+
+    /**
+     * Invalida las dos entradas del dashboard para forzar una recarga.
+     */
+    public function refreshCache()
+    {
+        cache::forget($this->claveMasVendidos());
+        cache::forget($this->claveSemana());
+        header('Content-Type: application/json');
+        echo json_encode(array('ok' => true, 'msg' => 'Caché del dashboard invalidado'));
     }
 }

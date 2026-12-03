@@ -165,6 +165,8 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::group('estadisticas', function () {
         route::post('/getMoreSalesPerMonth', 'estadisticasController@getMoreSalesPerMonth');
         route::post('/getLastWeekSales', 'estadisticasController@getLastWeekSales');
+        route::post('/cache-status', 'estadisticasController@cacheStatus');
+        route::post('/refresh-cache', 'estadisticasController@refreshCache');
     });
 
     //+++++++++++ Historial +++++++++++//

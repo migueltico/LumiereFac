@@ -118,7 +118,26 @@ base de datos y semana. Clase: `config/cache.php`.
 - Tabla parcial reutilizable y escape de HTML en nombres/comentarios.
 - Backend con consulta preparada e índice de apoyo.
 
-## 5. Pruebas locales realizadas
+## 5. Caché visible y plugin de tablas
+
+- El dashboard muestra en una barra discreta la edad del caché y el tiempo
+  restante (`Caché: 7 min usados · quedan 7 h 52 min`).
+- Botón **Refrescar caché**: invalida ambas entradas y vuelve a dibujar los
+  gráficos sin recargar la página.
+- `main.js` ahora tiene un plugin de tablas reutilizable:
+  - ordenamiento por columna con `data-type`/`data-value`,
+  - orden numérico/currency/fecha,
+  - indica `aria-sort` y flecha visual,
+  - ignora filas de estado vacío,
+  - busca dentro de la tabla con `window.filtrarTablaPorTexto`,
+  - teclado (Enter/Espacio) en encabezados.
+- La tabla de cajas usa ese plugin y tiene búsqueda local además del filtro
+  por rango/mes.
+- Filtro por usuario: solo usuarios con `estado = 1`; lista con buscador y
+  scroll, no un `<select>` gigante. El backend vuelve a validar que el usuario
+  esté habilitado antes de filtrar.
+
+## 6. Pruebas locales realizadas
 
 - Login Admin: 200.
 - Búsqueda de clientes con nombre real: devuelve filas.
@@ -129,10 +148,16 @@ base de datos y semana. Clase: `config/cache.php`.
   - Rango inválido: HTTP 422 con mensaje.
   - Interfaz real en navegador: 23 filas, resumen actualizado, 0 errores JS.
 - Dashboard: caché creada en `/tmp/lumiere-cache`; segunda llamada no golpea la
-  base de datos.
+  base de datos. Barra de estado y botón de refresco probados en navegador:
+  pasó de `7 min usados · quedan 7 h 52 min` a `0 min usados · quedan 8 h`.
+- Cajas con usuario: selector muestra solo usuarios habilitados (8 en la base
+  local), buscador interno, selección de usuario y 22 filas en el rango.
+- Ordenamiento de la tabla de cajas probado (`sorted-asc`); búsqueda local
+  probada. La página ya no se congela (se eliminó el MutationObserver que se
+  retroalimentaba).
 - Sin errores `Fatal`, `Uncaught`, `SQLSTATE` en el log del contenedor.
 
-## 6. Recomendaciones inmediatas
+## 7. Recomendaciones inmediatas
 
 1. Rotar credenciales de base de datos y sacarlas del repositorio.
 2. Terminar de parametrizar las consultas de `facturacionModel` y `productModel`

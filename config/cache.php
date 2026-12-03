@@ -61,6 +61,25 @@ class cache
         }
     }
 
+    /**
+     * Estado de una entrada: existe, edad y tiempo restante.
+     */
+    public static function meta(string $key, int $ttl): array
+    {
+        $path = self::path($key);
+        if (!is_file($path)) {
+            return array('existe' => false, 'edad' => 0, 'restante' => 0, 'ttl' => $ttl);
+        }
+        $edad = max(0, time() - filemtime($path));
+        return array(
+            'existe' => true,
+            'edad' => $edad,
+            'restante' => max(0, $ttl - $edad),
+            'ttl' => $ttl,
+            'actualizado' => date('c', filemtime($path)),
+        );
+    }
+
     public static function forget(string $key): void
     {
         @unlink(self::path($key));

@@ -71,6 +71,8 @@ function loadPage(e, link) {
         .then((result) => result.text())
         .then((html) => {
             $(".bodyContent").html(html)
+            // Aviso a los módulos que necesitan inicializarse después del AJAX.
+            document.dispatchEvent(new CustomEvent("pagina:cargada", { detail: { url: url } }));
             let w = $(window).width()
             // if (w > 768) {
             //     $(".lateral").css({

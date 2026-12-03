@@ -65,13 +65,72 @@ class facturacionController extends view
         return array('start' => $inicio, 'end' => $fin, 'error' => '');
     }
 
+    /**
+     * Texto legible para el corte de cajas. Evita que el usuario tenga que
+     * deducir el período mirando solo las fechas.
+     */
+    private function textoRangoCajas($start, $end)
+    {
+        $meses = array(
+            1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril',
+            5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto',
+            9 => 'Setiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre'
+        );
+        $inicio = new \DateTime($start);
+        $fin = new \DateTime($end);
+        $dias = (int) $inicio->diff($fin)->days + 1;
+
+        $esPrimerDia = $inicio->format('d') === '01';
+        $esUltimoDia = $fin->format('d') === $fin->format('t');
+        $mismoMes = $inicio->format('Y-m') === $fin->format('Y-m');
+
+        if ($mismoMes) {
+            return array(
+                'titulo' => $meses[(int) $inicio->format('n')] . ' ' . $inicio->format('Y'),
+                'detalle' => ($esPrimerDia && $esUltimoDia ? 'Mes completo' : 'Del ' . $inicio->format('d/m/Y') . ' al ' . $fin->format('d/m/Y'))
+                    . ' · ' . $dias . ' día(s)'
+            );
+        }
+
+        if ($esPrimerDia && $esUltimoDia) {
+            return array(
+                'titulo' => $meses[(int) $inicio->format('n')] . ' ' . $inicio->format('Y')
+                    . ' – ' . $meses[(int) $fin->format('n')] . ' ' . $fin->format('Y'),
+                'detalle' => 'Meses completos · ' . $dias . ' día(s)'
+            );
+        }
+
+        return array(
+            'titulo' => $meses[(int) $inicio->format('n')] . ' ' . $inicio->format('Y')
+                . ' – ' . $meses[(int) $fin->format('n')] . ' ' . $fin->format('Y'),
+            'detalle' => 'Del ' . $inicio->format('d/m/Y') . ' al ' . $fin->format('d/m/Y') . ' · ' . $dias . ' día(s)'
+        );
+    }
+
     public function cajas()
     {
         $icon = help::icon();
         $users = user::getUsers();
         $result = fac::getCajas();
         $rango = $this->rangoCajas($_POST['start'] ?? '', $_POST['end'] ?? '');
-        $cajasHistorial = fac::getCajasByRange($rango['start'], $rango['end']);
+        $usuarioId = (int) ($_POST['usuario'] ?? 0);
+        $usuariosHabilitados = array_values(array_filter($users['data'] ?? array(), function ($u) {
+            return (int) ($u['estado'] ?? 0) === 1;
+        }));
+        usort($usuariosHabilitados, function ($a, $b) {
+            return strcasecmp((string) ($a['nombre'] ?? ''), (string) ($b['nombre'] ?? ''));
+        });
+        $usuarioSeleccionado = null;
+        foreach ($usuariosHabilitados as $usuario) {
+            if ((int) $usuario['idusuario'] === $usuarioId) {
+                $usuarioSeleccionado = $usuario;
+                break;
+            }
+        }
+        if ($usuarioId > 0 && !$usuarioSeleccionado) {
+            $usuarioId = 0;
+        }
+        $cajasHistorial = fac::getCajasByRange($rango['start'], $rango['end'], $usuarioId);
         $data["users"] = $users['data'];
         $data["icons"] =  $icon['icons'];
         $data["cajas"] =  $result['data'];
@@ -79,6 +138,10 @@ class facturacionController extends view
         $data["cajasRangoInicio"] = $rango['start'];
         $data["cajasRangoFin"] = $rango['end'];
         $data["cajasError"] = $rango['error'];
+        $data["cajasCorte"] = $this->textoRangoCajas($rango['start'], $rango['end']);
+        $data["cajasUsuarioId"] = $usuarioId;
+        $data["cajasUsuarioNombre"] = $usuarioSeleccionado['nombre'] ?? 'Todos los usuarios';
+        $data["cajasUsuarios"] = $usuariosHabilitados;
         echo view::renderElement('cajas/cajas', $data);
     }
 
@@ -95,12 +158,22 @@ class facturacionController extends view
             return;
         }
 
-        $cajasHistorial = fac::getCajasByRange($rango['start'], $rango['end']);
+        $usuarioId = max(0, (int) ($_POST['usuario'] ?? 0));
+        if ($usuarioId > 0) {
+            $usuarioFiltro = user::getUserById($usuarioId);
+            if (!$usuarioFiltro || (int) ($usuarioFiltro['data']['estado'] ?? 0) !== 1) {
+                $usuarioId = 0;
+            }
+        }
+        $cajasHistorial = fac::getCajasByRange($rango['start'], $rango['end'], $usuarioId);
         $data['cajaslast'] = $cajasHistorial['data'];
         $data['cajasRangoInicio'] = $rango['start'];
         $data['cajasRangoFin'] = $rango['end'];
+        $data['cajasCorte'] = $this->textoRangoCajas($rango['start'], $rango['end']);
         header('Content-Type: text/html; charset=utf-8');
         header('X-Cajas-Count: ' . count($data['cajaslast']));
+        header('X-Cajas-Titulo: ' . rawurlencode($data['cajasCorte']['titulo']));
+        header('X-Cajas-Detalle: ' . rawurlencode($data['cajasCorte']['detalle']));
         echo view::renderElement('cajas/cajasHistorial', $data);
     }
     public function historialDiario()
