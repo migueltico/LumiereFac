@@ -3,15 +3,15 @@
 # En Docker Desktop para Windows no se monta porque el bind mount queda 0777
 # y MySQL lo ignora. Los valores reales están en docker-compose.yml (command).
 # Si se usa en un servidor Linux, este archivo sí se puede montar con chmod 644.
-sql_mode = STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+sql_mode = NO_AUTO_VALUE_ON_ZERO
 # ---------------------------------------------------------------------------
 # Ajuste de memoria para servidor de 960 MB (Lumiere / Alajuela)
 # mysqld fue terminado por el OOM killer el 26/11/2026.
 # La base maindb pesa ~15 MB, no hace falta un buffer pool grande.
 # ---------------------------------------------------------------------------
-innodb_buffer_pool_size = 64M
+innodb_buffer_pool_size = 48M
 innodb_buffer_pool_instances = 1
-innodb_redo_log_capacity = 64M
+innodb_redo_log_capacity = 32M
 
 # performance_schema consume ~150 MB y no se usa en esta app
 performance_schema = 0
@@ -19,9 +19,10 @@ performance_schema = 0
 # El X Plugin (puerto 33060) no se usa y consume RAM
 mysqlx = 0
 
-max_connections = 60
-table_open_cache = 400
-thread_cache_size = 16
+max_connections = 15
+table_open_cache = 200
+thread_cache_size = 4
 
-tmp_table_size = 16M
-max_heap_table_size = 16M
+tmp_table_size = 8M
+max_heap_table_size = 8M
+
