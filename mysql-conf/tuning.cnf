@@ -1,4 +1,9 @@
 [mysqld]
+# NOTA: este archivo se mantiene como referencia/documentación.
+# En Docker Desktop para Windows no se monta porque el bind mount queda 0777
+# y MySQL lo ignora. Los valores reales están en docker-compose.yml (command).
+# Si se usa en un servidor Linux, este archivo sí se puede montar con chmod 644.
+sql_mode = STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 # ---------------------------------------------------------------------------
 # Ajuste de memoria para servidor de 960 MB (Lumiere / Alajuela)
 # mysqld fue terminado por el OOM killer el 26/11/2026.

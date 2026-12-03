@@ -29,6 +29,23 @@ services:
     image: mysql:8.4.4
     container_name: mysql_db
     restart: unless-stopped
+    # Los ajustes se pasan como flags y no como archivo montado desde Windows:
+    # Docker Desktop monta los archivos del host como 0777 y MySQL ignora los
+    # .cnf que sean world-writable. Con flags quedan persistidos al recrear el
+    # contenedor y no dependen de permisos del sistema de archivos.
+    command:
+      - --innodb-buffer-pool-size=64M
+      - --innodb-buffer-pool-instances=1
+      - --innodb-redo-log-capacity=64M
+      - --performance-schema=OFF
+      - --mysqlx=OFF
+      - --max-connections=60
+      - --table-open-cache=400
+      - --thread-cache-size=16
+      - --tmp-table-size=16M
+      - --max-heap-table-size=16M
+      # Equivalente a quitar ONLY_FULL_GROUP_BY del sql_mode por defecto.
+      - --sql-mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
     environment:
       MYSQL_ROOT_PASSWORD: "1w25GuVZx@R2NESFJppiW3"
       MYSQL_DATABASE: "maindb"
@@ -41,7 +58,6 @@ services:
         ipv4_address: 172.19.0.3  # IP estatica
     volumes:
       - db_data:/var/lib/mysql
-      - ./mysql-conf:/etc/mysql/conf.d:ro
     labels:
       autoheal: "true"
     healthcheck:
