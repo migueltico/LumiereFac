@@ -20,6 +20,32 @@ class facturacionModel
     {
 
         $con = new conexion();
+        $requestId = isset($data[':request_id']) ? trim((string) $data[':request_id']) : '';
+
+        // La columna request_id es aditiva. Si la migración todavía no se ha
+        // aplicado, el sistema sigue funcionando sin idempotencia.
+        static $tieneRequestId = null;
+        if ($tieneRequestId === null) {
+            $columna = $con->SQR_ONEROW("SHOW COLUMNS FROM facturas LIKE 'request_id'");
+            $tieneRequestId = ($columna['rows'] > 0);
+        }
+
+        // Si este intento ya se registró (reintento, doble click o timeout),
+        // devolver la factura existente en lugar de insertar otra.
+        if ($tieneRequestId && $requestId !== '') {
+            $existente = $con->SQR_ONEROW("SELECT consecutivo FROM facturas WHERE request_id = '$requestId' LIMIT 1");
+            if ($existente['rows'] > 0) {
+                return array(
+                    'error' => '00000',
+                    'errorMsg' => array('00000', null, null),
+                    'rows' => 1,
+                    'estado' => true,
+                    'duplicada' => true,
+                    'data' => array('fac' => (int) $existente['data']['consecutivo'])
+                );
+            }
+        }
+
         $conse = $con->SQR_ONEROW("SELECT * FROM consecutivos WHERE idconsecutivos = 1");
         $consecutivo = ((int) $conse['data']['fac']) + 1;
         $data[':consecutivo'] = $consecutivo;
@@ -31,13 +57,38 @@ class facturacionModel
         unset($data[':new_saldo']);
         unset($data[':hasSaldo']);
         $data[':formatDate'] = date("Y-m-d");
+
+        // Si la columna aún no existe, no enviar un parámetro que el SQL no usa.
+        if (!$tieneRequestId) {
+            unset($data[':request_id']);
+        }
+
+        $columnaRequest = $tieneRequestId ? ", request_id" : "";
+        $valorRequest = $tieneRequestId ? ", :request_id" : "";
+
         $headerSql = "
         INSERT INTO facturas 
         (consecutivo,idcaja,idusuario,idcliente,impuesto,descuento,total,tipo,efectivo,tarjeta,transferencia,banco_transferencia,
-        referencia_transferencia,monto_transferencia,numero_tarjeta,monto_tarjeta,monto_efectivo,monto_envio,estado,comentario,multipago_String,multipago,multipago_total,formatDate, saldo, saldo_ref) 
+        referencia_transferencia,monto_transferencia,numero_tarjeta,monto_tarjeta,monto_efectivo,monto_envio,estado,comentario,multipago_String,multipago,multipago_total,formatDate, saldo, saldo_ref$columnaRequest) 
         VALUE (:consecutivo, :idcaja, :idusuario, :idcliente, :impuesto, :descuento, :total, :tipo, :efectivo, :tarjeta, :transferencia, :banco_transferencia, :referencia_transferencia, :monto_transferencia, :numero_tarjeta, 
-        :monto_tarjeta, :monto_efectivo, :monto_envio, :estado, :comentario, :multipago_string, :multipago, :multipago_total, :formatDate, :saldo, :saldo_ref);";
+        :monto_tarjeta, :monto_efectivo, :monto_envio, :estado, :comentario, :multipago_string, :multipago, :multipago_total, :formatDate, :saldo, :saldo_ref$valorRequest);";
         $result = $con->SQ($headerSql, $data);
+
+        // Si dos peticiones con el mismo token llegaron a la vez, la clave
+        // única de request_id hace fallar una; se devuelve la ya creada.
+        if ($result['error'] != '00000' && $tieneRequestId && $requestId !== '') {
+            $existente = $con->SQR_ONEROW("SELECT consecutivo FROM facturas WHERE request_id = '$requestId' LIMIT 1");
+            if ($existente['rows'] > 0) {
+                return array(
+                    'error' => '00000',
+                    'errorMsg' => array('00000', null, null),
+                    'rows' => 1,
+                    'estado' => true,
+                    'duplicada' => true,
+                    'data' => array('fac' => (int) $existente['data']['consecutivo'])
+                );
+            }
+        }
 
         if ($result['error'] == '00000') {
             $insert = $con->SQ("UPDATE consecutivos SET fac = :consecutivo", array(':consecutivo' => (int) $consecutivo));
@@ -98,6 +149,13 @@ class facturacionModel
             return  $result;
         }
     }
+    public static function getReciboByFactura($fac)
+    {
+        $con = new conexion();
+        $recibo = $con->SQR_ONEROW("SELECT * FROM recibos WHERE idfactura = " . (int) $fac . " ORDER BY idrecibo ASC LIMIT 1");
+        return $recibo['rows'] > 0 ? $recibo['data'] : null;
+    }
+
     public static function setAbonoRecibo($data, $abono)
     {
 

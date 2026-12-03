@@ -356,6 +356,11 @@ class facturacionController extends view
     {
         if (isset($_SESSION['hasCaja']) &&  $_SESSION['hasCaja'] == true) {
 
+            // Token de idempotencia enviado por el POS. Evita que un reintento
+            // (doble click, timeout o respuesta perdida) genere otra factura.
+            $requestId = isset($datos['requestId']) ? preg_replace('/[^A-Za-z0-9_-]/', '', (string) $datos['requestId']) : '';
+            $requestId = substr($requestId, 0, 64);
+
             //efectivo
             $data[':efectivo'] = 0;
             $data[':monto_efectivo'] = (float) 0.00;
@@ -386,6 +391,9 @@ class facturacionController extends view
             $data[':new_saldo'] = $datos['hasSaldo'] == true ? (float) $datos['new_saldo'] : '';
             $data[':hasSaldo'] = $datos['hasSaldo'];
             $data[':idcaja'] = $_SESSION['idcaja'];
+            // NULL (no cadena vacía) para que el índice único permita varias
+            // facturas sin token de idempotencia.
+            $data[':request_id'] = $requestId !== '' ? $requestId : null;
 
             //verificamos si la factura lleva un pago
             if ($datos['hasPay']) {
@@ -432,6 +440,15 @@ class facturacionController extends view
                 $data[':referencia_transferencia'] = "";
                 $data[':monto_transferencia'] = (float)  0.00;
                 $fac = fac::setFacHeader($data, $datos);
+                if (!empty($fac['duplicada'])) {
+                    // Reintento del mismo apartado: devolver el recibo ya
+                    // existente sin crear otro abono.
+                    $reciboExistente = fac::getReciboByFactura((int) $fac['data']['fac']);
+                    if ($reciboExistente && !empty($reciboExistente['idrecibo'])) {
+                        return array(1, $fac, $reciboExistente);
+                    }
+                }
+                unset($data[':request_id']);
                 foreach ($datos['methodPay'] as $metodo) {
                     if ($metodo['methods']['tipo'] == "efectivo") {
                         $data[':efectivo'] = 1;

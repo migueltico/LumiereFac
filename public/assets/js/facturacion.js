@@ -1,6 +1,35 @@
 var _PAGA_CON = "";
+var _FAC_REQUEST_ID = null;
+
+// Token único por intento de factura. Si la respuesta se pierde y el cajero
+// reintenta, el servidor reconoce el mismo token y NO crea otra factura.
+function generarIdFactura() {
+	if (window.crypto && typeof window.crypto.randomUUID === "function") {
+		return window.crypto.randomUUID();
+	}
+	return (
+		"fac-" +
+		Date.now() +
+		"-" +
+		Math.random().toString(36).slice(2, 10)
+	);
+}
+
+function obtenerIdFactura() {
+	if (_FAC_REQUEST_ID) return _FAC_REQUEST_ID;
+	_FAC_REQUEST_ID = generarIdFactura();
+	return _FAC_REQUEST_ID;
+}
+
+function limpiarIdFactura() {
+	_FAC_REQUEST_ID = null;
+	localStorage.removeItem("fac_request_id");
+}
+
 $("document").ready(function () {
 	localStorage.setItem("fac_active_btn", 0);
+	// El token vive solo en esta página: cada venta nueva recibe uno nuevo.
+	localStorage.removeItem("fac_request_id");
 });
 $("#bodyContent").on("click", "#rePrintFactBtn", function (e) {
 	fetch("/facturacion/getlast/prints", {
@@ -865,9 +894,21 @@ $("#bodyContent").on("click", "#PrintFactBtn", function (e) {
 	let clienteDatID = document.getElementById("fac_cliente_input");
 	let fac_active_btn = localStorage.getItem("fac_active_btn");
 	let canShowModal = true;
+	// No reabrir el modal ni liberar el bloqueo mientras hay una factura
+	// enviándose: eso permitía generar la misma venta dos veces.
 	if (fac_active_btn == 1) {
-		localStorage.setItem("fac_active_btn", 0);
+		Swal.fire({
+			position: "top",
+			title: "Factura en proceso",
+			text: "Ya se está generando una factura. Espere a que termine antes de volver a facturar.",
+			icon: "warning",
+			confirmButtonText: "OK",
+		});
+		return;
 	}
+
+	// Un solo token para todo el intento; se limpia al completar la venta.
+	obtenerIdFactura();
 
 	Multi.checked = false;
 	multiState(e);
@@ -1016,6 +1057,7 @@ function resetFactScreen() {
 	localStorage.removeItem("saldo");
 	localStorage.removeItem("ofertas");
 	localStorage.setItem("fac_active_btn", 0);
+	limpiarIdFactura();
 	_PAGA_CON = "";
 	$(`.modal-backdrop`).remove();
 	$("#btnMakeFact").prop("disabled", false);
@@ -1187,6 +1229,7 @@ function getProductsRowsForFac(
 		saldo_ref: inputSearchFacSaldo.trim(),
 		new_saldo: inputFacNewSaldoNow.trim(),
 		wasPayTarjeta: hasTarjeta,
+		requestId: obtenerIdFactura(),
 	};
 	setTimeout(() => {
 		//Temporizador para evitar doble factura
@@ -1578,14 +1621,20 @@ function printFact(datos) {
 			let headers = {
 				"Content-Type": "application/json",
 			};
-			habilitarBotonFac();
+			// El botón permanece deshabilitado y el bloqueo activo hasta que el
+			// servidor responda. Antes se rehabilitaba aquí y esa era la ventana
+			// por la que se colaban las facturas duplicadas.
+			$("#btnMakeFact").prop("disabled", true);
 			let Okprint = document.getElementById("SendFactBoolean");
 			fetch("/facturacion/facturaVenta", {
 				method: "POST",
 				headers: headers,
 				body: JSON.stringify(datos),
 			})
-				.then((resp) => resp.text())
+				.then((resp) => {
+					if (!resp.ok) throw new Error("HTTP " + resp.status);
+					return resp.text();
+				})
 				.then((resp) => {
 					if (Okprint.checked) {
 						$(`#FacSendModal`).modal("toggle");
@@ -1611,6 +1660,19 @@ function printFact(datos) {
 						_PAGA_CON = "";
 					}
 					resetFactScreen();
+				})
+				.catch((error) => {
+					// Si falla la red/el servidor se libera el bloqueo para
+					// reintentar, reutilizando el mismo token de idempotencia.
+					$("#btnMakeFact").prop("disabled", false);
+					localStorage.setItem("fac_active_btn", 0);
+					Swal.fire({
+						position: "top",
+						title: "No se pudo generar la factura",
+						text: "No se confirmó la factura. Revisa la conexión e intenta de nuevo.",
+						icon: "error",
+						confirmButtonText: "OK",
+					});
 				});
 		} else {
 			localStorage.setItem("fac_active_btn", 0);
