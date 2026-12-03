@@ -11,6 +11,14 @@ Options -Indexes
 # Start to Rewrite
 RewriteEngine On
 
+# Nunca servir metadatos ni archivos internos del proyecto.
+# Nginx también los bloquea, pero Apache puede recibir tráfico directo.
+<FilesMatch "(^\.|\.(env|ini|sql|md|ya?ml|lock|log|bak|old|orig|swp|zip)$)">
+    Require all denied
+</FilesMatch>
+RewriteRule ^\.git(?:/|$) - [R=404,L]
+RewriteRule ^(?:config|vendor|controllers|models|views|middleware|http|logs|sql|docker|mysql-conf)(?:/|$) - [R=404,L]
+
 # For all URL starting with /css, /fonts, /img or /js
 RewriteCond %{REQUEST_URI} ^/?(css|fonts|img|js)(/.*)?$ [NC]
 RewriteRule ^.*$ /public/assets/%1%2 [L]
