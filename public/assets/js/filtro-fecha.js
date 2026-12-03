@@ -100,7 +100,6 @@
 						<div class="ff-presets">
 							<button type="button" class="btn btn-outline-secondary btn-sm" data-ff-preset="mes-actual">Este mes</button>
 							<button type="button" class="btn btn-outline-secondary btn-sm" data-ff-preset="mes-anterior">Mes anterior</button>
-							<button type="button" class="btn btn-outline-secondary btn-sm" data-ff-preset="ultimos-30">Últimos 30 días</button>
 						</div>
 					</div>
 					<div class="ff-panel d-none" data-ff-panel="mes">
@@ -215,13 +214,9 @@
 			if (tipo === "mes-actual") {
 				inicio = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
 				fin = hoy;
-			} else if (tipo === "mes-anterior") {
+			} else {
 				inicio = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
 				fin = new Date(hoy.getFullYear(), hoy.getMonth(), 0);
-			} else {
-				inicio = new Date(hoy);
-				inicio.setDate(hoy.getDate() - 29);
-				fin = hoy;
 			}
 			this.setMode("rango");
 			this.setRange(iso(inicio), iso(fin));

@@ -18,6 +18,37 @@ class facturacionController extends view
 
 {
 
+    private function paginaActual()
+    {
+        return max(1, (int) ($_POST['page'] ?? 1));
+    }
+
+    private function porPagina($default = 20)
+    {
+        $valor = (int) ($_POST['porPagina'] ?? $default);
+        return in_array($valor, array(20, 50, 100), true) ? $valor : $default;
+    }
+
+    private function datosPaginacion($total, $pagina, $porPagina)
+    {
+        return array(
+            'total' => max(0, (int) $total),
+            'pagina' => max(1, (int) $pagina),
+            'porPagina' => max(1, (int) $porPagina),
+        );
+    }
+
+    private function rangoFechas($start, $end, $diasDefault = 30)
+    {
+        $inicio = \DateTime::createFromFormat('Y-m-d', (string) $start);
+        $fin = \DateTime::createFromFormat('Y-m-d', (string) $end);
+        if (!$inicio || !$fin || $inicio > $fin) {
+            $fin = new \DateTime('today');
+            $inicio = (clone $fin)->modify('-' . max(1, (int) $diasDefault) . ' days');
+        }
+        return array('start' => $inicio->format('Y-m-d'), 'end' => $fin->format('Y-m-d'));
+    }
+
     public function index()
     {
 
@@ -130,7 +161,9 @@ class facturacionController extends view
         if ($usuarioId > 0 && !$usuarioSeleccionado) {
             $usuarioId = 0;
         }
-        $cajasHistorial = fac::getCajasByRange($rango['start'], $rango['end'], $usuarioId);
+        $pagina = $this->paginaActual();
+        $porPagina = $this->porPagina(20);
+        $cajasHistorial = fac::getCajasByRange($rango['start'], $rango['end'], $usuarioId, $porPagina, ($pagina - 1) * $porPagina);
         $data["users"] = $users['data'];
         $data["icons"] =  $icon['icons'];
         $data["cajas"] =  $result['data'];
@@ -142,6 +175,8 @@ class facturacionController extends view
         $data["cajasUsuarioId"] = $usuarioId;
         $data["cajasUsuarioNombre"] = $usuarioSeleccionado['nombre'] ?? 'Todos los usuarios';
         $data["cajasUsuarios"] = $usuariosHabilitados;
+        $data["porPagina"] = $porPagina;
+        $data["paginacion"] = $this->datosPaginacion($cajasHistorial['total'] ?? 0, $pagina, $porPagina);
         echo view::renderElement('cajas/cajas', $data);
     }
 
@@ -165,13 +200,19 @@ class facturacionController extends view
                 $usuarioId = 0;
             }
         }
-        $cajasHistorial = fac::getCajasByRange($rango['start'], $rango['end'], $usuarioId);
+        $pagina = $this->paginaActual();
+        $porPagina = $this->porPagina(20);
+        $cajasHistorial = fac::getCajasByRange($rango['start'], $rango['end'], $usuarioId, $porPagina, ($pagina - 1) * $porPagina);
         $data['cajaslast'] = $cajasHistorial['data'];
         $data['cajasRangoInicio'] = $rango['start'];
         $data['cajasRangoFin'] = $rango['end'];
         $data['cajasCorte'] = $this->textoRangoCajas($rango['start'], $rango['end']);
+        $data['porPagina'] = $porPagina;
+        $data['paginacion'] = $this->datosPaginacion($cajasHistorial['total'] ?? 0, $pagina, $porPagina);
         header('Content-Type: text/html; charset=utf-8');
-        header('X-Cajas-Count: ' . count($data['cajaslast']));
+        header('X-Cajas-Count: ' . ($cajasHistorial['total'] ?? 0));
+        header('X-Cajas-Page: ' . $pagina);
+        header('X-Cajas-Por-Pagina: ' . $porPagina);
         header('X-Cajas-Titulo: ' . rawurlencode($data['cajasCorte']['titulo']));
         header('X-Cajas-Detalle: ' . rawurlencode($data['cajasCorte']['detalle']));
         echo view::renderElement('cajas/cajasHistorial', $data);
@@ -179,27 +220,63 @@ class facturacionController extends view
     public function historialDiario()
     {
         $icon = help::icon();
-        $result = fac::getHistorialDiario();
+        $rango = $this->rangoFechas($_POST['start'] ?? '', $_POST['end'] ?? '', 30);
+        $pagina = $this->paginaActual();
+        $porPagina = $this->porPagina(20);
+        $result = fac::getHistorialDiarioPaginado(
+            $rango['start'],
+            $rango['end'],
+            trim((string) ($_POST['busqueda'] ?? '')),
+            (int) ($_POST['tipo'] ?? 0),
+            $porPagina,
+            ($pagina - 1) * $porPagina
+        );
         $data["icons"] =  $icon['icons'];
-        $data["facturas"] =  $result;
+        $data["facturas"] =  $result['data'];
+        $data["historialRango"] = $rango;
+        $data["historialBusqueda"] = trim((string) ($_POST['busqueda'] ?? ''));
+        $data["historialTipo"] = (int) ($_POST['tipo'] ?? 0);
+        $data["porPagina"] = $porPagina;
+        $data["paginacion"] = $this->datosPaginacion($result['total'], $pagina, $porPagina);
         echo view::renderElement('facturacion/historialDiario', $data);
     }
     public function historialDiarioContent()
     {
         $icon = help::icon();
-        $start = $_POST['start'];
-        $end = $_POST['end'];
-        $result = fac::getHistorialDiario($start, $end);
+        $rango = $this->rangoFechas($_POST['start'] ?? '', $_POST['end'] ?? '', 30);
+        $pagina = $this->paginaActual();
+        $porPagina = $this->porPagina(20);
+        $result = fac::getHistorialDiarioPaginado(
+            $rango['start'],
+            $rango['end'],
+            trim((string) ($_POST['busqueda'] ?? '')),
+            (int) ($_POST['tipo'] ?? 0),
+            $porPagina,
+            ($pagina - 1) * $porPagina
+        );
         $data["icons"] =  $icon['icons'];
-        $data["facturas"] =  $result;
+        $data["facturas"] =  $result['data'];
+        $data["historialRango"] = $rango;
+        $data["porPagina"] = $porPagina;
+        $data["paginacion"] = $this->datosPaginacion($result['total'], $pagina, $porPagina);
+        header('X-Historial-Total: ' . (int) $result['total']);
         echo view::renderElement('facturacion/historialDiarioRows', $data);
     }
     public function lastFactRePrint()
     {
         $icon = help::icon();
-        $result = fac::lastFactRePrint();
+        $pagina = $this->paginaActual();
+        $porPagina = $this->porPagina(20);
+        $result = fac::lastFactRePrintPaginado(
+            trim((string) ($_POST['busqueda'] ?? '')),
+            $porPagina,
+            ($pagina - 1) * $porPagina
+        );
         $data["icons"] =  $icon['icons'];
-        $data["facturas"] =  $result;
+        $data["facturas"] =  $result['data'];
+        $data["porPagina"] = $porPagina;
+        $data["paginacion"] = $this->datosPaginacion($result['total'], $pagina, $porPagina);
+        header('X-Reprint-Total: ' . (int) $result['total']);
         echo view::renderElement('facturacion/lastFactRePrint', $data);
     }
     public function reprintFact()
@@ -316,28 +393,107 @@ class facturacionController extends view
         $data["facturas"] =  $result;
         echo view::renderElement('facturacion/facturaReporte', $data);
     }
+    private function usuarioAlcanceApartados()
+    {
+        return strpos(strtoupper((string) ($_SESSION['rolname'] ?? '')), 'ADMIN') !== false
+            ? 0
+            : (int) $_SESSION['id'];
+    }
+
     public function apartadosSinCancelar()
     {
         $icon = help::icon();
-        $result = fac::apartadosSinCancelar();
+        $pagina = $this->paginaActual();
+        $porPagina = $this->porPagina(20);
+        $usuarioAlcance = $this->usuarioAlcanceApartados();
+        $result = fac::apartadosSinCancelarPaginado(
+            trim((string) ($_POST['busqueda'] ?? '')),
+            (string) ($_POST['estadoApartado'] ?? 'abiertos'),
+            $porPagina,
+            ($pagina - 1) * $porPagina,
+            $usuarioAlcance
+        );
         $data["icons"] =  $icon['icons'];
-        $data["facturas"] =  $result;
+        $data["facturas"] =  $result['data'];
+        $data["porPagina"] = $porPagina;
+        $data["paginacion"] = $this->datosPaginacion($result['total'], $pagina, $porPagina);
+        $data["apartadosEstado"] = (string) ($_POST['estadoApartado'] ?? 'abiertos');
+        $data["apartadosBusqueda"] = trim((string) ($_POST['busqueda'] ?? ''));
+        $data["apartadosTodosUsuarios"] = $usuarioAlcance === 0;
         echo view::renderElement('facturacion/apartadosSinCancelar', $data);
     }
+
+    public function apartadosTabla()
+    {
+        $pagina = $this->paginaActual();
+        $porPagina = $this->porPagina(20);
+        $usuarioAlcance = $this->usuarioAlcanceApartados();
+        $result = fac::apartadosSinCancelarPaginado(
+            trim((string) ($_POST['busqueda'] ?? '')),
+            (string) ($_POST['estadoApartado'] ?? 'abiertos'),
+            $porPagina,
+            ($pagina - 1) * $porPagina,
+            $usuarioAlcance
+        );
+        $data["facturas"] =  $result['data'];
+        $data["porPagina"] = $porPagina;
+        $data["paginacion"] = $this->datosPaginacion($result['total'], $pagina, $porPagina);
+        header('X-Apartados-Total: ' . (int) $result['total']);
+        echo view::renderElement('facturacion/apartadosRows', $data);
+    }
+
     public function pendientes()
     {
         $icon = help::icon();
-        $fac = fac::getPendingFac();
+        $pagina = $this->paginaActual();
+        $porPagina = $this->porPagina(20);
+        $fac = fac::getPendingFacPaginado(
+            trim((string) ($_POST['busqueda'] ?? '')),
+            (int) ($_POST['tipoPendiente'] ?? 0),
+            $porPagina,
+            ($pagina - 1) * $porPagina
+        );
         $data["facturas"] = $fac['data'];
         $data["icons"] =  $icon['icons'];
+        $data["porPagina"] = $porPagina;
+        $data["paginacion"] = $this->datosPaginacion($fac['total'], $pagina, $porPagina);
+        $data["pendientesBusqueda"] = trim((string) ($_POST['busqueda'] ?? ''));
+        $data["pendientesTipo"] = (int) ($_POST['tipoPendiente'] ?? 0);
         echo view::renderElement('facturacion/facturas_pendientes', $data);
     }
+
+    public function pendientesTabla()
+    {
+        $pagina = $this->paginaActual();
+        $porPagina = $this->porPagina(20);
+        $fac = fac::getPendingFacPaginado(
+            trim((string) ($_POST['busqueda'] ?? '')),
+            (int) ($_POST['tipoPendiente'] ?? 0),
+            $porPagina,
+            ($pagina - 1) * $porPagina
+        );
+        $data["facturas"] = $fac['data'];
+        $data["porPagina"] = $porPagina;
+        $data["paginacion"] = $this->datosPaginacion($fac['total'], $pagina, $porPagina);
+        header('X-Pendientes-Total: ' . (int) $fac['total']);
+        echo view::renderElement('facturacion/facturasTable', $data);
+    }
+
     public function reprint()
     {
         $icon = help::icon();
-        $fac = fac::getPendingFac();
+        $pagina = $this->paginaActual();
+        $porPagina = $this->porPagina(20);
+        $fac = fac::lastFactRePrintPaginado(
+            trim((string) ($_POST['busqueda'] ?? '')),
+            $porPagina,
+            ($pagina - 1) * $porPagina
+        );
         $data["facturas"] = $fac['data'];
         $data["icons"] =  $icon['icons'];
+        $data["porPagina"] = $porPagina;
+        $data["paginacion"] = $this->datosPaginacion($fac['total'], $pagina, $porPagina);
+        $data["reprintBusqueda"] = trim((string) ($_POST['busqueda'] ?? ''));
         echo view::renderElement('facturacion/reprint', $data);
     }
 

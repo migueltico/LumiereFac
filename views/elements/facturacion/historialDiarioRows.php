@@ -1,12 +1,13 @@
 <div class="accordion" id="accordionExample">
-    <?php
+    <?php if (empty($facturas)) : ?>
+        <div class="sec-empty">
+            <i class="bi bi-inbox"></i>
+            No hay facturas para los filtros seleccionados.
+        </div>
+    <?php endif; ?><?php
     $gravado = array("noGravado", "gravado");
     $estado = array("inhabilitado", "habilitado");
     ?>
-    <pre>
-                            <?php //print_r($facturas) 
-                            ?>
-                        </pre>
     <?php foreach ($facturas as $factura) : ?>
         <?php
         $tipoPago = [];
@@ -156,3 +157,4 @@
         </div>
     <?php endforeach; ?>
 </div>
+<?php include __DIR__ . '/../shared/paginacion.php'; ?>

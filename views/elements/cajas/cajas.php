@@ -263,7 +263,7 @@
                         </div>
                     </div>
                     <div class="cajas-corte-resultado">
-                        <strong id="cajasCorteResultado"><?= count($cajaslast) ?></strong> caja(s) cerrada(s)
+                        <strong id="cajasCorteResultado"><?= (int) ($paginacion['total'] ?? count($cajaslast)) ?></strong> caja(s) cerrada(s)
                     </div>
                 </div>
 
@@ -301,8 +301,16 @@
                             <input type="search" class="form-control form-control-sm" id="cajasBuscar"
                                    placeholder="Buscar caja, usuario o comentario…" autocomplete="off">
                         </div>
+                        <label class="cajas-por-pagina">
+                            <span>Mostrar</span>
+                            <select class="form-control form-control-sm" id="cajasPorPagina">
+                                <?php foreach (array(20, 50, 100) as $n) : ?>
+                                    <option value="<?= $n ?>" <?= (int) ($porPagina ?? 20) === $n ? 'selected' : '' ?>><?= $n ?> por página</option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
                         <span id="cajasFiltroResumen" class="cajas-filtro-resumen">
-                            <?= count($cajaslast) ?> caja(s) · <?= htmlspecialchars(date('d/m/Y', strtotime($cajasRangoInicio ?? 'now'))) ?> al <?= htmlspecialchars(date('d/m/Y', strtotime($cajasRangoFin ?? 'now'))) ?>
+                            <?= (int) ($paginacion['total'] ?? count($cajaslast)) ?> caja(s) · <?= htmlspecialchars(date('d/m/Y', strtotime($cajasRangoInicio ?? 'now'))) ?> al <?= htmlspecialchars(date('d/m/Y', strtotime($cajasRangoFin ?? 'now'))) ?>
                         </span>
                     </div>
                 </div>

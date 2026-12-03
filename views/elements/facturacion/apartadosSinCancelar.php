@@ -1,127 +1,42 @@
-<div class="row">
-    <div class="col-12">
-        <div class="card col-lg-12 col-md-12 col-sm-12 mb-2">
-            <div class="card-body">
-                <div class="col-lg-12 col-md-12 col-sm-12">
-                    <h3>Apartados</h3>
-                    <hr>
-                    <div class="accordion" id="accordionExample">
-                        <?php
-                        $gravado = array("noGravado", "gravado");
-                        $estado = array("inhabilitado", "habilitado");
-                        ?>
-                        <?php foreach ($facturas as $factura) : ?>
-                            <div class="card">
-                                <div class="card-header" id="headingOne">
-                                    <h2 class="mb-0">
-                                        <button class="btn btn-primary btn-block text-left d-flex justify-content-between" type="button" data-toggle="collapse" data-target="#fac<?= $factura['consecutivo'] ?>" aria-expanded="true" aria-controls="collapseOne">
-                                            <span><strong>Factura:</strong> <?= $factura['consecutivo'] ?></span>
-                                            <span><strong>Caja ID:</strong> <?= $factura['idcaja'] ?></span>
-                                            <span><strong>Total Factura<?= $factura['monto_envio'] > 0 ? " -  (i.e)" : "" ?>: </strong><?= number_format($factura['total'], 2, '.', ',') ?></span>
-                                            <span><strong>Tipo de venta: </strong><?= ($factura['tipo'] == 1 ? 'Local' : ($factura['tipo'] == 2 ? 'Envio' : "Apartado")) ?></span>
-                                            <span><?= count($factura['details']) ?> Productos</span>
-                                            <span><strong>Fecha: </strong><?= $factura['fechaFormat'] ?></span>
-                                            <span><strong>Fecha Vencimiento: </strong><?= $factura['fecha_final'] ?></span>
-                                        </button>
-                                    </h2>
-                                </div>
-
-                                <div id="fac<?= $factura['consecutivo'] ?>" class="collapse" aria-labelledby="headingOne" data-parent="#accordionExample">
-                                    <div class="card-body">
-                                        <div class="alert alert-primary  d-flex justify-content-between" role="alert">
-                                            <span><strong>Monto Efectivo:</strong> <?= number_format($factura['monto_efectivo'], 2, '.', ',') ?></span>
-                                            <span><strong>Monto Tarjeta:</strong> <?= number_format(($factura['monto_tarjeta'] + $factura['multipago_total']), 2, '.', ',') ?></span>
-                                            <span><strong>Monto: transferencia:</strong> <?= number_format($factura['monto_transferencia'], 2, '.', ',') ?></span>
-                                            <?php if ($factura['tipo'] == 3) : ?>
-                                                <span><strong>Abonado:</strong> <?= number_format($factura['fullAbono'], 2, '.', ',') ?></span>
-                                                <?php
-                                                $pendiente =  ((float) $factura['total'] - (float) $factura['fullAbono']);
-                                                ?>
-                                                <span><strong>Pendiente:</strong> <?= number_format($pendiente, 2, '.', ',') ?></span>
-                                            <?php endif;  ?>
-                                        </div>
-                                        <?php if ($factura['tipo'] == 3) : ?>
-                                            <h4>Recibos por Apartado</h4>
-                                            <div class="table-responsive border border-primary mb-2">
-                                                <table class="table sort" id="sortable">
-                                                    <thead>
-                                                        <tr>
-                                                            <th data-type="1" data-inner="0" scope="col" style="text-align: left;">#ID recibo</th>
-                                                            <th data-type="1" data-inner="0" scope="col" style="text-align: left;">#Factura</th>
-                                                            <th data-type="1" data-inner="0" scope="col" style="text-align: left;">Efectivo</th>
-                                                            <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Tarjeta</th>
-                                                            <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Transferencia</th>
-                                                            <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Fecha</th>
-                                                            <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Total</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody data-sorts="DESC">
-                                                        <?php
-                                                        $gravado = array("noGravado", "gravado");
-                                                        $estado = array("inhabilitado", "habilitado");
-                                                        ?>
-                                                        <?php foreach ($factura['recibos'] as $recibos) : ?>
-                                                            <?php
-                                                            $total = $recibos["monto_efectivo"] + $recibos["monto_tarjeta"] + $recibos["monto_transferencia"] + $recibos['multipago_total'];
-                                                            ?>
-                                                            <tr class="TrRow">
-                                                                <td scope="row" style="text-align: left;"><?= $recibos["idrecibo"] ?></td>
-                                                                <td scope="row" style="text-align: left;"><?= $recibos["idfactura"] ?></td>
-                                                                <td scope="row" style="text-align: left;"><?= number_format($recibos["monto_efectivo"], 2, '.', ',') ?></td>
-                                                                <td scope="row" style="text-align: left;"><?= number_format(($recibos['monto_tarjeta'] + $recibos['multipago_total']), 2, '.', ',') ?></td>
-                                                                <td scope="row" style="text-align: left;"><?= number_format($recibos["monto_transferencia"], 2, '.', ',') ?></td>
-                                                                <td scope="row" style="text-align: left;"><?= $recibos["fechaFormat"]  ?></td>
-                                                                <td scope="row" style="text-align: left;"><?= number_format($total, 2, '.', ',') ?></td>
-                                                            </tr>
-                                                        <?php endforeach; ?>
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        <?php endif;  ?>
-                                        <h4>Productos</h4>
-                                        <div class="table-responsive border border-warning">
-                                            <table class="table sort" id="sortable">
-                                                <thead>
-                                                    <tr>
-                                                        <th data-type="1" data-inner="0" scope="col" style="text-align: left;">#Codigo</th>
-                                                        <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Descripcion</th>
-                                                        <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Marca</th>
-                                                        <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Estilo</th>
-                                                        <th data-type="1" data-inner="0" scope="col" style="text-align: left;">Precio</th>
-                                                        <th data-type="1" data-inner="0" scope="col" style="text-align: center;">Cantidad</th>
-                                                        <th data-type="1" data-inner="1" scope="col" style="text-align: center;">Descuento</th>
-                                                        <th data-type="1" data-inner="1" scope="col" style="text-align: center;">IVA</th>
-                                                        <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Total</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody data-sorts="DESC">
-                                                    <?php
-                                                    $gravado = array("noGravado", "gravado");
-                                                    $estado = array("inhabilitado", "habilitado");
-                                                    ?>
-                                                    <?php foreach ($factura['details'] as $detail) : ?>
-                                                        <tr class="TrRow">
-                                                            <td scope="row" style="text-align: left;"><?= $detail["codigo"] ?></td>
-                                                            <td scope="row" style="text-align: left;"><?= $detail["descripcion"] ?></td>
-                                                            <td scope="row" style="text-align: left;"><?= $detail["marca"] ?></td>
-                                                            <td scope="row" style="text-align: left;"><?= $detail["estilo"] ?></td>
-                                                            <td scope="row" style="text-align: left;"><?= number_format($detail['precio'], 2, '.', ',') ?></td>
-                                                            <td scope="row" style="text-align: center;"><?= $detail["cantidad"] ?></td>
-                                                            <td scope="row" style="text-align: center;"><?= $detail["descuento"] > 1 ? $detail['descuento'] : 'N/A' ?></td>
-                                                            <td scope="row" style="text-align: center;"><?= $detail["iva"] > 1 ? $detail['iva'] : 'N/A' ?></td>
-                                                            <td scope="row" style="text-align: left;"><?= number_format($detail['total'], 2, '.', ',') ?></td>
-                                                        </tr>
-                                                    <?php endforeach; ?>
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+<div class="card sec-card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h4 class="sec-title"><i class="bi bi-bookmark-check"></i> Apartados</h4>
+        <span class="sec-count" id="apartadosTotal"><?= (int) ($paginacion['total'] ?? 0) ?> apartados<?= !empty($apartadosTodosUsuarios) ? ' · todos los usuarios' : '' ?></span>
+    </div>
+    <div class="card-body">
+        <div class="sec-toolbar">
+            <form id="apartadosFiltros" class="sec-filtros">
+                <label class="filtro-campo filtro-busqueda">
+                    <span>Buscar</span>
+                    <input type="search" class="form-control form-control-sm" name="busqueda" id="apartadosBuscar"
+                           placeholder="Número de factura o cliente…" value="<?= htmlspecialchars($apartadosBusqueda ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                </label>
+                <label class="filtro-campo">
+                    <span>Estado</span>
+                    <select class="form-control form-control-sm" name="estadoApartado" id="apartadosEstado">
+                        <option value="abiertos" <?= ($apartadosEstado ?? 'abiertos') === 'abiertos' ? 'selected' : '' ?>>Con saldo pendiente</option>
+                        <option value="vencidos" <?= ($apartadosEstado ?? '') === 'vencidos' ? 'selected' : '' ?>>Vencidos</option>
+                        <option value="pagados" <?= ($apartadosEstado ?? '') === 'pagados' ? 'selected' : '' ?>>Pagados</option>
+                        <option value="todos" <?= ($apartadosEstado ?? '') === 'todos' ? 'selected' : '' ?>>Todos</option>
+                    </select>
+                </label>
+                <label class="filtro-campo">
+                    <span>Mostrar</span>
+                    <select class="form-control form-control-sm" name="porPagina" id="apartadosPorPagina">
+                        <?php foreach (array(20, 50, 100) as $n) : ?>
+                            <option value="<?= $n ?>" <?= (int) ($porPagina ?? 20) === $n ? 'selected' : '' ?>><?= $n ?> por página</option>
                         <?php endforeach; ?>
-                    </div>
+                    </select>
+                </label>
+                <div class="sec-acciones">
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i> Filtrar</button>
+                    <button type="button" class="btn btn-link btn-sm" id="apartadosLimpiar">Limpiar</button>
                 </div>
-            </div>
+            </form>
+            <div class="sec-resumen" id="apartadosResumen"><?= (int) ($paginacion['total'] ?? 0) ?> apartado(s)<?= !empty($apartadosTodosUsuarios) ? ' · alcance de administrador (todos los usuarios)' : '' ?></div>
+        </div>
+        <div id="apartadosTablaWrap">
+            <?php include __DIR__ . '/apartadosRows.php'; ?>
         </div>
     </div>
 </div>

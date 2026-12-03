@@ -1,0 +1,229 @@
+/**
+ * Filtros, paginación y recarga AJAX de las secciones de facturación:
+ * pendientes, historial, apartados y reimpresión.
+ * Se apoya en FiltroFecha (componente reutilizable) y en las tablas del legacy.
+ */
+(function () {
+	const cargarParcial = async (url, datos, contenedor, onOk) => {
+		const respuesta = await fetch(url, { method: "POST", body: datos });
+		if (!respuesta.ok) throw new Error("No se pudo cargar la sección.");
+		const html = await respuesta.text();
+		const destino = typeof contenedor === "string" ? document.querySelector(contenedor) : contenedor;
+		if (destino) destino.innerHTML = html;
+		if (typeof onOk === "function") onOk(respuesta);
+		return respuesta;
+	};
+
+	const valor = (id) => {
+		const el = document.getElementById(id);
+		return el ? el.value : "";
+	};
+
+	const botonCargando = (boton, activo, texto) => {
+		if (!boton) return;
+		if (activo) {
+			boton.dataset.textoOriginal = boton.innerHTML;
+			boton.disabled = true;
+			boton.innerHTML = '<span class="spinner-border spinner-border-sm"></span> ' + (texto || "Cargando");
+		} else {
+			boton.disabled = false;
+			boton.innerHTML = boton.dataset.textoOriginal || "Buscar";
+		}
+	};
+
+	/* ---------------------------- Pendientes ---------------------------- */
+	const cargarPendientes = async (pagina = 1) => {
+		const form = document.getElementById("pendientesFiltros");
+		if (!form) return;
+		const boton = form.querySelector('button[type="submit"]');
+		botonCargando(boton, true);
+		try {
+			const datos = new FormData(form);
+			datos.append("page", String(pagina));
+			await cargarParcial("/facturacion/pendientes/tabla", datos, "#pendientesTablaWrap", (respuesta) => {
+				const total = Number(respuesta.headers.get("X-Pendientes-Total") || 0);
+				const totalEl = document.getElementById("pendientesTotal");
+				const resumen = document.getElementById("pendientesResumen");
+				if (totalEl) totalEl.textContent = `${total} pendientes`;
+				if (resumen) resumen.textContent = `${total} factura(s) pendiente(s)`;
+			});
+		} finally {
+			botonCargando(boton, false);
+		}
+	};
+
+	$("#bodyContent").on("submit", "#pendientesFiltros", function (evento) {
+		evento.preventDefault();
+		cargarPendientes(1);
+	});
+	$("#bodyContent").on("change", "#pendientesPorPagina, #pendientesTipo", function () {
+		cargarPendientes(1);
+	});
+	$("#bodyContent").on("click", "#pendientesLimpiar", function () {
+		const form = document.getElementById("pendientesFiltros");
+		if (form) form.reset();
+		cargarPendientes(1);
+	});
+	$("#bodyContent").on("click", "#pendientesTablaWrap .pagina-btn", function () {
+		cargarPendientes(parseInt(this.dataset.page, 10) || 1);
+	});
+
+	/* ----------------------------- Historial ---------------------------- */
+	let historialFecha = null;
+
+	const rangoHistorial = () => {
+		if (historialFecha && typeof historialFecha.getRange === "function") {
+			return historialFecha.getRange();
+		}
+		const root = document.getElementById("historialFiltroFecha");
+		return root ? { start: root.dataset.start, end: root.dataset.end } : null;
+	};
+
+	const inicializarFechaHistorial = () => {
+		const root = document.getElementById("historialFiltroFecha");
+		if (!root || typeof window.FiltroFecha !== "function") return;
+		if (historialFecha && historialFecha.root === root) return;
+		historialFecha = new window.FiltroFecha({
+			root: root,
+			start: root.dataset.start || "",
+			end: root.dataset.end || "",
+			onApply: () => cargarHistorial(1),
+		});
+	};
+
+	const cargarHistorial = async (pagina = 1) => {
+		const rango = rangoHistorial();
+		if (!rango || !rango.start || !rango.end) return;
+		const boton = document.getElementById("buscarFacturasHistorial");
+		botonCargando(boton, true);
+		try {
+			const datos = new FormData();
+			datos.append("start", rango.start);
+			datos.append("end", rango.end);
+			datos.append("busqueda", valor("historialBuscar"));
+			datos.append("tipo", valor("historialTipo") || "0");
+			datos.append("porPagina", valor("historialPorPagina") || "20");
+			datos.append("page", String(pagina));
+			await cargarParcial("/facturacion/historial/historialdiariocontent", datos, "#historialDiarioContent", (respuesta) => {
+				const total = Number(respuesta.headers.get("X-Historial-Total") || 0);
+				const totalEl = document.getElementById("historialTotal");
+				const resumen = document.getElementById("historialResumen");
+				if (totalEl) totalEl.textContent = `${total} facturas`;
+				if (resumen) resumen.textContent = `${total} factura(s) en el período`;
+			});
+		} finally {
+			botonCargando(boton, false);
+		}
+	};
+
+	$("#bodyContent").on("submit", "#historialFiltros", function (evento) {
+		evento.preventDefault();
+		cargarHistorial(1);
+	});
+	$("#bodyContent").on("change", "#historialPorPagina, #historialTipo", function () {
+		cargarHistorial(1);
+	});
+	$("#bodyContent").on("click", "#historialLimpiar", function () {
+		const form = document.getElementById("historialFiltros");
+		if (form) {
+			form.reset();
+		}
+		if (historialFecha && typeof historialFecha.reset === "function") {
+			historialFecha.reset();
+		}
+		cargarHistorial(1);
+	});
+	$("#bodyContent").on("click", "#historialDiarioContent .pagina-btn", function () {
+		cargarHistorial(parseInt(this.dataset.page, 10) || 1);
+	});
+
+	/* ----------------------------- Apartados ---------------------------- */
+	const cargarApartados = async (pagina = 1) => {
+		const form = document.getElementById("apartadosFiltros");
+		if (!form) return;
+		const boton = form.querySelector('button[type="submit"]');
+		botonCargando(boton, true);
+		try {
+			const datos = new FormData(form);
+			datos.append("page", String(pagina));
+			await cargarParcial("/facturacion/historial/apartados/tabla", datos, "#apartadosTablaWrap", (respuesta) => {
+				const total = Number(respuesta.headers.get("X-Apartados-Total") || 0);
+				const totalEl = document.getElementById("apartadosTotal");
+				const resumen = document.getElementById("apartadosResumen");
+				if (totalEl) totalEl.textContent = `${total} apartados`;
+				if (resumen) resumen.textContent = `${total} apartado(s)`;
+			});
+		} finally {
+			botonCargando(boton, false);
+		}
+	};
+
+	$("#bodyContent").on("submit", "#apartadosFiltros", function (evento) {
+		evento.preventDefault();
+		cargarApartados(1);
+	});
+	$("#bodyContent").on("change", "#apartadosEstado, #apartadosPorPagina", function () {
+		cargarApartados(1);
+	});
+	$("#bodyContent").on("click", "#apartadosLimpiar", function () {
+		const form = document.getElementById("apartadosFiltros");
+		if (form) form.reset();
+		cargarApartados(1);
+	});
+	$("#bodyContent").on("click", "#apartadosTablaWrap .pagina-btn", function () {
+		cargarApartados(parseInt(this.dataset.page, 10) || 1);
+	});
+
+	/* ---------------------------- Reimpresión ---------------------------- */
+	const cargarReimpresion = async (pagina = 1) => {
+		const form = document.getElementById("reprintFiltros");
+		if (!form) return;
+		const boton = form.querySelector('button[type="submit"]');
+		botonCargando(boton, true);
+		try {
+			const datos = new FormData(form);
+			datos.append("page", String(pagina));
+			await cargarParcial("/facturacion/getlast/prints", datos, "#reprintLista", (respuesta) => {
+				const total = Number(respuesta.headers.get("X-Reprint-Total") || 0);
+				const totalEl = document.getElementById("reprintTotal");
+				const resumen = document.getElementById("reprintResumen");
+				if (totalEl) totalEl.textContent = `${total} facturas`;
+				if (resumen) resumen.textContent = `${total} factura(s) reimprimible(s)`;
+			});
+		} finally {
+			botonCargando(boton, false);
+		}
+	};
+
+	$("#bodyContent").on("submit", "#reprintFiltros", function (evento) {
+		evento.preventDefault();
+		cargarReimpresion(1);
+	});
+	$("#bodyContent").on("change", "#reprintPorPagina", function () {
+		cargarReimpresion(1);
+	});
+	$("#bodyContent").on("click", "#reprintLimpiar", function () {
+		const form = document.getElementById("reprintFiltros");
+		if (form) form.reset();
+		cargarReimpresion(1);
+	});
+	$("#bodyContent").on("click", "#reprintLista .pagina-btn", function () {
+		cargarReimpresion(parseInt(this.dataset.page, 10) || 1);
+	});
+
+	// Paginación del listado de reimpresión cuando se abre desde el modal.
+	$("#bodyContent").on("click", "#contentSearchRePrintFac .pagina-btn", function () {
+		const pagina = parseInt(this.dataset.page, 10) || 1;
+		const datos = new FormData();
+		datos.append("page", String(pagina));
+		cargarParcial("/facturacion/getlast/prints", datos, "#contentSearchRePrintFac").catch(() => {
+			Swal.fire("Reimpresión", "No se pudo cargar la página del listado.", "error");
+		});
+	});
+
+	const iniciarSecciones = () => {
+		inicializarFechaHistorial();
+	};
+	document.addEventListener("pagina:cargada", iniciarSecciones);
+	$(document).ready(iniciarSecciones);
+})();

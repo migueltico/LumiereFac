@@ -58,3 +58,5 @@ $columnas = $mostrarTotal ? 10 : 9;
         </tbody>
     </table>
 </div>
+
+<?php $paginacion = $paginacion ?? array(); include __DIR__ . '/../shared/paginacion.php'; ?>

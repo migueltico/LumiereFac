@@ -638,23 +638,36 @@ class facturacionModel
     /**
      * Historial de cajas cerradas en un rango de fechas (inclusive).
      */
-    public static function getCajasByRange($start, $end, $usuarioId = 0)
+    public static function getCajasByRange($start, $end, $usuarioId = 0, $limit = 0, $offset = 0)
     {
         $con = new conexion();
-        $sql = "SELECT c.idcaja, u.nombre, c.caja_base, c.efectivo, c.tarjetas,
-                       c.transferencias, c.total_facturado, c.diferencia, c.comentario,
-                       c.fecha_init, c.estado
-                FROM cajas c
+        $filtro = " FROM cajas c
                 INNER JOIN usuario u ON c.idusuario_openbox = u.idusuario
                 WHERE c.fecha_init BETWEEN :start AND :end
                   AND c.estado = 3";
         $parametros = array(':start' => $start, ':end' => $end);
         if ((int) $usuarioId > 0) {
-            $sql .= " AND c.idusuario_openbox = :usuario";
+            $filtro .= " AND c.idusuario_openbox = :usuario";
             $parametros[':usuario'] = (int) $usuarioId;
         }
-        $sql .= " ORDER BY c.idcaja DESC";
-        return $con->SQND_PARAMS($sql, $parametros);
+        $total = null;
+        if ((int) $limit > 0) {
+            $cuenta = $con->SQR_ONEROW_PARAMS("SELECT COUNT(*) total" . $filtro, $parametros);
+            $total = (int) ($cuenta['data']['total'] ?? 0);
+        }
+        $sql = "SELECT c.idcaja, u.nombre, c.caja_base, c.efectivo, c.tarjetas,
+                       c.transferencias, c.total_facturado, c.diferencia, c.comentario,
+                       c.fecha_init, c.estado" . $filtro . " ORDER BY c.idcaja DESC";
+        if ((int) $limit > 0) {
+            $limit = (int) $limit;
+            $offset = max(0, (int) $offset);
+            $sql .= " LIMIT $limit OFFSET $offset";
+        }
+        $resultado = $con->SQND_PARAMS($sql, $parametros);
+        if ($total !== null) {
+            $resultado['total'] = $total;
+        }
+        return $resultado;
     }
     public static function cerrarCajafinal($datos)
     {
@@ -714,5 +727,193 @@ class facturacionModel
                             INNER JOIN producto AS p ON d.idproducto = p.idproducto
                             WHERE d.idfactura= $fac");
         return $data;
+    }
+
+    /**
+     * Facturas pendientes paginadas.
+     * Se conserva getPendingFac() para flujos existentes.
+     */
+    public static function getPendingFacPaginado($busqueda = '', $tipo = 0, $limit = 20, $offset = 0)
+    {
+        $con = new conexion();
+        $where = " FROM facturas f INNER JOIN cliente c ON c.idcliente = f.idcliente
+                   WHERE f.estado = 0 AND f.tipo <> 1";
+        $params = array();
+        $tipo = (int) $tipo;
+        if (in_array($tipo, array(2, 3), true)) {
+            $where .= " AND f.tipo = :tipo";
+            $params[':tipo'] = $tipo;
+        }
+        $busqueda = trim((string) $busqueda);
+        if ($busqueda !== '') {
+            $where .= " AND (f.consecutivo LIKE :busqueda OR c.nombre LIKE :busqueda)";
+            $params[':busqueda'] = '%' . $busqueda . '%';
+        }
+        $cuenta = $con->SQR_ONEROW_PARAMS("SELECT COUNT(*) total" . $where, $params);
+        $total = (int) ($cuenta['data']['total'] ?? 0);
+        $limit = max(1, min(100, (int) $limit));
+        $offset = max(0, (int) $offset);
+        $sql = "SELECT f.idfactura, f.consecutivo, DATE_FORMAT(f.fecha,'%d-%m-%Y') AS fecha,
+                       f.tipo, c.nombre, f.total, f.estado AS fac_estado,
+                       IF((f.efectivo + f.tarjeta + f.efectivo) = 0, 0, 1) AS cancelado"
+            . $where . " ORDER BY f.tipo DESC, f.consecutivo DESC LIMIT $limit OFFSET $offset";
+        $resultado = $con->SQND_PARAMS($sql, $params);
+        return array('data' => $resultado['data'], 'total' => $total);
+    }
+
+    /**
+     * Historial de facturas paginado, respetando el alcance por rol.
+     */
+    public static function getHistorialDiarioPaginado($start, $end, $busqueda = '', $tipo = 0, $limit = 20, $offset = 0)
+    {
+        $con = new conexion();
+        $where = " FROM facturas f LEFT JOIN cliente c ON c.idcliente = f.idcliente
+                   WHERE f.formatDate BETWEEN :start AND :end AND f.estado <> '2'";
+        $params = array(':start' => $start, ':end' => $end);
+        $esAdmin = strpos(strtoupper((string) ($_SESSION['rolname'] ?? '')), 'ADMIN') !== false;
+        if (!$esAdmin) {
+            $where .= " AND f.idusuario = :idusuario";
+            $params[':idusuario'] = (int) $_SESSION['id'];
+        }
+        $tipo = (int) $tipo;
+        if (in_array($tipo, array(1, 2, 3), true)) {
+            $where .= " AND f.tipo = :tipo";
+            $params[':tipo'] = $tipo;
+        }
+        $busqueda = trim((string) $busqueda);
+        if ($busqueda !== '') {
+            $where .= " AND (f.consecutivo LIKE :busqueda OR c.nombre LIKE :busqueda)";
+            $params[':busqueda'] = '%' . $busqueda . '%';
+        }
+        $cuenta = $con->SQR_ONEROW_PARAMS("SELECT COUNT(*) total" . $where, $params);
+        $total = (int) ($cuenta['data']['total'] ?? 0);
+        $limit = max(1, min(100, (int) $limit));
+        $offset = max(0, (int) $offset);
+        $sql = "SELECT f.*, DATE_FORMAT(f.fecha,'%d-%m-%Y') fechaFormat, c.nombre cliente"
+            . $where . " ORDER BY f.consecutivo DESC LIMIT $limit OFFSET $offset";
+        $header = $con->SQND_PARAMS($sql, $params);
+        $data = array();
+        foreach (($header['data'] ?? array()) as $factura) {
+            $id = (int) $factura['consecutivo'];
+            $detalles = $con->SQND_PARAMS(
+                "SELECT p.codigo, d.idproducto, p.descripcion, p.marca, p.estilo, d.cantidad,
+                        d.descuento, d.iva, d.precio, d.total, t.talla
+                 FROM detalle_factura d
+                 INNER JOIN producto p ON p.idproducto = d.idproducto
+                 INNER JOIN tallas t ON t.idtallas = p.idtalla
+                 WHERE d.idfactura = :id",
+                array(':id' => $id)
+            );
+            $factura['details'] = $detalles['data'];
+            if ((int) $factura['tipo'] === 3) {
+                $recibos = $con->SQND_PARAMS(
+                    "SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat,
+                            (SELECT SUM(r2.abono) FROM recibos r2 WHERE r2.idfactura = :id) AS fullAbono
+                     FROM recibos r WHERE r.idfactura = :id",
+                    array(':id' => $id)
+                );
+                $factura['fullAbono'] = $recibos['data'][0]['fullAbono'] ?? 0;
+                $factura['recibos'] = $recibos['data'];
+            }
+            $data[] = $factura;
+        }
+        return array('data' => $data, 'total' => $total);
+    }
+
+    /**
+     * Apartados paginados con filtro de estado y búsqueda.
+     */
+    public static function apartadosSinCancelarPaginado($busqueda = '', $estado = 'abiertos', $limit = 20, $offset = 0, $usuarioId = null)
+    {
+        $con = new conexion();
+        $saldo = "(f.total - COALESCE((SELECT SUM(r.abono) FROM recibos r WHERE r.idfactura = f.consecutivo), 0))";
+        $where = " FROM facturas f INNER JOIN cliente c ON c.idcliente = f.idcliente
+                   WHERE f.tipo = 3 AND f.estado <> 2";
+        $params = array();
+        $usuarioId = $usuarioId === null ? (int) $_SESSION['id'] : (int) $usuarioId;
+        if ($usuarioId > 0) {
+            $where .= " AND f.idusuario = :idusuario";
+            $params[':idusuario'] = $usuarioId;
+        }
+        $busqueda = trim((string) $busqueda);
+        if ($busqueda !== '') {
+            $where .= " AND (f.consecutivo LIKE :busqueda OR c.nombre LIKE :busqueda)";
+            $params[':busqueda'] = '%' . $busqueda . '%';
+        }
+        if ($estado === 'abiertos') {
+            $where .= " AND $saldo > 0";
+        } elseif ($estado === 'pagados') {
+            $where .= " AND $saldo <= 0";
+        } elseif ($estado === 'vencidos') {
+            $where .= " AND $saldo > 0 AND DATE_ADD(f.fecha, INTERVAL 30 DAY) < CURDATE()";
+        }
+        $cuenta = $con->SQR_ONEROW_PARAMS("SELECT COUNT(*) total" . $where, $params);
+        $total = (int) ($cuenta['data']['total'] ?? 0);
+        $limit = max(1, min(100, (int) $limit));
+        $offset = max(0, (int) $offset);
+        $sql = "SELECT f.*, c.nombre cliente, DATE_FORMAT(f.fecha,'%d-%m-%Y') fechaFormat,
+                       DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final,
+                       COALESCE((SELECT SUM(r.abono) FROM recibos r WHERE r.idfactura = f.consecutivo), 0) AS fullAbono"
+            . $where . " ORDER BY f.consecutivo DESC LIMIT $limit OFFSET $offset";
+        $header = $con->SQND_PARAMS($sql, $params);
+        $data = array();
+        foreach (($header['data'] ?? array()) as $factura) {
+            $id = (int) $factura['consecutivo'];
+            $detalles = $con->SQND_PARAMS(
+                "SELECT p.codigo, d.idproducto, p.descripcion, p.marca, p.estilo, d.cantidad,
+                        d.descuento, d.iva, d.precio, d.total
+                 FROM detalle_factura d
+                 INNER JOIN producto p ON p.idproducto = d.idproducto
+                 WHERE d.idfactura = :id",
+                array(':id' => $id)
+            );
+            $factura['details'] = $detalles['data'];
+            $recibos = $con->SQND_PARAMS(
+                "SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat FROM recibos WHERE idfactura = :id",
+                array(':id' => $id)
+            );
+            $factura['recibos'] = $recibos['data'];
+            $data[] = $factura;
+        }
+        return array('data' => $data, 'total' => $total);
+    }
+
+    /**
+     * Últimas facturas para reimpresión, paginadas y con búsqueda.
+     */
+    public static function lastFactRePrintPaginado($busqueda = '', $limit = 20, $offset = 0)
+    {
+        $con = new conexion();
+        $where = " FROM facturas f LEFT JOIN cliente c ON c.idcliente = f.idcliente
+                   WHERE f.idusuario = :idusuario AND f.tipo <> 3";
+        $params = array(':idusuario' => (int) $_SESSION['id']);
+        $busqueda = trim((string) $busqueda);
+        if ($busqueda !== '') {
+            $where .= " AND (f.consecutivo LIKE :busqueda OR c.nombre LIKE :busqueda)";
+            $params[':busqueda'] = '%' . $busqueda . '%';
+        }
+        $cuenta = $con->SQR_ONEROW_PARAMS("SELECT COUNT(*) total" . $where, $params);
+        $total = (int) ($cuenta['data']['total'] ?? 0);
+        $limit = max(1, min(100, (int) $limit));
+        $offset = max(0, (int) $offset);
+        $sql = "SELECT f.*, DATE_FORMAT(f.fecha,'%d-%m-%Y') fechaFormat, c.nombre cliente"
+            . $where . " ORDER BY f.consecutivo DESC LIMIT $limit OFFSET $offset";
+        $header = $con->SQND_PARAMS($sql, $params);
+        $data = array();
+        foreach (($header['data'] ?? array()) as $factura) {
+            $id = (int) $factura['consecutivo'];
+            $detalles = $con->SQND_PARAMS(
+                "SELECT p.codigo, d.idproducto, p.descripcion, p.marca, p.estilo, d.cantidad,
+                        d.descuento, d.iva, d.precio, d.total, t.talla
+                 FROM detalle_factura d
+                 INNER JOIN producto p ON p.idproducto = d.idproducto
+                 INNER JOIN tallas t ON t.idtallas = p.idtalla
+                 WHERE d.idfactura = :id",
+                array(':id' => $id)
+            );
+            $factura['details'] = $detalles['data'];
+            $data[] = $factura;
+        }
+        return array('data' => $data, 'total' => $total);
     }
 }

@@ -41,22 +41,6 @@ $("#bodyContent").on("click", "#rePrintFactBtn", function (e) {
 			content.innerHTML = resp;
 		});
 });
-$("#bodyContent").on("click", "#buscarFacturasHistorial", function (e) {
-	let formData = new FormData();
-	let dateInit = document.getElementById("dateInit").value;
-	let dateEnd = document.getElementById("dateEnd").value;
-	formData.append("start", dateInit);
-	formData.append("end", dateEnd);
-	fetch("/facturacion/historial/historialdiariocontent", {
-		method: "POST",
-		body: formData,
-	})
-		.then((resp) => resp.text())
-		.then((resp) => {
-			let content = document.getElementById("historialDiarioContent");
-			content.innerHTML = resp;
-		});
-});
 
 $("#bodyContent").on("click", ".getDataFacModal", function (e) {
 	let formData = new FormData();
@@ -3403,6 +3387,8 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		if (detalleEl && detalle) detalleEl.textContent = detalle;
 	};
 
+	let totalCajas = 0;
+
 	const actualizarResultado = (visibles, total) => {
 		const resultado = document.getElementById("cajasCorteResultado");
 		if (!resultado) return;
@@ -3412,10 +3398,14 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 	const aplicarBusqueda = () => {
 		const buscador = document.getElementById("cajasBuscar");
 		if (!buscador) return;
+		if (buscador.value.trim() === "") {
+			actualizarResultado(totalCajas, totalCajas);
+			return;
+		}
 		const resultado = window.filtrarTablaPorTexto
 			? window.filtrarTablaPorTexto("#cajasHistorialTabla", buscador.value)
 			: { visibles: 0, total: 0 };
-		actualizarResultado(resultado.visibles, resultado.total);
+		actualizarResultado(resultado.visibles, totalCajas);
 	};
 
 	const mostrarError = (texto) => {
@@ -3489,7 +3479,7 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		}
 	};
 
-	const cargarFiltro = async (limpiarBusqueda) => {
+	const cargarFiltro = async (limpiarBusqueda, pagina = 1) => {
 		const rango = rangoActual();
 		if (!rango || !rango.start || !rango.end) {
 			return mostrarError("Selecciona un rango o un mes válido.");
@@ -3509,6 +3499,9 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 			datos.append("end", rango.end);
 			const usuario = document.getElementById("cajasUsuario");
 			datos.append("usuario", usuario ? usuario.value || "0" : "0");
+			const selectorPorPagina = document.getElementById("cajasPorPagina");
+			datos.append("porPagina", selectorPorPagina ? selectorPorPagina.value : "20");
+			datos.append("page", String(Math.max(1, pagina)));
 
 			const respuesta = await fetch("/facturacion/cajas/filtrar", { method: "POST", body: datos });
 			if (respuesta.status === 422) {
@@ -3528,6 +3521,7 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 				detalleHeader ? decodeURIComponent(detalleHeader) : corte.detalle
 			);
 			const cantidad = Number(respuesta.headers.get("X-Cajas-Count") || 0);
+			totalCajas = cantidad;
 			actualizarResultado(cantidad, cantidad);
 			const resumen = document.getElementById("cajasFiltroResumen");
 			if (resumen) resumen.textContent = `${cantidad} caja(s) · ${formatoVisible(rango.start)} al ${formatoVisible(rango.end)}`;
@@ -3557,7 +3551,7 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 			});
 		}
 		cerrarPanelUsuario();
-		cargarFiltro(true);
+		cargarFiltro(true, 1);
 	};
 
 	const inicializarCajas = () => {
@@ -3570,15 +3564,21 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 				root: root,
 				start: inicio,
 				end: fin,
-				onApply: () => cargarFiltro(true),
+				onApply: () => cargarFiltro(true, 1),
 				onReset: () => {
 					resetUsuario();
-					cargarFiltro(true);
+					cargarFiltro(true, 1);
 				}
 			});
 			window.cajasFiltroFecha = componenteFecha;
 		}
-		aplicarBusqueda();
+		const totalEl = document.getElementById("cajasCorteResultado");
+		const totalInicial = totalEl ? parseInt(totalEl.textContent, 10) : 0;
+		totalCajas = Number.isFinite(totalInicial) ? totalInicial : 0;
+		const buscador = document.getElementById("cajasBuscar");
+		if (buscador && buscador.value.trim() !== "") {
+			aplicarBusqueda();
+		}
 	};
 
 	$("#bodyContent").on("click", "#cajasUsuarioToggle", function (evento) {
@@ -3612,6 +3612,17 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		if (!evento.target.closest || !evento.target.closest("#cajasUsuarioPanel, #cajasUsuarioToggle")) {
 			cerrarPanelUsuario();
 		}
+	});
+
+	$("#bodyContent").on("click", "#cajasHistorial .pagina-btn", function () {
+		const pagina = parseInt(this.dataset.page, 10);
+		if (!Number.isNaN(pagina) && pagina > 0) {
+			cargarFiltro(true, pagina);
+		}
+	});
+
+	$("#bodyContent").on("change", "#cajasPorPagina", function () {
+		cargarFiltro(true, 1);
 	});
 
 	$("#bodyContent").on("input keyup", "#cajasBuscar", aplicarBusqueda);

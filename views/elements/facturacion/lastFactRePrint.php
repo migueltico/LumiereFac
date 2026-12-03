@@ -123,3 +123,4 @@
         <?php endforeach; ?>
     </div>
 </div>
+<?php include __DIR__ . '/../shared/paginacion.php'; ?>

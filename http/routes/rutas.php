@@ -91,6 +91,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
         route::post('/facturaVenta', 'facturacionController@getFact');
         route::post('/reprint', 'facturacionController@reprint');
         route::post('/pendientes', 'facturacionController@pendientes');
+        route::post('/pendientes/tabla', 'facturacionController@pendientesTabla');
         route::post('/pendientes/productos', 'facturacionController@pendientesProductos');
         route::post('/pendientes/changeStateFac', 'facturacionController@changeStateFac');
         route::post('/cajas', 'facturacionController@cajas');
@@ -105,6 +106,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
         route::post('/historial/diario', 'facturacionController@historialDiario');
         route::post('/historial/historialdiariocontent', 'facturacionController@historialDiarioContent');
         route::post('/historial/apartados', 'facturacionController@apartadosSinCancelar');
+        route::post('/historial/apartados/tabla', 'facturacionController@apartadosTabla');
         route::post('/consultar/factura', 'facturacionController@consultarFactura');
         route::post('/agregar/devolucion', 'facturacionController@devolucion');
         route::post('/consultar/saldo', 'facturacionController@saldoDevoluciones');
