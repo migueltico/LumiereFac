@@ -11,6 +11,7 @@ use models\clientesModel as cliente;
 use models\facturacionModel as fac;
 //Funciones de ayuda
 use config\helper as help;
+use config\cache;
 use PhpOffice\PhpSpreadsheet\Calculation\TextData\Replace;
 
 // la clase debe llamarse igual que el controlador respetando mayusculas
@@ -36,6 +37,49 @@ class facturacionController extends view
             'pagina' => max(1, (int) $pagina),
             'porPagina' => max(1, (int) $porPagina),
         );
+    }
+
+    private function cacheKey($seccion, $partes)
+    {
+        return 'facturacion:' . $seccion . ':' . md5(
+            ($_SESSION['db'] ?? 'default') . '|' . implode('|', array_map('strval', $partes))
+        );
+    }
+
+    private function obtenerCajasHistorial($rango, $usuarioId, $pagina, $porPagina)
+    {
+        $clave = $this->cacheKey('cajas', array($rango['start'], $rango['end'], $usuarioId, $pagina, $porPagina));
+        return cache::remember($clave, cache::CAJAS_TTL, function () use ($rango, $usuarioId, $pagina, $porPagina) {
+            return fac::getCajasByRange(
+                $rango['start'],
+                $rango['end'],
+                $usuarioId,
+                $porPagina,
+                ($pagina - 1) * $porPagina
+            );
+        });
+    }
+
+    private function obtenerPendientesPaginados($busqueda, $tipo, $pagina, $porPagina)
+    {
+        $clave = $this->cacheKey('pendientes', array($busqueda, $tipo, $pagina, $porPagina));
+        return cache::remember($clave, cache::PENDIENTES_TTL, function () use ($busqueda, $tipo, $pagina, $porPagina) {
+            return fac::getPendingFacPaginado($busqueda, $tipo, $porPagina, ($pagina - 1) * $porPagina);
+        });
+    }
+
+    private function obtenerApartadosPaginados($busqueda, $estado, $usuarioAlcance, $pagina, $porPagina)
+    {
+        $clave = $this->cacheKey('apartados', array($busqueda, $estado, $usuarioAlcance, $pagina, $porPagina));
+        return cache::remember($clave, cache::APARTADOS_TTL, function () use ($busqueda, $estado, $usuarioAlcance, $pagina, $porPagina) {
+            return fac::apartadosSinCancelarPaginado(
+                $busqueda,
+                $estado,
+                $porPagina,
+                ($pagina - 1) * $porPagina,
+                $usuarioAlcance
+            );
+        });
     }
 
     private function rangoFechas($start, $end, $diasDefault = 30)
@@ -163,7 +207,7 @@ class facturacionController extends view
         }
         $pagina = $this->paginaActual();
         $porPagina = $this->porPagina(20);
-        $cajasHistorial = fac::getCajasByRange($rango['start'], $rango['end'], $usuarioId, $porPagina, ($pagina - 1) * $porPagina);
+        $cajasHistorial = $this->obtenerCajasHistorial($rango, $usuarioId, $pagina, $porPagina);
         $data["users"] = $users['data'];
         $data["icons"] =  $icon['icons'];
         $data["cajas"] =  $result['data'];
@@ -202,7 +246,7 @@ class facturacionController extends view
         }
         $pagina = $this->paginaActual();
         $porPagina = $this->porPagina(20);
-        $cajasHistorial = fac::getCajasByRange($rango['start'], $rango['end'], $usuarioId, $porPagina, ($pagina - 1) * $porPagina);
+        $cajasHistorial = $this->obtenerCajasHistorial($rango, $usuarioId, $pagina, $porPagina);
         $data['cajaslast'] = $cajasHistorial['data'];
         $data['cajasRangoInicio'] = $rango['start'];
         $data['cajasRangoFin'] = $rango['end'];
@@ -406,12 +450,12 @@ class facturacionController extends view
         $pagina = $this->paginaActual();
         $porPagina = $this->porPagina(20);
         $usuarioAlcance = $this->usuarioAlcanceApartados();
-        $result = fac::apartadosSinCancelarPaginado(
+        $result = $this->obtenerApartadosPaginados(
             trim((string) ($_POST['busqueda'] ?? '')),
             (string) ($_POST['estadoApartado'] ?? 'abiertos'),
-            $porPagina,
-            ($pagina - 1) * $porPagina,
-            $usuarioAlcance
+            $usuarioAlcance,
+            $pagina,
+            $porPagina
         );
         $data["icons"] =  $icon['icons'];
         $data["facturas"] =  $result['data'];
@@ -428,12 +472,12 @@ class facturacionController extends view
         $pagina = $this->paginaActual();
         $porPagina = $this->porPagina(20);
         $usuarioAlcance = $this->usuarioAlcanceApartados();
-        $result = fac::apartadosSinCancelarPaginado(
+        $result = $this->obtenerApartadosPaginados(
             trim((string) ($_POST['busqueda'] ?? '')),
             (string) ($_POST['estadoApartado'] ?? 'abiertos'),
-            $porPagina,
-            ($pagina - 1) * $porPagina,
-            $usuarioAlcance
+            $usuarioAlcance,
+            $pagina,
+            $porPagina
         );
         $data["facturas"] =  $result['data'];
         $data["porPagina"] = $porPagina;
@@ -447,11 +491,11 @@ class facturacionController extends view
         $icon = help::icon();
         $pagina = $this->paginaActual();
         $porPagina = $this->porPagina(20);
-        $fac = fac::getPendingFacPaginado(
+        $fac = $this->obtenerPendientesPaginados(
             trim((string) ($_POST['busqueda'] ?? '')),
             (int) ($_POST['tipoPendiente'] ?? 0),
-            $porPagina,
-            ($pagina - 1) * $porPagina
+            $pagina,
+            $porPagina
         );
         $data["facturas"] = $fac['data'];
         $data["icons"] =  $icon['icons'];
@@ -466,11 +510,11 @@ class facturacionController extends view
     {
         $pagina = $this->paginaActual();
         $porPagina = $this->porPagina(20);
-        $fac = fac::getPendingFacPaginado(
+        $fac = $this->obtenerPendientesPaginados(
             trim((string) ($_POST['busqueda'] ?? '')),
             (int) ($_POST['tipoPendiente'] ?? 0),
-            $porPagina,
-            ($pagina - 1) * $porPagina
+            $pagina,
+            $porPagina
         );
         $data["facturas"] = $fac['data'];
         $data["porPagina"] = $porPagina;
@@ -508,6 +552,9 @@ class facturacionController extends view
     {
         $id[':consecutivo'] = (int) $_POST['id'];
         $result = fac::changeStateFac($id);
+        if (($result['error'] ?? '') === '00000') {
+            cache::clear();
+        }
         header('Content-Type: application/json');
         echo json_encode($result);
     }
@@ -597,6 +644,7 @@ class facturacionController extends view
         $result = fac::cerrarCajafinal($data);
 
         if ($result['error'] == "00000") {
+            cache::clear();
             admin::saveLog('Cerrar', 'Caja', 'Se cerro la caja ' . $_POST['id'], json_encode($data), $_SESSION["id"]);
         }else{
             admin::saveLog('Error', 'Caja', 'Error al cerrar la caja ' . $_POST['id'], json_encode($data), $_SESSION["id"]);
@@ -849,6 +897,7 @@ class facturacionController extends view
         $apartados =  fac::setAbonoRecibo($data, true);
 
         if ($apartados['error'] == '00000') {
+            cache::clear();
             admin::saveLog('Abono', 'Apartados', 'Se abono a la factura ' . $_POST['idfactura'], json_encode($data), $_SESSION["id"]);
         } else {
             admin::saveLog('Error', 'Apartados', 'Error al abonar a la factura ' . $_POST['idfactura'], json_encode($data), $_SESSION["id"]);

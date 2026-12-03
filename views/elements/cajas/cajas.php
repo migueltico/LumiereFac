@@ -9,27 +9,47 @@
             </div>
 
             <div class="card-body">
-                <div class="row">
+                <div class="row caja-card-grid">
+                    <?php
+                    $estadosCaja = array('Pendiente', 'Abierta', 'Cerrada');
+                    $clasesCaja = array('pendiente', 'abierta', 'cerrada');
+                    ?>
                     <?php foreach ($cajas as $caja) :  ?>
                         <?php if ($caja['estado'] != 4) :  ?>
+                            <?php
+                            $nombreVendedor = trim((string) $caja['nombre_vendedor']);
+                            $partesNombre = preg_split('/\s+/', $nombreVendedor) ?: array($nombreVendedor);
+                            $iniciales = mb_strtoupper(mb_substr($partesNombre[0] ?? '', 0, 1) . mb_substr($partesNombre[1] ?? '', 0, 1));
+                            $esPropia = (int) $caja['idvendedor'] === (int) $_SESSION['id'];
+                            $fechaCaja = !empty($caja['fecha_init']) ? date('d/m/Y', strtotime($caja['fecha_init'])) : '';
+                            ?>
                             <div class="col-lg-3 col-md-6 col-sm-12">
-                                <div class="card text-white bg-<?= ($caja['estado'] == 0 ? "danger" : ($caja['estado'] == 1 ? "success" : "warning")) ?> mb-3 <?= ($caja['idvendedor'] == $_SESSION['id'] ? "shadow  mb-5 bg-body rounded" : '') ?> " style="max-width: 100%;min-height:150px; position:relative;">
-                                    <div class="card-header <?= ($caja['idvendedor'] == $_SESSION['id'] && $caja['estado'] != 3 ? "own_caja" : '') ?>">
-                                        <h5>Cajero asignado: <?= $caja['nombre_vendedor'] ?> | <?= $caja['fecha_init'] ?></h5>
+                                <div class="caja-card caja-card--<?= $clasesCaja[(int) $caja['estado']] ?? 'abierta' ?> <?= $esPropia ? 'caja-card--propia' : '' ?>">
+                                    <div class="caja-card-top">
+                                        <span class="caja-estado">
+                                            <span class="caja-estado-dot"></span>
+                                            <?= $estadosCaja[(int) $caja['estado']] ?? 'Caja' ?>
+                                        </span>
+                                        <span class="caja-id">#<?= (int) $caja['idcaja'] ?></span>
                                     </div>
-                                    <?php
-                                    $estado = ['Pendiente', 'Abierta', 'Cerrada']
-                                    ?>
-                                    <div class="card-body">
-                                        <h5 class="card-title">Caja ID: <strong> <?= $caja['idcaja'] ?></strong></h5>
-                                        <h5 class="card-title">Caja Base: <strong> ₡<?= $caja['caja_base'] ?></strong></h5>
-                                        <h5 class="card-title">Estado: <strong> <?= $estado[$caja['estado']] ?></strong></h5>
+                                    <div class="caja-card-persona">
+                                        <div class="caja-avatar"><?= htmlspecialchars($iniciales !== '' ? $iniciales : 'C', ENT_QUOTES, 'UTF-8') ?></div>
+                                        <div>
+                                            <div class="caja-persona-nombre"><?= htmlspecialchars($nombreVendedor, ENT_QUOTES, 'UTF-8') ?></div>
+                                            <div class="caja-persona-fecha"><?= htmlspecialchars($fechaCaja, ENT_QUOTES, 'UTF-8') ?></div>
+                                        </div>
+                                    </div>
+                                    <div class="caja-card-base">
+                                        <span>Base inicial</span>
+                                        <strong>₡<?= number_format((float) $caja['caja_base'], 2, '.', ',') ?></strong>
+                                    </div>
+                                    <div class="caja-card-footer">
                                         <?php if ($caja['estado'] == 0 && $caja['idvendedor'] == $_SESSION['id']) :  ?>
-                                            <button class="btn btnAbrirCajaEstado" data-caja="<?= $caja['idcaja'] ?>" style="border:1px solid white;color:white;">Abrir Caja</button>
+                                            <button class="btn btn-sm caja-btn-accion btnAbrirCajaEstado" data-caja="<?= (int) $caja['idcaja'] ?>">Abrir caja <i class="bi bi-arrow-right"></i></button>
                                         <?php elseif ($caja['estado'] == 1  && ($caja['idvendedor'] == $_SESSION['id'] || array_key_exists("caja_cerrar_caja", $_SESSION['permisos']))) :  ?>
-                                            <button class="btn btnCerrarCajaEstado" data-toggle="modal" data-target="#cajas_cerrarCaja" data-monto="<?= $caja['caja_base'] ?>" data-caja="<?= $caja['idcaja'] ?>" style="border:1px solid white;color:white;">Cerrar Caja</button>
+                                            <button class="btn btn-sm caja-btn-accion btnCerrarCajaEstado" data-toggle="modal" data-target="#cajas_cerrarCaja" data-monto="<?= htmlspecialchars((string) $caja['caja_base'], ENT_QUOTES, 'UTF-8') ?>" data-caja="<?= (int) $caja['idcaja'] ?>">Cerrar caja <i class="bi bi-box-arrow-right"></i></button>
                                         <?php elseif ($caja['estado'] == 2  && $caja['idvendedor'] == $_SESSION['id']) :  ?>
-                                            <button class="btn btnVerCajaEstado" data-caja="<?= $caja['idcaja'] ?>" style="border:1px solid white;color:white;">Ver Estado</button>
+                                            <button class="btn btn-sm caja-btn-accion btnVerCajaEstado" data-caja="<?= (int) $caja['idcaja'] ?>">Ver estado <i class="bi bi-eye"></i></button>
                                         <?php endif;  ?>
                                     </div>
                                 </div>
@@ -41,6 +61,172 @@
         </div>
     </div>
     <style>
+        .caja-card-grid {
+            margin-bottom: -.75rem;
+        }
+        .caja-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: .7rem;
+            min-height: 188px;
+            height: calc(100% - .9rem);
+            margin-bottom: .9rem;
+            padding: 1rem;
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid #e2eaf2;
+            border-radius: .8rem;
+            box-shadow: 0 6px 18px rgba(24, 48, 72, .07);
+            transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+        }
+        .caja-card::before {
+            content: "";
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 4px;
+            background: linear-gradient(180deg, #2b9fe3, #176fa9);
+        }
+        .caja-card:hover {
+            transform: translateY(-2px);
+            border-color: #c9dceb;
+            box-shadow: 0 11px 26px rgba(24, 48, 72, .12);
+        }
+        .caja-card--propia {
+            border-color: #b9dcf3;
+            box-shadow: 0 8px 22px rgba(23, 111, 169, .14);
+        }
+        .caja-card--pendiente::before {
+            background: linear-gradient(180deg, #f5b84b, #d9941c);
+        }
+        .caja-card--cerrada::before {
+            background: linear-gradient(180deg, #a7b6c5, #73879a);
+        }
+        .caja-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .5rem;
+        }
+        .caja-estado {
+            display: inline-flex;
+            align-items: center;
+            gap: .35rem;
+            padding: .2rem .55rem;
+            border-radius: 2rem;
+            background: #eaf6fd;
+            color: #0f6e9e;
+            border: 1px solid #cfe9f8;
+            font-size: .7rem;
+            font-weight: 700;
+            letter-spacing: .02em;
+        }
+        .caja-estado-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #19a3d8;
+        }
+        .caja-card--pendiente .caja-estado {
+            background: #fff7e8;
+            color: #97620a;
+            border-color: #f5dfb6;
+        }
+        .caja-card--pendiente .caja-estado-dot {
+            background: #db9b1c;
+        }
+        .caja-card--cerrada .caja-estado {
+            background: #f2f5f8;
+            color: #5c7083;
+            border-color: #dfe7ee;
+        }
+        .caja-card--cerrada .caja-estado-dot {
+            background: #8195a7;
+        }
+        .caja-id {
+            color: #8a9aab;
+            font-size: .72rem;
+            font-weight: 700;
+            letter-spacing: .04em;
+        }
+        .caja-card-persona {
+            display: flex;
+            align-items: center;
+            gap: .65rem;
+        }
+        .caja-avatar {
+            width: 38px;
+            height: 38px;
+            flex: 0 0 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #eaf6fd, #d7edfb);
+            color: #126b9d;
+            font-size: .8rem;
+            font-weight: 800;
+            letter-spacing: .02em;
+        }
+        .caja-persona-nombre {
+            color: #263f54;
+            font-size: .9rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .caja-persona-fecha {
+            color: #8a9aab;
+            font-size: .72rem;
+            margin-top: .15rem;
+        }
+        .caja-card-base {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: .5rem;
+            padding: .55rem .65rem;
+            border-radius: .5rem;
+            background: #f7fafc;
+            border: 1px solid #edf2f7;
+        }
+        .caja-card-base span {
+            color: #728497;
+            font-size: .71rem;
+            font-weight: 600;
+        }
+        .caja-card-base strong {
+            color: #1d3d55;
+            font-size: .9rem;
+            font-weight: 800;
+        }
+        .caja-card-footer {
+            margin-top: auto;
+        }
+        .caja-btn-accion {
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .35rem;
+            height: 34px;
+            border: 1px solid #d4e3ef;
+            border-radius: .45rem;
+            background: #f8fbfd;
+            color: #28617f;
+            font-size: .78rem;
+            font-weight: 700;
+            transition: all .15s ease;
+        }
+        .caja-btn-accion:hover {
+            border-color: #8fc7e8;
+            background: #eaf7ff;
+            color: #0b6595;
+        }
+        .caja-card--pendiente .caja-btn-accion {
+            background: #fff9ef;
+            border-color: #f1ddb9;
+            color: #8a5d0b;
+        }
         .cajas-corte {
             background: linear-gradient(135deg, #0f2f4f 0%, #1b4f72 100%);
             color: #fff;

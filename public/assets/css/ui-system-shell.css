@@ -1,0 +1,132 @@
+@media screen {
+/* ============================================================
+   Lumiere UI System - Shell
+   Solo aplica al marco de la aplicación (topbar, sidebar, fondos).
+   Se mantiene activo en todas las pantallas, incluida facturación.
+   ============================================================ */
+
+:root {
+    --ui-primary: #1f83c4;
+    --ui-primary-600: #166b9e;
+    --ui-primary-700: #12567e;
+    --ui-primary-soft: #eaf6fd;
+    --ui-ink: #152b3f;
+    --ui-ink-soft: #355066;
+    --ui-muted: #6e8193;
+    --ui-border: #e2eaf2;
+    --ui-bg: #f2f6fa;
+    --primaryColor: #1f83c4;
+    --secondColor: #1f83c4;
+}
+
+html,
+body {
+    background: #f2f6fa !important;
+    color: #152b3f;
+}
+
+.main {
+    background: #f2f6fa !important;
+}
+
+.mainContainer {
+    background: #f2f6fa;
+}
+
+.mainContainer .bodyMain {
+    background: #f2f6fa !important;
+}
+
+.topbar,
+.topbar.bg-primary {
+    background: linear-gradient(100deg, #0b2237 0%, #0f3b5e 55%, #12628f 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+    box-shadow: 0 3px 14px rgba(8, 27, 44, .16);
+}
+
+.topbar #btn_menu_toggle,
+.topbar .btn {
+    color: #eef7ff !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+.topbar #btn_menu_toggle:hover,
+.topbar .btn:hover {
+    background: rgba(255, 255, 255, .10) !important;
+}
+
+.lateral {
+    background: linear-gradient(180deg, #0b2237 0%, #0d2b44 55%, #0b2338 100%) !important;
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, .06);
+}
+
+.marca {
+    background: rgba(255, 255, 255, .02) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+    color: #f2f9ff !important;
+}
+
+.lateral .perfil {
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+
+.lateral .perfil img {
+    border: 2px solid rgba(255, 255, 255, .20);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .22);
+}
+
+.lateral .perfil .btn,
+.lateral .perfil .dropdown-toggle {
+    color: #e9f4ff !important;
+}
+
+.main_menu li a {
+    color: #d6e6f4 !important;
+}
+
+.main_menu li a:hover,
+.main_menu li a:focus {
+    background: rgba(255, 255, 255, .07) !important;
+    color: #ffffff !important;
+}
+
+.main_menu li ul {
+    background: #081b2b !important;
+    color: #bfd5e8 !important;
+    border-top: 1px solid rgba(255, 255, 255, .05);
+    border-bottom: 1px solid rgba(255, 255, 255, .05);
+}
+
+.main_menu li ul li {
+    color: #bfd5e8 !important;
+}
+
+.main_menu li ul li:hover {
+    background: rgba(31, 131, 196, .18) !important;
+    color: #ffffff !important;
+}
+
+.activeBtn {
+    background: rgba(31, 131, 196, .22) !important;
+    border-top: 1px solid rgba(255, 255, 255, .05) !important;
+    border-bottom: 1px solid rgba(31, 131, 196, .55) !important;
+    box-shadow: inset 3px 0 0 #39a7e4;
+}
+
+.listitems li span.spanStyleMenu::before {
+    background-color: #62b7e6;
+}
+
+.listitems li span.spanStyleMenu::after {
+    background-color: rgba(98, 183, 230, .35);
+}
+
+.menu_down svg,
+.main_menu li a > span .bi {
+    color: rgba(214, 230, 244, .78);
+}
+
+}
+

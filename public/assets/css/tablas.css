@@ -475,3 +475,58 @@
         align-items: flex-start;
     }
 }
+
+/* Altura estable para evitar saltos cuando cambia la cantidad de filas */
+#cajasHistorial,
+#pendientesTablaWrap {
+    display: flex;
+    flex-direction: column;
+    min-height: 590px;
+}
+#cajasHistorial .table-responsive,
+#pendientesTablaWrap .table-responsive {
+    min-height: 560px;
+    max-height: 560px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+#cajasHistorial .tabla-paginacion,
+#pendientesTablaWrap .tabla-paginacion {
+    margin-top: auto;
+}
+#cajasHistorialTabla thead th,
+#pendientesTabla thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    box-shadow: inset 0 -1px 0 #d6e2ec;
+}
+#historialDiarioContent {
+    min-height: 500px;
+}
+#apartadosTablaWrap {
+    min-height: 620px;
+}
+#reprintLista {
+    min-height: 430px;
+}
+@media (max-width: 767.98px) {
+    #cajasHistorial,
+    #pendientesTablaWrap {
+        min-height: 440px;
+    }
+    #cajasHistorial .table-responsive,
+    #pendientesTablaWrap .table-responsive {
+        min-height: 430px;
+        max-height: 430px;
+    }
+    #historialDiarioContent {
+        min-height: 360px;
+    }
+    #apartadosTablaWrap {
+        min-height: 440px;
+    }
+    #reprintLista {
+        min-height: 320px;
+    }
+}

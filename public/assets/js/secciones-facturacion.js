@@ -68,6 +68,21 @@
 		cargarPendientes(parseInt(this.dataset.page, 10) || 1);
 	});
 
+	// Búsqueda local inmediata en la página visible. Al borrar el término se
+	// restauran las filas; el botón Filtrar sigue haciendo la búsqueda servidor.
+	$("#bodyContent").on("input keyup", "#pendientesBuscar", function () {
+		if (!window.filtrarTablaPorTexto) return;
+		const resultado = window.filtrarTablaPorTexto("#pendientesTabla", this.value);
+		const totalEl = document.getElementById("pendientesTotal");
+		const total = totalEl ? parseInt(totalEl.textContent, 10) || 0 : 0;
+		const resumen = document.getElementById("pendientesResumen");
+		if (resumen) {
+			resumen.textContent = this.value.trim() !== ""
+				? `${resultado.visibles} de ${total} factura(s) en esta página`
+				: `${total} factura(s) pendiente(s)`;
+		}
+	});
+
 	/* ----------------------------- Historial ---------------------------- */
 	let historialFecha = null;
 

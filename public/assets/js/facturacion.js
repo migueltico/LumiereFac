@@ -3398,6 +3398,11 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 	const aplicarBusqueda = () => {
 		const buscador = document.getElementById("cajasBuscar");
 		if (!buscador) return;
+		// Al borrar la búsqueda hay que volver a mostrar las filas, no solo
+		// actualizar el contador. Era el bug que dejaba la tabla "vacía".
+		if (window.filtrarTablaPorTexto) {
+			window.filtrarTablaPorTexto("#cajasHistorialTabla", buscador.value);
+		}
 		if (buscador.value.trim() === "") {
 			actualizarResultado(totalCajas, totalCajas);
 			return;

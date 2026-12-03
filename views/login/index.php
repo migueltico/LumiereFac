@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/png" href="/img/favicon.ico" />
+  <link rel="stylesheet" type="text/css" href="/css/ui-system.css?v=<?= rand(1, 1000) ?>">
   <title>Inicio de sesion</title>
 </head>
 
@@ -419,6 +420,81 @@
         -webkit-transform: translateY(-700px) rotate(600deg);
         transform: translateY(-700px) rotate(600deg);
       }
+    }
+  </Style>
+  <Style>
+    /* Tema visual moderno del login (mismo layout, solo diseño). */
+    html, body {
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif !important;
+      color: #eaf5ff !important;
+      background: #071a2b !important;
+    }
+    .wrapper {
+      background: radial-gradient(circle at 15% 10%, rgba(31, 131, 196, .35), transparent 34%),
+                  linear-gradient(135deg, #071a2b 0%, #0b2b47 48%, #0d4d6e 100%) !important;
+    }
+    .container h1 {
+      color: #f5fbff !important;
+      font-weight: 700 !important;
+      letter-spacing: -.03em;
+      text-shadow: 0 6px 22px rgba(0, 0, 0, .22);
+    }
+    .form {
+      background: rgba(9, 32, 52, .62) !important;
+      border: 1px solid rgba(160, 213, 247, .22);
+      border-radius: 18px !important;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .35) !important;
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+    }
+    .form input,
+    .form select {
+      background: rgba(255, 255, 255, .08) !important;
+      border: 1px solid rgba(168, 218, 249, .25) !important;
+      border-radius: 10px !important;
+      color: #f5fbff !important;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, .12);
+    }
+    .form input:focus,
+    .form select:focus {
+      outline: none;
+      border-color: #61c5f2 !important;
+      box-shadow: 0 0 0 3px rgba(97, 197, 242, .18) !important;
+      background: rgba(255, 255, 255, .12) !important;
+    }
+    .form input::placeholder {
+      color: rgba(225, 242, 255, .72) !important;
+    }
+    .form select option {
+      color: #152b3f;
+      background: #ffffff;
+    }
+    #login-button {
+      background: linear-gradient(180deg, #38bdf0 0%, #1583be 100%) !important;
+      color: #ffffff !important;
+      border: 0 !important;
+      border-radius: 10px !important;
+      font-weight: 700 !important;
+      letter-spacing: .01em;
+      box-shadow: 0 8px 20px rgba(11, 122, 177, .32);
+      transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+    }
+    #login-button:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 26px rgba(11, 122, 177, .38);
+    }
+    .bg-bubbles li {
+      background-color: rgba(112, 201, 244, .16) !important;
+    }
+    #msg {
+      background: rgba(9, 32, 52, .7);
+      border: 1px solid rgba(168, 218, 249, .2);
+      border-radius: 10px;
+      padding: .6rem .8rem;
+    }
+    #msgText {
+      font-weight: 600;
     }
   </Style>
 </body>

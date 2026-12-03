@@ -11,6 +11,11 @@ class cache
     /** TTL del dashboard: 8 horas = máximo ~3 cargas completas al día. */
     public const DASHBOARD_TTL = 28800;
 
+    /** Cachés operativos de facturación. */
+    public const CAJAS_TTL = 7200;       // 2 horas
+    public const PENDIENTES_TTL = 21600; // 6 horas
+    public const APARTADOS_TTL = 86400;  // 1 día
+
     private static function dir(): string
     {
         $dir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'lumiere-cache';
