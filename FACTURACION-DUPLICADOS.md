@@ -98,8 +98,9 @@ Aplicar **una vez** en la base de facturación:
 mysql -u root -p maindb < sql/2026-12-03_facturas_request_id.sql
 ```
 
-El script agrega `facturas.request_id VARCHAR(64) NULL` y su índice único. Se
-puede aplicar antes o después del código: el código detecta si la columna existe.
+El script agrega `facturas.request_id VARCHAR(64) NULL` y su índice único. Es
+idempotente (se puede ejecutar varias veces sin error) y se puede aplicar antes o
+después del código: el código detecta si la columna existe.
 
 ## Pruebas realizadas
 
