@@ -1752,6 +1752,94 @@ hr {
         display: none;
     }
 
+    /* Estado de stock en las tarjetas de búsqueda de productos */
+    #contentSearchFac .codeToAddInputSearchCard.producto-sin-stock,
+    #contentSearchGeneral .codeToAddInputSearchCard.producto-sin-stock {
+        border: 1px solid #dc3545 !important;
+        background: #fff7f7;
+        box-shadow: inset 0 0 0 1px rgba(220, 53, 69, .18);
+    }
+    #contentSearchFac .codeToAddInputSearchCard.producto-sin-stock .cardImgBody,
+    #contentSearchGeneral .codeToAddInputSearchCard.producto-sin-stock .cardImgBody {
+        background: #fff1f1;
+    }
+    #contentSearchFac .codeToAddInputSearchCard.producto-con-stock,
+    #contentSearchGeneral .codeToAddInputSearchCard.producto-con-stock {
+        border: 1px solid #cfe8d8 !important;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .product-stock-line,
+    #contentSearchGeneral .codeToAddInputSearchCard .product-stock-line {
+        display: flex;
+        align-items: center;
+        gap: .3rem;
+        font-weight: 600;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .stock-empty,
+    #contentSearchGeneral .codeToAddInputSearchCard .stock-empty {
+        color: #a3232f !important;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .stock-available,
+    #contentSearchGeneral .codeToAddInputSearchCard .stock-available {
+        color: #2f6f47 !important;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .stock-pill,
+    #contentSearchGeneral .codeToAddInputSearchCard .stock-pill {
+        display: inline-block;
+        padding: 0 .38rem;
+        border-radius: 999px;
+        font-size: .6rem;
+        line-height: 1.35;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .stock-pill-empty,
+    #contentSearchGeneral .codeToAddInputSearchCard .stock-pill-empty {
+        color: #8b1d27 !important;
+        background: #f9d9dc;
+        border: 1px solid #f1b7bd;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .stock-pill-ok,
+    #contentSearchGeneral .codeToAddInputSearchCard .stock-pill-ok {
+        color: #176b3b !important;
+        background: #e1f3e7;
+        border: 1px solid #b9dfc6;
+    }
+    #contentSearchGeneral .generalSearch.producto-sin-stock {
+        border: 1px solid #dc3545 !important;
+        background: #fff7f7;
+        box-shadow: inset 0 0 0 1px rgba(220, 53, 69, .18);
+    }
+    #contentSearchGeneral .generalSearch.producto-con-stock {
+        border: 1px solid #cfe8d8 !important;
+    }
+    #contentSearchGeneral .generalSearch .product-stock-line {
+        display: flex;
+        align-items: center;
+        gap: .3rem;
+        font-weight: 600;
+    }
+    #contentSearchGeneral .generalSearch .stock-empty { color: #a3232f !important; }
+    #contentSearchGeneral .generalSearch .stock-available { color: #2f6f47 !important; }
+    #contentSearchGeneral .generalSearch .stock-pill {
+        display: inline-block;
+        padding: 0 .38rem;
+        border-radius: 999px;
+        font-size: .6rem;
+        line-height: 1.35;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    #contentSearchGeneral .generalSearch .stock-pill-empty {
+        color: #8b1d27 !important;
+        background: #f9d9dc;
+        border: 1px solid #f1b7bd;
+    }
+    #contentSearchGeneral .generalSearch .stock-pill-ok {
+        color: #176b3b !important;
+        background: #e1f3e7;
+        border: 1px solid #b9dfc6;
+    }
+
     /* Paginación del footer: un poco más ancha y legible */
     .modal-footer-pagination .pagination {
         gap: .28rem;

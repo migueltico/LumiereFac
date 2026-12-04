@@ -2671,8 +2671,9 @@ function SearchProductModalFact(toSearch, page) {
 
 			resp.data.map((el, i) => {
 				let url = el.image_url.split(",");
+				const sinStock = Number(el.stock) <= 0;
 				let producto = `    <div class="col-6 ">
-                                        <div class="card mb-3 codeToAddInputSearchCard" style="width: 100%;" data-codebar="${escapeHtml(el.codigo)}">
+                                        <div class="card mb-3 codeToAddInputSearchCard ${sinStock ? "producto-sin-stock" : "producto-con-stock"}" style="width: 100%;" data-codebar="${escapeHtml(el.codigo)}">
                                         <div class="row no-gutters">
                                             <div class="col-md-4 cardImgBody">
                                             <img src="${
@@ -2684,13 +2685,11 @@ function SearchProductModalFact(toSearch, page) {
                                             <div class="col-md-8">
                                             <div class="card-body">
                                                 <h6 class="card-title">${escapeHtml(el.descripcion)}</h6>
-                                                <p class="${
-											el.precio_venta < 1
-												? "text-danger"
-												: ""
-										}">₡ ${
-					el.precio_venta
-				} |  Stock:${el.stock} </p>
+                                                <p class="product-stock-line ${
+											sinStock ? "stock-empty" : "stock-available"
+										}">₡ ${escapeHtml(el.precio_venta)} | <span class="stock-pill ${
+					sinStock ? "stock-pill-empty" : "stock-pill-ok"
+				}">Stock: ${escapeHtml(el.stock)}</span></p>
                                                 <span class="icon_codeToAddInputSearch"><span class="codeToAddInputSearch">${escapeHtml(el.codigo)}</span></span>
                                                 </br>
                                                 <span class=""><small class="text-muted">${

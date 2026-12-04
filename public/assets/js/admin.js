@@ -661,7 +661,9 @@ function EditarDescuento() {
 		})
 }
 
-$('#SearchProductModalGeneral').on('shown.bs.modal', function () {
+// El modal se carga despues del script (fragmento AJAX), por eso el evento
+// se delega al documento en lugar de enlazarse directo al elemento.
+$(document).on('shown.bs.modal', '#SearchProductModalGeneral', function () {
     SearchProductModalGeneral("", 1)
 })
 function SearchProductModalGeneral(toSearch, page) {
@@ -688,8 +690,9 @@ function SearchProductModalGeneral(toSearch, page) {
 
 			resp.data.map((el, i) => {
 				let url = el.image_url.split(',')
+				const sinStock = Number(el.stock) <= 0
 				let producto = `    <div class="col-6 ">
-                                        <div class="card mb-3 generalSearch codeToAddInputSearchCard2" style="width: 100%;" data-marca="${escapeHtml(el.marca)}" data-estilo="${escapeHtml(el.estilo)}" data-codigo="${escapeHtml(el.codigo)}"  data-descripcion="${escapeHtml(el.descripcion)}"  data-descuento="${escapeHtml(el.descuento > 0 ? el.descuento : 'N/A')}" data-precio="${escapeHtml(el.precio_venta)}">
+                                        <div class="card mb-3 generalSearch codeToAddInputSearchCard2 ${sinStock ? 'producto-sin-stock' : 'producto-con-stock'}" style="width: 100%;" data-marca="${escapeHtml(el.marca)}" data-estilo="${escapeHtml(el.estilo)}" data-codigo="${escapeHtml(el.codigo)}"  data-descripcion="${escapeHtml(el.descripcion)}"  data-descuento="${escapeHtml(el.descuento > 0 ? el.descuento : 'N/A')}" data-precio="${escapeHtml(el.precio_venta)}">
                                         <div class="row no-gutters">
                                             <div class="col-md-4 cardImgBody">
                                             <img src="${(url[0]==""?"/public/assets/img/not-found.png":escapeHtml(url[0]))}" class="card-img" alt="...">
@@ -697,7 +700,7 @@ function SearchProductModalGeneral(toSearch, page) {
                                             <div class="col-md-8">
                                             <div class="card-body">
                                                 <h6 class="card-title">${escapeHtml(el.descripcion)}</h6>
-                                                <p class="${el.precio_venta<1?"text-danger":""}">₡ ${escapeHtml(el.precio_venta)} |  Stock:${escapeHtml(el.stock)} </p>
+                                                <p class="product-stock-line ${sinStock ? 'stock-empty' : 'stock-available'}">₡ ${escapeHtml(el.precio_venta)} | <span class="stock-pill ${sinStock ? 'stock-pill-empty' : 'stock-pill-ok'}">Stock: ${escapeHtml(el.stock)}</span></p>
                                                 <span class="icon_codeToAddInputSearch"><span class="codeToAddInputSearch2">${escapeHtml(el.codigo)}</span></span>
                                                 </br>
                                                 <span class=""><small class="text-muted">${(el.iva > 0 ?"<strong>IVA: </strong>"+escapeHtml(el.iva) +"%": "")}${(el.descuento > 0 ?" | <strong>Descuento: </strong>"+escapeHtml(el.descuento) +"%": "")}</small></span>

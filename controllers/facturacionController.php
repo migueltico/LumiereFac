@@ -941,7 +941,7 @@ class facturacionController extends view
     {
         $busqueda = trim((string) ($_POST['toSearch'] ?? ''));
         $pagina = max(1, (int) ($_POST['initLimit'] ?? 1));
-        $clave = 'modal:productos:' . md5(($_SESSION['db'] ?? 'default') . '|' . $busqueda . '|' . $pagina);
+        $clave = 'modal:productos:v2:' . md5(($_SESSION['db'] ?? 'default') . '|' . $busqueda . '|' . $pagina);
         $product = cache::remember($clave, cache::MODAL_TTL, function () use ($busqueda, $pagina) {
             return product::searchCodeProductCtrlQ($busqueda, $pagina);
         });

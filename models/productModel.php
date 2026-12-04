@@ -524,15 +524,22 @@ class productModel
             $con = new conexion();
             $cantToshow = 50;
             $busqueda = '%' . trim((string) $data) . '%';
+            // El conteo debe usar exactamente los mismos filtros y joins que
+            // la consulta paginada. Si no, la última página puede quedar vacía.
             $total = $con->SQR_ONEROW_PARAMS(
                 "SELECT COUNT(p.idproducto) AS cantidad
                  FROM producto AS p
-                 WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda)
+                 INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+                 INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+                 WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda
+                        OR p.estilo LIKE :busqueda OR p.codigo LIKE :busqueda)
                    AND p.estado = 1",
                 array(':busqueda' => $busqueda)
             );
             $totalRows = (int) ($total['data']['cantidad'] ?? 0);
-            $paginacion = helper::paginacion($totalRows, $cantToshow, (int) $nowPage);
+            $paginas = max(1, (int) ceil($totalRows / $cantToshow));
+            $nowPage = min(max(1, (int) $nowPage), $paginas);
+            $paginacion = helper::paginacion($totalRows, $cantToshow, $nowPage);
             $init = (int) $paginacion['InitLimit'];
             $result = $con->SQND_PARAMS(
                 "CALL sp_searchCodeProductCtrlQ(:busqueda, :inicio, :limite)",
@@ -590,13 +597,16 @@ class productModel
             $total = $con->SQR_ONEROW_PARAMS(
                 "SELECT COUNT(p.idproducto) AS cantidad
                  FROM producto AS p
+                 INNER JOIN tallas AS t ON p.idtalla = t.idtallas
                  WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda
                         OR p.estilo LIKE :busqueda OR p.codigo LIKE :busqueda)
                    AND p.estado = :estado",
                 array(':busqueda' => $busqueda, ':estado' => (int) $estado)
             );
             $totalRows = (int) ($total['data']['cantidad'] ?? 0);
-            $paginacion = helper::paginacion($totalRows, $cantToshow, (int) $nowPage);
+            $paginas = max(1, (int) ceil($totalRows / $cantToshow));
+            $nowPage = min(max(1, (int) $nowPage), $paginas);
+            $paginacion = helper::paginacion($totalRows, $cantToshow, $nowPage);
             $init = (int) $paginacion['InitLimit'];
             $result = self::searchCodeProductWithState($busqueda, $init, $cantToshow, $estado);
             if ($result['error'] == '00000'  &&  $result['rows'] > 0) {
