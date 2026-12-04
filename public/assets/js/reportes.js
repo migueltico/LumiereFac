@@ -140,6 +140,7 @@ function addComponent(idSelect) {
                         <option value="1" selected disabled>Efectivo</option>
                         <option value="2">Tarjeta</option>
                         <option value="3">Transferencia</option>
+                        <option value="4">SINPE</option>
                     </select>
                 </div>
             </div>

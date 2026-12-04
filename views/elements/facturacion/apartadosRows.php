@@ -49,6 +49,7 @@ $hoy = new DateTime('today');
                             <span><strong>Efectivo:</strong> ₡<?= number_format((float) ($factura['monto_efectivo'] ?? 0), 2, '.', ',') ?></span>
                             <span><strong>Tarjeta:</strong> ₡<?= number_format((float) ($factura['monto_tarjeta'] ?? 0) + (float) ($factura['multipago_total'] ?? 0), 2, '.', ',') ?></span>
                             <span><strong>Transferencia:</strong> ₡<?= number_format((float) ($factura['monto_transferencia'] ?? 0), 2, '.', ',') ?></span>
+                            <span><strong>SINPE:</strong> ₡<?= number_format((float) ($factura['monto_sinpe'] ?? 0), 2, '.', ',') ?></span>
                             <span><strong>Abonos:</strong> ₡<?= number_format($abonado, 2, '.', ',') ?></span>
                         </div>
                         <?php if (!empty($factura['recibos'])) : ?>
@@ -62,6 +63,7 @@ $hoy = new DateTime('today');
                                             <th class="text-right">Efectivo</th>
                                             <th class="text-right">Tarjeta</th>
                                             <th class="text-right">Transferencia</th>
+                                            <th class="text-right">SINPE</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -72,6 +74,7 @@ $hoy = new DateTime('today');
                                                 <td class="text-right">₡<?= number_format((float) ($recibo['monto_efectivo'] ?? 0), 2, '.', ',') ?></td>
                                                 <td class="text-right">₡<?= number_format((float) ($recibo['monto_tarjeta'] ?? 0) + (float) ($recibo['multipago_total'] ?? 0), 2, '.', ',') ?></td>
                                                 <td class="text-right">₡<?= number_format((float) ($recibo['monto_transferencia'] ?? 0), 2, '.', ',') ?></td>
+                                                <td class="text-right">₡<?= number_format((float) ($recibo['monto_sinpe'] ?? 0), 2, '.', ',') ?></td>
                                             </tr>
                                         <?php endforeach; ?>
                                     </tbody>

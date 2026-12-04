@@ -1,6 +1,6 @@
 <?php
 $mostrarTotal = array_key_exists("caja_ver_total_facturado", $_SESSION['permisos']);
-$columnas = $mostrarTotal ? 10 : 9;
+$columnas = $mostrarTotal ? 11 : 10;
 ?>
 <div class="table-responsive">
     <table class="table table-sm table-hover cajas-historial table sort" id="cajasHistorialTabla" data-table-key="cajas">
@@ -15,6 +15,7 @@ $columnas = $mostrarTotal ? 10 : 9;
                 <th scope="col" class="text-center" data-type="1">Efectivo</th>
                 <th scope="col" class="text-center" data-type="1">Tarjetas</th>
                 <th scope="col" class="text-center" data-type="1">Transferencias</th>
+                <th scope="col" class="text-center" data-type="1">SINPE</th>
                 <th scope="col" class="text-center" data-type="1">Diferencia</th>
                 <th scope="col" data-type="0">Comentario</th>
                 <th scope="col" class="text-center" data-type="1" data-inner="1">Fecha</th>
@@ -46,6 +47,7 @@ $columnas = $mostrarTotal ? 10 : 9;
                         <td class="text-center" data-value="<?= (float) ($caja['efectivo'] ?? 0) ?>"><strong><?= number_format((float) ($caja['efectivo'] ?? 0), 2, ".", ",") ?></strong></td>
                         <td class="text-center" data-value="<?= (float) ($caja['tarjetas'] ?? 0) ?>"><strong><?= number_format((float) ($caja['tarjetas'] ?? 0), 2, ".", ",") ?></strong></td>
                         <td class="text-center" data-value="<?= (float) ($caja['transferencias'] ?? 0) ?>"><strong><?= number_format((float) ($caja['transferencias'] ?? 0), 2, ".", ",") ?></strong></td>
+                        <td class="text-center" data-value="<?= (float) ($caja['sinpes'] ?? 0) ?>"><strong><?= number_format((float) ($caja['sinpes'] ?? 0), 2, ".", ",") ?></strong></td>
                         <td class="text-center <?= $diferencia >= 0 ? 'text-success' : 'text-danger' ?>" data-value="<?= $diferencia ?>">
                             <strong><?= number_format($diferencia, 2, ".", ",") ?></strong>
                         </td>

@@ -449,6 +449,15 @@ class facturacionController extends view
             ));
             array_push($methodPay["methodPay"], $transferencia);
         }
+        if ($header['monto_sinpe'] != 0 && $header['monto_sinpe'] != null) {
+            $sinpe = array("methods" => array(
+                "monto" => $header['monto_sinpe'],
+                "montoWithFormat" => number_format($header['monto_sinpe'], '2', '.', ','),
+                "tipo" => 'sinpe',
+                "referencia" => $header['referencia_sinpe']
+            ));
+            array_push($methodPay["methodPay"], $sinpe);
+        }
 
 
 
@@ -940,7 +949,8 @@ class facturacionController extends view
         $efectivo = (float) ($_POST['efectivo'] ?? 0);
         $tarjeta = (float) ($_POST['tarjeta'] ?? 0);
         $transferencia = (float) ($_POST['transferencia'] ?? 0);
-        if ($idCaja <= 0 || $efectivo < 0 || $tarjeta < 0 || $transferencia < 0) {
+        $sinpe = (float) ($_POST['sinpe'] ?? 0);
+        if ($idCaja <= 0 || $efectivo < 0 || $tarjeta < 0 || $transferencia < 0 || $sinpe < 0) {
             http_response_code(422);
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(array('error' => 'FAC_CAJA_DATOS', 'msg' => 'Los montos de cierre no son válidos.'));
@@ -966,16 +976,17 @@ class facturacionController extends view
             // El sistema calcula el total esperado y la diferencia; no se
             // confía en los valores ocultos que envía el formulario.
             $estadoCaja = fac::obtenerEstadoCajaEstadoPagos(array(':idcaja' => $idCaja));
-            if (!isset($estadoCaja['efectivo'], $estadoCaja['tarjeta'], $estadoCaja['transferencia'])) {
+            if (!isset($estadoCaja['efectivo'], $estadoCaja['tarjeta'], $estadoCaja['transferencia'], $estadoCaja['sinpe'])) {
                 throw new \RuntimeException('No se pudieron calcular los totales de la caja.');
             }
             $movimientosNeto = fac::totalMovimientosCaja($idCaja);
-            $totalSistema = (float) $estadoCaja['efectivo'] + (float) $estadoCaja['tarjeta'] + (float) $estadoCaja['transferencia'] + $movimientosNeto;
-            $totalContado = $efectivo + $tarjeta + $transferencia;
+            $totalSistema = (float) $estadoCaja['efectivo'] + (float) $estadoCaja['tarjeta'] + (float) $estadoCaja['transferencia'] + (float) $estadoCaja['sinpe'] + $movimientosNeto;
+            $totalContado = $efectivo + $tarjeta + $transferencia + $sinpe;
 
             $data[':efectivo'] = $efectivo;
             $data[':tarjeta'] = $tarjeta;
             $data[':transferencia'] = $transferencia;
+            $data[':sinpe'] = $sinpe;
             $data[':diferencia'] = $totalContado - $totalSistema;
             $data[':comentario'] = (string) ($_POST['comentario'] ?? '');
             $motivosPermitidos = array('', 'Correos', 'Factura duplicada', 'Devolución', 'Método de pago', 'Gasto operativo', 'Vuelto', 'Otro');
@@ -1201,6 +1212,10 @@ class facturacionController extends view
             $data[':banco_transferencia'] = "";
             $data[':referencia_transferencia'] = "";
             $data[':monto_transferencia'] = (float)  0.00;
+            //sinpe
+            $data[':sinpe'] = 0;
+            $data[':referencia_sinpe'] = "";
+            $data[':monto_sinpe'] = (float) 0.00;
             //demas datos
             $data[':monto_envio'] = (float)  ($datos['monto_envio'] > 0 ? $datos['monto_envio'] : 0);
             $data[':idusuario'] = (int) $_SESSION['id'];
@@ -1244,6 +1259,10 @@ class facturacionController extends view
                         $data[':banco_transferencia'] = $metodo['methods']['banco'];
                         $data[':referencia_transferencia'] = $metodo['methods']['referencia'];
                         $data[':monto_transferencia'] = (float)  $metodo['methods']['monto'];
+                    } else if ($metodo['methods']['tipo'] == "sinpe") {
+                        $data[':sinpe'] = 1;
+                        $data[':referencia_sinpe'] = $metodo['methods']['referencia'];
+                        $data[':monto_sinpe'] = (float)  $metodo['methods']['monto'];
                     }
                 }
             }
@@ -1296,9 +1315,13 @@ class facturacionController extends view
                         $data[':banco_transferencia'] = $metodo['methods']['banco'];
                         $data[':referencia_transferencia'] = $metodo['methods']['referencia'];
                         $data[':monto_transferencia'] = (float)  $metodo['methods']['monto'];
+                    } else if ($metodo['methods']['tipo'] == "sinpe") {
+                        $data[':sinpe'] = 1;
+                        $data[':referencia_sinpe'] = $metodo['methods']['referencia'];
+                        $data[':monto_sinpe'] = (float)  $metodo['methods']['monto'];
                     }
                 }
-                $data[':abono'] = (float) ($data[':monto_efectivo'] + $data[':monto_transferencia'] + $data[':monto_tarjeta'] + $data[':multipago_total']);
+                $data[':abono'] = (float) ($data[':monto_efectivo'] + $data[':monto_transferencia'] + $data[':monto_sinpe'] + $data[':monto_tarjeta'] + $data[':multipago_total']);
                 if ($data[':abono'] <= 0 || $data[':abono'] > ((float) $data[':total'] + 0.005)) {
                     throw new \RuntimeException('El primer abono del apartado no es válido.');
                 }
@@ -1347,16 +1370,19 @@ class facturacionController extends view
         $montoEfectivo = str_replace(",", "", ($_POST['efectivoMontoAbono']));
         $montoTarjeta = str_replace(",", "", $_POST['tarjetaMontoAbono']);
         $montoTransferencia = str_replace(",", "", $_POST['bancoMontoAbono']);
+        $montoSinpe = str_replace(",", "", ($_POST['sinpeMontoAbono'] ?? '0'));
         $montoEfectivo = (float) $montoEfectivo;
         $montoTarjeta = (float) $montoTarjeta;
         $montoTransferencia = (float) $montoTransferencia;
+        $montoSinpe = (float) $montoSinpe;
 
         $montoEfectivo = (float)($montoEfectivo > 0 ? $montoEfectivo : 0.00);
         $montoTarjeta = (float)($montoTarjeta > 0 ? $montoTarjeta : 0.00);
         $montoTransferencia = (float)($montoTransferencia > 0 ? $montoTransferencia : 0.00);
+        $montoSinpe = (float)($montoSinpe > 0 ? $montoSinpe : 0.00);
 
         $data[':idfactura'] = (int)$_POST['idfactura'];
-        $data[':abono'] = (float)($montoEfectivo + $montoTarjeta + $montoTransferencia);
+        $data[':abono'] = (float)($montoEfectivo + $montoTarjeta + $montoTransferencia + $montoSinpe);
         //efectivo
         $data[':efectivo'] = (int)($montoEfectivo > 0 ? 1 : 0);
         $data[':monto_efectivo'] = (float)($montoEfectivo > 0 ? $montoEfectivo : 0.00);
@@ -1379,6 +1405,10 @@ class facturacionController extends view
         $data[':banco_transferencia'] = ($_POST['banco'] !== "" ? $_POST['banco'] : "");
         $data[':referencia_transferencia'] = ($_POST['referenciaAbono'] !== "" ? $_POST['referenciaAbono'] : "");
         $data[':monto_transferencia'] = (float)($montoTransferencia > 0 ? $montoTransferencia : 0.00);
+        //sinpe
+        $data[':sinpe'] = (int)($montoSinpe > 0 ? 1 : 0);
+        $data[':referencia_sinpe'] = (($_POST['referenciaSinpeAbono'] ?? '') !== "" ? $_POST['referenciaSinpeAbono'] : "");
+        $data[':monto_sinpe'] = (float)($montoSinpe > 0 ? $montoSinpe : 0.00);
         //demas datos
         $data[':idusuario'] = (int)$_SESSION['id'];
         $NewData['methods'] = [];
@@ -1460,6 +1490,10 @@ class facturacionController extends view
         if ($montoTransferencia > 0) {
             $transferencia = ["tipo" => "transferencia", "monto" =>  $montoTransferencia];
             array_push($NewData['methods'], $transferencia);
+        }
+        if ($montoSinpe > 0) {
+            $sinpe = ["tipo" => "sinpe", "monto" => $montoSinpe, "referencia" => ($_POST['referenciaSinpeAbono'] ?? '')];
+            array_push($NewData['methods'], $sinpe);
         }
 
 

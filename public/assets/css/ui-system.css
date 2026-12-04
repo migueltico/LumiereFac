@@ -1177,6 +1177,7 @@ hr {
     .payment-dot.efectivo { background: #1f83c4; }
     .payment-dot.tarjeta { background: #0f9d8a; }
     .payment-dot.transferencia { background: #8a6bbf; }
+.payment-dot.sinpe { background: #e08b2d; }
 }
 
 @media screen {

@@ -36,7 +36,8 @@
                         <div class="alert alert-primary  d-flex justify-content-between" role="alert">
                             <span><strong>Monto Efectivo:</strong> <?= number_format($factura['monto_efectivo'], 2, '.', ',') ?></span>
                             <span><strong>Monto Tarjeta:</strong> <?= number_format(($factura['monto_tarjeta'] + $factura['multipago_total']), 2, '.', ',') ?></span>
-                            <span><strong>Monto: transferencia:</strong> <?= number_format($factura['monto_transferencia'], 2, '.', ',') ?></span>
+                            <span><strong>Monto transferencia:</strong> <?= number_format($factura['monto_transferencia'], 2, '.', ',') ?></span>
+                            <span><strong>Monto SINPE:</strong> <?= number_format((float) ($factura['monto_sinpe'] ?? 0), 2, '.', ',') ?></span>
                             <?php if ($factura['tipo'] == 3) : ?>
                                 <span><strong>Abonado:</strong> <?= number_format($factura['fullAbono'], 2, '.', ',') ?></span>
                                 <?php
@@ -56,6 +57,7 @@
                                             <th data-type="1" data-inner="0" scope="col" style="text-align: left;">Efectivo</th>
                                             <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Tarjeta</th>
                                             <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Transferencia</th>
+                                            <th data-type="0" data-inner="0" scope="col" style="text-align: left;">SINPE</th>
                                             <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Fecha</th>
                                             <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Total</th>
 
@@ -68,7 +70,7 @@
                                         ?>
                                         <?php foreach ($factura['recibos'] as $recibos) : ?>
                                             <?php
-                                            $total = $recibos["monto_efectivo"] + $recibos["monto_tarjeta"] + $recibos["monto_transferencia"];
+                                            $total = $recibos["monto_efectivo"] + $recibos["monto_tarjeta"] + $recibos["monto_transferencia"] + ($recibos["monto_sinpe"] ?? 0);
                                             ?>
                                             <tr class="TrRow">
                                                 <td scope="row" style="text-align: left;"><?= $recibos["idrecibo"] ?></td>
@@ -76,6 +78,7 @@
                                                 <td scope="row" style="text-align: left;"><?= number_format($recibos["monto_efectivo"], 2, '.', ',') ?></td>
                                                 <td scope="row" style="text-align: left;"><?= number_format(($recibos['monto_tarjeta'] + $recibos['multipago_total']), 2, '.', ',') ?></td>
                                                 <td scope="row" style="text-align: left;"><?= number_format($recibos["monto_transferencia"], 2, '.', ',') ?></td>
+                                                <td scope="row" style="text-align: left;"><?= number_format((float) ($recibos["monto_sinpe"] ?? 0), 2, '.', ',') ?></td>
                                                 <td scope="row" style="text-align: left;"><?= $recibos["fechaFormat"]  ?></td>
                                                 <td scope="row" style="text-align: left;"><?= number_format($total, 2, '.', ',') ?></td>
                                             </tr>

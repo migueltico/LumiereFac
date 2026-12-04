@@ -128,9 +128,9 @@ class facturacionModel
 
             $headerSql = "
             INSERT INTO facturas
-            (consecutivo,idcaja,idusuario,idcliente,impuesto,descuento,total,tipo,efectivo,tarjeta,transferencia,banco_transferencia,
-            referencia_transferencia,monto_transferencia,numero_tarjeta,monto_tarjeta,monto_efectivo,monto_envio,estado,comentario,multipago_String,multipago,multipago_total,formatDate, saldo, saldo_ref$columnaRequest)
-            VALUE (:consecutivo, :idcaja, :idusuario, :idcliente, :impuesto, :descuento, :total, :tipo, :efectivo, :tarjeta, :transferencia, :banco_transferencia, :referencia_transferencia, :monto_transferencia, :numero_tarjeta,
+            (consecutivo,idcaja,idusuario,idcliente,impuesto,descuento,total,tipo,efectivo,tarjeta,transferencia,sinpe,banco_transferencia,
+            referencia_transferencia,monto_transferencia,referencia_sinpe,monto_sinpe,numero_tarjeta,monto_tarjeta,monto_efectivo,monto_envio,estado,comentario,multipago_String,multipago,multipago_total,formatDate, saldo, saldo_ref$columnaRequest)
+            VALUE (:consecutivo, :idcaja, :idusuario, :idcliente, :impuesto, :descuento, :total, :tipo, :efectivo, :tarjeta, :transferencia, :sinpe, :banco_transferencia, :referencia_transferencia, :monto_transferencia, :referencia_sinpe, :monto_sinpe, :numero_tarjeta,
             :monto_tarjeta, :monto_efectivo, :monto_envio, :estado, :comentario, :multipago_string, :multipago, :multipago_total, :formatDate, :saldo, :saldo_ref$valorRequest);";
             $result = $con->SQ($headerSql, $data);
 
@@ -348,10 +348,10 @@ class facturacionModel
             $data[':idcaja'] = $_SESSION['idcaja'];
 
             $recibo = $con->SQ(
-                "INSERT INTO recibos (idfactura, abono, efectivo, fechaFormat, tarjeta, transferencia, monto_transferencia, monto_tarjeta, monto_efectivo,
-                numero_tarjeta,banco_transferencia, referencia_transferencia, idusuario, idcaja, multipago_string, multipago, multipago_total)
-                VALUES (:idfactura, :abono, :efectivo, :fechaFormat, :tarjeta, :transferencia, :monto_transferencia, :monto_tarjeta, :monto_efectivo,:numero_tarjeta,:banco_transferencia,
-                 :referencia_transferencia, :idusuario, :idcaja, :multipago_string, :multipago, :multipago_total)",
+                "INSERT INTO recibos (idfactura, abono, efectivo, fechaFormat, tarjeta, transferencia, sinpe, monto_transferencia, monto_sinpe, monto_tarjeta, monto_efectivo,
+                numero_tarjeta,banco_transferencia, referencia_transferencia, referencia_sinpe, idusuario, idcaja, multipago_string, multipago, multipago_total)
+                VALUES (:idfactura, :abono, :efectivo, :fechaFormat, :tarjeta, :transferencia, :sinpe, :monto_transferencia, :monto_sinpe, :monto_tarjeta, :monto_efectivo,:numero_tarjeta,:banco_transferencia,
+                 :referencia_transferencia, :referencia_sinpe, :idusuario, :idcaja, :multipago_string, :multipago, :multipago_total)",
                 $data
             );
             if (!self::sentenciaOk($recibo)) {
@@ -673,7 +673,7 @@ class facturacionModel
     {
         $con = new conexion();
         $facHeader = $con->SPCALL("SELECT *, c.nombre cliente, u.nombre cajero, f.consecutivo fac,f.impuesto, f.fecha, f.descuento,  f.monto_efectivo, f.monto_tarjeta, 
-        f.monto_transferencia, f.monto_envio, f.total, f.tipo, f.multipago_string otherCards
+        f.monto_transferencia, f.monto_sinpe, f.referencia_sinpe, f.monto_envio, f.total, f.tipo, f.multipago_string otherCards
         FROM facturas f 
         INNER JOIN cliente c ON c.idcliente = f.idcliente 
         INNER JOIN usuario u ON u.idusuario = f.idusuario 
@@ -820,7 +820,7 @@ class facturacionModel
     public static function getPendingFac()
     {
         $con = new conexion();
-        $data = $con->SPCALL("SELECT f.idfactura,f.consecutivo,DATE_FORMAT(f.fecha,'%d-%m-%Y') as fecha,f.tipo, c.nombre,f.total,f.estado AS fac_estado,IF(SUM(f.efectivo + f.tarjeta+ f.efectivo )=0,0,1) AS cancelado 
+        $data = $con->SPCALL("SELECT f.idfactura,f.consecutivo,DATE_FORMAT(f.fecha,'%d-%m-%Y') as fecha,f.tipo, c.nombre,f.total,f.estado AS fac_estado,IF(SUM(f.efectivo + f.tarjeta + f.transferencia + f.sinpe + COALESCE(f.multipago_total, 0)) = 0, 0, 1) AS cancelado 
                             FROM  facturas AS f INNER JOIN cliente AS c ON c.idcliente = f.idcliente 
                             WHERE f.estado = 0 AND NOT(f.tipo= 1) GROUP BY f.consecutivo ORDER BY f.tipo DESC
         ");
@@ -840,7 +840,7 @@ class facturacionModel
         $con = new conexion();
         return $con->SQR_ONEROW_PARAMS(
             "SELECT consecutivo, tipo, estado,
-                    (efectivo + tarjeta + transferencia + COALESCE(multipago_total, 0)) AS pagado
+                    (efectivo + tarjeta + transferencia + sinpe + COALESCE(multipago_total, 0)) AS pagado
              FROM facturas WHERE consecutivo = :id LIMIT 1",
             array(':id' => (int) $id)
         );
@@ -855,7 +855,7 @@ class facturacionModel
              WHERE consecutivo = :consecutivo
                AND tipo = 2
                AND estado = 0
-               AND (efectivo + tarjeta + transferencia + COALESCE(multipago_total, 0)) > 0",
+               AND (efectivo + tarjeta + transferencia + sinpe + COALESCE(multipago_total, 0)) > 0",
             $data
         );
         return $data;
@@ -943,8 +943,8 @@ class facturacionModel
     }
 
     /**
-     * Completa la referencia de una factura cobrada por SINPE/transferencia
-     * que quedó registrada como pendiente.
+     * Completa la referencia de una factura cobrada por SINPE que quedó
+     * registrada como pendiente.
      */
     public static function actualizarReferenciaSinpe($fac, $referencia)
     {
@@ -957,22 +957,22 @@ class facturacionModel
         $txStarted = $con->beginTransaction();
         try {
             $factura = $con->SQR_ONEROW_PARAMS(
-                "SELECT consecutivo, transferencia, referencia_transferencia
+                "SELECT consecutivo, sinpe, referencia_sinpe
                  FROM facturas WHERE consecutivo = :fac LIMIT 1 FOR UPDATE",
                 array(':fac' => $fac)
             );
             if ((int) ($factura['rows'] ?? 0) !== 1) {
                 throw new \RuntimeException('La factura no existe.');
             }
-            if ((int) $factura['data']['transferencia'] !== 1) {
-                throw new \RuntimeException('La factura no fue pagada por SINPE/transferencia.');
+            if ((int) $factura['data']['sinpe'] !== 1) {
+                throw new \RuntimeException('La factura no fue pagada por SINPE.');
             }
-            $actual = trim((string) ($factura['data']['referencia_transferencia'] ?? ''));
+            $actual = trim((string) ($factura['data']['referencia_sinpe'] ?? ''));
             if ($actual !== '' && $actual !== '0' && strtoupper($actual) !== 'PENDIENTE') {
                 throw new \RuntimeException('Esta factura ya tiene una referencia registrada.');
             }
             $update = $con->SQ(
-                "UPDATE facturas SET referencia_transferencia = :referencia WHERE consecutivo = :fac",
+                "UPDATE facturas SET referencia_sinpe = :referencia WHERE consecutivo = :fac",
                 array(':referencia' => $referencia, ':fac' => $fac)
             );
             if (!self::sentenciaOk($update)) {
@@ -981,9 +981,9 @@ class facturacionModel
             // Si el SINPE fue un abono de apartado, actualizar también sus recibos
             // que estén pendientes o vacíos.
             $con->SQ(
-                "UPDATE recibos SET referencia_transferencia = :referencia
-                 WHERE idfactura = :fac AND transferencia = 1
-                   AND (referencia_transferencia IS NULL OR TRIM(referencia_transferencia) IN ('', '0', 'PENDIENTE', 'pendiente'))",
+                "UPDATE recibos SET referencia_sinpe = :referencia
+                 WHERE idfactura = :fac AND sinpe = 1
+                   AND (referencia_sinpe IS NULL OR TRIM(referencia_sinpe) IN ('', '0', 'PENDIENTE', 'pendiente'))",
                 array(':referencia' => $referencia, ':fac' => $fac)
             );
             if ($txStarted) {
@@ -1097,31 +1097,37 @@ class facturacionModel
         $recibos_monto_efectivo="(SELECT SUM(monto_efectivo) FROM recibos WHERE idcaja = :idcaja AND idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS recibos_monto_efectivo";
         $recibos_monto_tarjeta="(SELECT SUM(monto_tarjeta) FROM recibos WHERE idcaja = :idcaja AND idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS recibos_monto_tarjeta";
         $recibos_monto_transferencia="(SELECT SUM(monto_transferencia) FROM recibos WHERE idcaja = :idcaja AND idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS recibos_monto_transferencia";
+        $recibos_monto_sinpe="(SELECT SUM(monto_sinpe) FROM recibos WHERE idcaja = :idcaja AND idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS recibos_monto_sinpe";
         $recibos_multipago_total="(SELECT SUM(multipago_total) FROM recibos WHERE idcaja = :idcaja AND idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS recibos_multipago_total";
         $facturas_monto_efectivo="(SELECT SUM(monto_efectivo) FROM facturas WHERE idcaja = :idcaja) AS facturas_monto_efectivo";
         $facturas_monto_transferencia="(SELECT SUM(monto_transferencia) FROM facturas WHERE idcaja = :idcaja) AS facturas_monto_transferencia";
+        $facturas_monto_sinpe="(SELECT SUM(monto_sinpe) FROM facturas WHERE idcaja = :idcaja) AS facturas_monto_sinpe";
         $facturas_multipago_total="(SELECT SUM(multipago_total) FROM facturas WHERE idcaja = :idcaja) AS facturas_multipago_total";
         $facturas_monto_tarjeta="(SELECT SUM(monto_tarjeta) FROM facturas WHERE idcaja = :idcaja) AS facturas_monto_tarjeta";
 
 
 
-        $totales = $con->SRQ("SELECT $total_facturas, $total_recibos, $recibos_monto_efectivo, $recibos_monto_tarjeta, $recibos_monto_transferencia, $recibos_multipago_total, $facturas_monto_efectivo, $facturas_monto_transferencia, $facturas_multipago_total, $facturas_monto_tarjeta", $data);
+        $totales = $con->SRQ("SELECT $total_facturas, $total_recibos, $recibos_monto_efectivo, $recibos_monto_tarjeta, $recibos_monto_transferencia, $recibos_monto_sinpe, $recibos_multipago_total, $facturas_monto_efectivo, $facturas_monto_transferencia, $facturas_monto_sinpe, $facturas_multipago_total, $facturas_monto_tarjeta", $data);
 
         $recibos_monto_efectivo = $totales['data']['recibos_monto_efectivo'];
         $recibos_monto_tarjeta = $totales['data']['recibos_monto_tarjeta'];
         $recibos_monto_transferencia = $totales['data']['recibos_monto_transferencia'];
+        $recibos_monto_sinpe = $totales['data']['recibos_monto_sinpe'];
         $recibos_multipago_total = $totales['data']['recibos_multipago_total'];
         $facturas_monto_transferencia = $totales['data']['facturas_monto_transferencia'];
+        $facturas_monto_sinpe = $totales['data']['facturas_monto_sinpe'];
         $facturas_monto_efectivo = $totales['data']['facturas_monto_efectivo'];
         $facturas_monto_tarjeta = $totales['data']['facturas_monto_tarjeta'];
         $facturas_multipago_total = $totales['data']['facturas_multipago_total'];
         $totalEfectivo = (float)($recibos_monto_efectivo + $facturas_monto_efectivo);
         $totalTarjeta = (float)($recibos_monto_tarjeta + $facturas_monto_tarjeta + $facturas_multipago_total + $recibos_multipago_total);
         $totalTransferencia = (float)($recibos_monto_transferencia + $facturas_monto_transferencia);
+        $totalSinpe = (float)($recibos_monto_sinpe + $facturas_monto_sinpe);
         $totales['efectivo'] = $totalEfectivo;
         $totales['tarjeta'] = $totalTarjeta;
         $totales['transferencia'] = $totalTransferencia;
-        $totales['total_general'] = (float)($totalEfectivo + $totalTarjeta + $totalTransferencia);
+        $totales['sinpe'] = $totalSinpe;
+        $totales['total_general'] = (float)($totalEfectivo + $totalTarjeta + $totalTransferencia + $totalSinpe);
         return $totales;
     }
     public static function getCajas()
@@ -1199,7 +1205,7 @@ class facturacionModel
             $total = (int) ($cuenta['data']['total'] ?? 0);
         }
         $sql = "SELECT c.idcaja, u.nombre, c.caja_base, c.efectivo, c.tarjetas,
-                       c.transferencias, c.total_facturado, c.diferencia, c.comentario,
+                       c.transferencias, c.sinpes, c.total_facturado, c.diferencia, c.comentario,
                        c.motivo_diferencia, c.fecha_init, c.estado" . $filtro . " ORDER BY c.idcaja DESC";
         if ((int) $limit > 0) {
             $limit = (int) $limit;
@@ -1215,7 +1221,7 @@ class facturacionModel
     public static function cerrarCajafinal($datos)
     {
         $con = new conexion();
-        $data = $con->SQ("UPDATE cajas SET total_facturado = :total_facturado, efectivo=:efectivo, tarjetas=:tarjeta, transferencias=:transferencia, diferencia =:diferencia, comentario =:comentario, motivo_diferencia =:motivo, estado =3 WHERE idcaja=:id ", $datos);
+        $data = $con->SQ("UPDATE cajas SET total_facturado = :total_facturado, efectivo=:efectivo, tarjetas=:tarjeta, transferencias=:transferencia, sinpes=:sinpe, diferencia =:diferencia, comentario =:comentario, motivo_diferencia =:motivo, estado =3 WHERE idcaja=:id ", $datos);
         return $data;
     }
     public static function cajaAsignada($datos)
@@ -1340,7 +1346,7 @@ class facturacionModel
         $offset = max(0, (int) $offset);
         $sql = "SELECT f.idfactura, f.consecutivo, DATE_FORMAT(f.fecha,'%d-%m-%Y') AS fecha,
                        f.tipo, c.nombre, f.total, f.estado AS fac_estado,
-                       IF((f.efectivo + f.tarjeta + f.transferencia + COALESCE(f.multipago_total, 0)) = 0, 0, 1) AS cancelado"
+                       IF((f.efectivo + f.tarjeta + f.transferencia + f.sinpe + COALESCE(f.multipago_total, 0)) = 0, 0, 1) AS cancelado"
             . $where . " ORDER BY f.tipo DESC, f.consecutivo DESC LIMIT $limit OFFSET $offset";
         $resultado = $con->SQND_PARAMS($sql, $params);
         return array('data' => $resultado['data'], 'total' => $total);

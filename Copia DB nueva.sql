@@ -159,63 +159,84 @@ INSERT INTO usuario (usuario,email,nombre,telefono,direccion,estado,rol,identifi
 VALUE(_usuario,_email,_nombre,_telefono,_direccion,_estado,_rol,_identificador);
 END$$
 
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_reporteDiario` (IN `param1` VARCHAR(50), IN `param2` VARCHAR(50))  NO SQL
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_reporteDiario`(IN `param1` VARCHAR(50), IN `param2` VARCHAR(50))
 BEGIN
-CREATE TEMPORARY TABLE `tmp_reporteDiario` (efectivo DOUBLE(10,2),tarjeta DOUBLE(10,2),transferencia DOUBLE(10,2),multipago_total DOUBLE(10,2),fecha DATE);
-INSERT INTO `tmp_reporteDiario` SELECT f.monto_efectivo, f.monto_tarjeta, f.monto_transferencia, COALESCE(f.multipago_total,0), f.formatDate FROM facturas AS f WHERE f.formatDate BETWEEN param1 AND param2 AND f.estado <> 2;
-INSERT INTO `tmp_reporteDiario` SELECT r.monto_efectivo, r.monto_tarjeta, r.monto_transferencia, COALESCE(r.multipago_total,0), r.fechaFormat FROM recibos AS r WHERE r.fechaFormat BETWEEN param1 AND param2 AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2);
+CREATE TEMPORARY TABLE `tmp_reporteDiario` (
+    efectivo DOUBLE(10,2),
+    tarjeta DOUBLE(10,2),
+    transferencia DOUBLE(10,2),
+    sinpe DOUBLE(10,2),
+    multipago_total DOUBLE(10,2),
+    fecha DATE
+);
+INSERT INTO `tmp_reporteDiario`
+SELECT f.monto_efectivo, f.monto_tarjeta, f.monto_transferencia, f.monto_sinpe, COALESCE(f.multipago_total,0), f.formatDate
+FROM facturas AS f
+WHERE f.formatDate BETWEEN param1 AND param2 AND f.estado <> 2;
+
+INSERT INTO `tmp_reporteDiario`
+SELECT r.monto_efectivo, r.monto_tarjeta, r.monto_transferencia, r.monto_sinpe, COALESCE(r.multipago_total,0), r.fechaFormat
+FROM recibos AS r
+WHERE r.fechaFormat BETWEEN param1 AND param2
+  AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2);
 
 SELECT SUM(efectivo) AS total_efectivo,
        SUM(tarjeta + COALESCE(multipago_total,0)) AS total_tarjeta,
        SUM(transferencia) AS total_transferencia,
+       SUM(sinpe) AS total_sinpe,
        SUM(COALESCE(multipago_total,0)) AS total_multipago,
-       (SUM(efectivo)+SUM(tarjeta + COALESCE(multipago_total,0))+SUM(transferencia)) AS total_diario,
+       (SUM(efectivo)+SUM(tarjeta + COALESCE(multipago_total,0))+SUM(transferencia)+SUM(sinpe)) AS total_diario,
        fecha, COUNT(fecha) AS cantidad
 FROM `tmp_reporteDiario` GROUP BY fecha;
 
 DROP TEMPORARY TABLE `tmp_reporteDiario`;
 END$$
 
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_reporteDiarioDetallado` (IN `param1` VARCHAR(50), IN `param2` VARCHAR(50))  NO SQL
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_reporteDiarioDetallado`(IN `param1` VARCHAR(50), IN `param2` VARCHAR(50))
 BEGIN
 DROP TABLE IF EXISTS `tmp_reporteDiarioDetallado`;
 CREATE TEMPORARY TABLE tmp_reporteDiarioDetallado (
-	docNum BIGINT(22),
-	docRef BIGINT(22),
-	efectivo DOUBLE(10,2),
-	tarjeta DOUBLE(10,2),
-	transferencia DOUBLE(10,2),
-	multipago_total DOUBLE(10,2),
-	referencia_t VARCHAR(255),
-	banco VARCHAR(50),
-	descuento DOUBLE(10,2),
-	impuesto DOUBLE(10,2),
-	total DOUBLE(10,2),
-	tipoDoc VARCHAR(50),
-	doc VARCHAR(50),
-	t_efectivo INT,
-	t_tarjeta INT,
-	t_transferencia INT,
-	caja INT,
-	fecha DATE,
-	fechaTime TIMESTAMP,
-	n_tarjeta INT,
-	n_tarjeta_multi VARCHAR(255)
-	);
+    docNum BIGINT(22),
+    docRef BIGINT(22),
+    efectivo DOUBLE(10,2),
+    tarjeta DOUBLE(10,2),
+    transferencia DOUBLE(10,2),
+    sinpe DOUBLE(10,2),
+    multipago_total DOUBLE(10,2),
+    referencia_t VARCHAR(255),
+    referencia_s VARCHAR(255),
+    banco VARCHAR(50),
+    descuento DOUBLE(10,2),
+    impuesto DOUBLE(10,2),
+    total DOUBLE(10,2),
+    tipoDoc VARCHAR(50),
+    doc VARCHAR(50),
+    t_efectivo INT,
+    t_tarjeta INT,
+    t_transferencia INT,
+    t_sinpe INT,
+    caja INT,
+    fecha DATE,
+    fechaTime TIMESTAMP,
+    n_tarjeta INT,
+    n_tarjeta_multi VARCHAR(255)
+);
 
 INSERT INTO tmp_reporteDiarioDetallado
- SELECT
+SELECT
  f.consecutivo,
  NULL,
  f.monto_efectivo,
  f.monto_tarjeta,
  f.monto_transferencia,
+ f.monto_sinpe,
  COALESCE(f.multipago_total,0),
  f.referencia_transferencia,
+ f.referencia_sinpe,
  f.banco_transferencia,
  f.descuento,
  f.impuesto,
- (f.monto_efectivo+ f.monto_tarjeta+f.monto_transferencia),
+ (f.monto_efectivo + f.monto_tarjeta + f.monto_transferencia + f.monto_sinpe),
  (CASE
     WHEN f.tipo = 1 THEN "Compra"
     WHEN f.tipo = 2 THEN "Envio"
@@ -225,68 +246,77 @@ INSERT INTO tmp_reporteDiarioDetallado
  f.efectivo,
  f.tarjeta,
  f.transferencia,
+ f.sinpe,
  f.idcaja,
  f.formatDate,
  f.fecha,
  f.numero_tarjeta,
  f.multipago_string
- FROM facturas AS f WHERE f.formatDate BETWEEN param1 AND param2 AND f.estado <> 2;
+FROM facturas AS f
+WHERE f.formatDate BETWEEN param1 AND param2 AND f.estado <> 2;
 
- INSERT INTO tmp_reporteDiarioDetallado
- SELECT
+INSERT INTO tmp_reporteDiarioDetallado
+SELECT
  r.idrecibo,
  r.idfactura,
  r.monto_efectivo,
  r.monto_tarjeta,
  r.monto_transferencia,
+ r.monto_sinpe,
  COALESCE(r.multipago_total,0),
  r.referencia_transferencia,
+ r.referencia_sinpe,
  r.banco_transferencia,
  0,
  0,
- (r.monto_efectivo+ r.monto_tarjeta+r.monto_transferencia),
+ (r.monto_efectivo + r.monto_tarjeta + r.monto_transferencia + r.monto_sinpe),
  "Abono",
  'RECIBO',
  r.efectivo,
  r.tarjeta,
  r.transferencia,
+ r.sinpe,
  r.idcaja,
  r.fechaFormat,
  r.fecha,
  r.numero_tarjeta,
  r.multipago_string
- FROM recibos AS r WHERE r.fechaFormat BETWEEN param1 AND param2
- AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2);
+FROM recibos AS r
+WHERE r.fechaFormat BETWEEN param1 AND param2
+  AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2);
 
 SELECT * FROM tmp_reporteDiarioDetallado ORDER BY fechaTime DESC;
 
 DROP TEMPORARY TABLE tmp_reporteDiarioDetallado;
 END$$
 
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_reporteFacturaDetallada_por_metodo_pago` (IN `param1` VARCHAR(50), IN `param2` VARCHAR(50), IN `param3` INT)  NO SQL
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_reporteFacturaDetallada_por_metodo_pago`(IN `param1` VARCHAR(50), IN `param2` VARCHAR(50), IN `param3` INT)
 BEGIN
 CREATE TEMPORARY TABLE tmp_reporteDiarioDetallado_metod_pago (
-	docNum BIGINT(22),
-	efectivo DOUBLE(10,2),
-	tarjeta DOUBLE(10,2),
-	transferencia DOUBLE(10,2),
-	total DOUBLE(10,2),
-	tipoDoc VARCHAR(50),
-	doc VARCHAR(50),
-	t_efectivo INT,
-	t_tarjeta INT,
-	t_transferencia INT,
-	caja INT,
-	fecha DATE
-	);
+    docNum BIGINT(22),
+    efectivo DOUBLE(10,2),
+    tarjeta DOUBLE(10,2),
+    transferencia DOUBLE(10,2),
+    sinpe DOUBLE(10,2),
+    total DOUBLE(10,2),
+    tipoDoc VARCHAR(50),
+    doc VARCHAR(50),
+    t_efectivo INT,
+    t_tarjeta INT,
+    t_transferencia INT,
+    t_sinpe INT,
+    caja INT,
+    fecha DATE
+);
 
 INSERT INTO tmp_reporteDiarioDetallado_metod_pago
- SELECT
+SELECT
  f.consecutivo,
  f.monto_efectivo,
  f.monto_tarjeta + COALESCE(f.multipago_total,0),
  f.monto_transferencia,
- (f.monto_efectivo + f.monto_tarjeta + COALESCE(f.multipago_total,0) + f.monto_transferencia),
+ f.monto_sinpe,
+ (f.monto_efectivo + f.monto_tarjeta + COALESCE(f.multipago_total,0) + f.monto_transferencia + f.monto_sinpe),
  (CASE
     WHEN f.tipo = 1 THEN "Compra"
     WHEN f.tipo = 2 THEN "Envio"
@@ -296,37 +326,44 @@ INSERT INTO tmp_reporteDiarioDetallado_metod_pago
  f.efectivo,
  f.tarjeta,
  f.transferencia,
+ f.sinpe,
  f.idcaja,
  f.formatDate
- FROM facturas AS f WHERE f.formatDate BETWEEN param1 AND param2
- AND f.estado <> 2
- AND (CASE
+FROM facturas AS f
+WHERE f.formatDate BETWEEN param1 AND param2
+  AND f.estado <> 2
+  AND (CASE
     WHEN param3 = 1 THEN f.efectivo = 1
     WHEN param3 = 2 THEN f.tarjeta = 1
     WHEN param3 = 3 THEN f.transferencia = 1
- END);
+    WHEN param3 = 4 THEN f.sinpe = 1
+  END);
 
- INSERT INTO tmp_reporteDiarioDetallado_metod_pago
- SELECT
+INSERT INTO tmp_reporteDiarioDetallado_metod_pago
+SELECT
  r.idrecibo,
  r.monto_efectivo,
  r.monto_tarjeta + COALESCE(r.multipago_total,0),
  r.monto_transferencia,
- (r.monto_efectivo + r.monto_tarjeta + COALESCE(r.multipago_total,0) + r.monto_transferencia),
+ r.monto_sinpe,
+ (r.monto_efectivo + r.monto_tarjeta + COALESCE(r.multipago_total,0) + r.monto_transferencia + r.monto_sinpe),
  "Abono",
  'RECIBO',
  r.efectivo,
  r.tarjeta,
  r.transferencia,
+ r.sinpe,
  r.idcaja,
  r.fechaFormat
- FROM recibos AS r WHERE r.fechaFormat BETWEEN param1 AND param2
- AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)
- AND (CASE
+FROM recibos AS r
+WHERE r.fechaFormat BETWEEN param1 AND param2
+  AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)
+  AND (CASE
     WHEN param3 = 1 THEN r.efectivo = 1
     WHEN param3 = 2 THEN r.tarjeta = 1
     WHEN param3 = 3 THEN r.transferencia = 1
- END);
+    WHEN param3 = 4 THEN r.sinpe = 1
+  END);
 
 SELECT * FROM tmp_reporteDiarioDetallado_metod_pago ORDER BY fecha DESC;
 
@@ -471,9 +508,11 @@ CREATE TABLE `cajas` (
   `efectivo` double(22,2) DEFAULT NULL,
   `tarjetas` double(22,2) DEFAULT NULL,
   `transferencias` double(22,2) DEFAULT NULL,
+  `sinpes` double(22,2) NOT NULL DEFAULT '0.00',
   `total_facturado` double(22,2) DEFAULT NULL,
   `diferencia` double(22,2) DEFAULT NULL,
   `comentario` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
+  `motivo_diferencia` varchar(60) DEFAULT NULL,
   `fecha_init` date DEFAULT NULL,
   `fecha_close` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `estado` int DEFAULT NULL
@@ -628,9 +667,12 @@ CREATE TABLE `facturas` (
   `efectivo` int DEFAULT NULL,
   `tarjeta` int DEFAULT NULL,
   `transferencia` int DEFAULT NULL,
+  `sinpe` tinyint(1) NOT NULL DEFAULT '0',
   `banco_transferencia` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `referencia_transferencia` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `monto_transferencia` double(10,2) DEFAULT NULL,
+  `referencia_sinpe` varchar(80) DEFAULT NULL,
+  `monto_sinpe` double(10,2) NOT NULL DEFAULT '0.00',
   `numero_tarjeta` int DEFAULT NULL,
   `monto_tarjeta` double(10,2) DEFAULT NULL,
   `monto_efectivo` double(10,2) DEFAULT NULL,
@@ -796,14 +838,17 @@ CREATE TABLE `recibos` (
   `fecha` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `fechaFormat` date DEFAULT NULL,
   `monto_transferencia` double(22,2) DEFAULT NULL,
+  `monto_sinpe` double(22,2) NOT NULL DEFAULT '0.00',
   `monto_tarjeta` double(22,2) DEFAULT NULL,
   `monto_efectivo` double(22,2) DEFAULT NULL,
   `numero_tarjeta` int DEFAULT NULL,
   `banco_transferencia` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `referencia_transferencia` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `referencia_sinpe` varchar(80) DEFAULT NULL,
   `efectivo` int DEFAULT NULL,
   `tarjeta` int DEFAULT NULL,
   `transferencia` int DEFAULT NULL,
+  `sinpe` tinyint(1) NOT NULL DEFAULT '0',
   `multipago` int DEFAULT NULL,
   `multipago_total` double DEFAULT NULL,
   `multipago_string` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL

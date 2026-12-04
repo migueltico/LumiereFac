@@ -31,7 +31,7 @@
                         <span class="modal-step-numero">2</span>
                         <div>
                             <h6>Método de pago</h6>
-                            <small>Podés combinar efectivo, tarjeta y transferencia.</small>
+                            <small>Podés combinar efectivo, tarjeta, transferencia y SINPE.</small>
                         </div>
                     </div>
                     <form id="apartados_form_abonar">
@@ -80,6 +80,19 @@
                                     <label for="bancoMontoAbono" class="mt-2">Monto</label>
                                     <input type="text" class="form-control abonoMontosModal" name="bancoMontoAbono"
                                            id="bancoMontoAbono" value="0.00" inputmode="decimal">
+                                </div>
+                            </div>
+
+                            <div class="payment-method">
+                                <div class="payment-method-head">
+                                    <span class="payment-dot sinpe"></span> SINPE
+                                </div>
+                                <div class="payment-method-body">
+                                    <label for="referenciaSinpeAbono"># Referencia SINPE</label>
+                                    <input type="text" class="form-control" name="referenciaSinpeAbono" id="referenciaSinpeAbono" placeholder="Comprobante o teléfono">
+                                    <label for="sinpeMontoAbono" class="mt-2">Monto</label>
+                                    <input type="text" class="form-control abonoMontosModal" name="sinpeMontoAbono"
+                                           id="sinpeMontoAbono" value="0.00" inputmode="decimal">
                                 </div>
                             </div>
                         </div>

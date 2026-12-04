@@ -32,6 +32,12 @@
                                 </div>
                                 <input type="text" name="transferencia" class="form-control caja_blur" id="caja_transferencia" placeholder="Monto" value="0.00">
                             </div>
+                            <div class=" input-group mb-3">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text">SINPE</span>
+                                </div>
+                                <input type="text" name="sinpe" class="form-control caja_blur" id="caja_sinpe" placeholder="Monto" value="0.00">
+                            </div>
                             <div class=" alert alert-info d-flex justify-content-between" role="alert">
                                 <input type="hidden" name="total_facturado" id="caja_total_facturado" value="0.00">
                                 <span><strong>Total:</strong></span><span><strong id="caja_total">0.00</strong></span>

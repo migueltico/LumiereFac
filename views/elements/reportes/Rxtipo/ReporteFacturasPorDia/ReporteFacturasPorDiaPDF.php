@@ -9,6 +9,7 @@
                 <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Total Efectivo</th>
                 <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Total Tarjetas</th>
                 <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Total Transferencias</th>
+                <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Total SINPE</th>
                 <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Total Diario</th>
             </tr>
         </thead>
@@ -20,6 +21,7 @@
             $total_efectivo = 0;
             $total_tarjeta = 0;
             $total_transferencia = 0;
+            $total_sinpe = 0;
             $total_diario = 0;
             ?>
             <?php foreach ($rowsDiarios as $rows) : ?>
@@ -28,6 +30,7 @@
                 $total_efectivo += $rows["total_efectivo"];
                 $total_tarjeta += $rows["total_tarjeta"];
                 $total_transferencia += $rows["total_transferencia"];
+                $total_sinpe += $rows["total_sinpe"];
                 $total_diario += $rows["total_diario"];
                 ?>
                 <tr class="">
@@ -36,6 +39,7 @@
                     <td scope="row" style="text-align: left;"><?= number_format($rows["total_efectivo"], 2, ".", ",") ?></td>
                     <td scope="row" style="text-align: left;"><?= number_format($rows["total_tarjeta"], 2, ".", ",") ?></td>
                     <td scope="row" style="text-align: left;"><?= number_format($rows["total_transferencia"], 2, ".", ",") ?></td>
+                    <td scope="row" style="text-align: left;"><?= number_format($rows["total_sinpe"], 2, ".", ",") ?></td>
                     <td scope="row" style="text-align: left;"><?= number_format($rows["total_diario"], 2, ".", ",") ?></td>
 
                 </tr>
@@ -46,6 +50,7 @@
                 <td scope="row" style="text-align: left;font-weight:600"><?= number_format($total_efectivo, 2, ".", ",") ?></td>
                 <td scope="row" style="text-align: left;font-weight:600"><?= number_format($total_tarjeta, 2, ".", ",") ?></td>
                 <td scope="row" style="text-align: left;font-weight:600"><?= number_format($total_transferencia, 2, ".", ",") ?></td>
+                <td scope="row" style="text-align: left;font-weight:600"><?= number_format($total_sinpe, 2, ".", ",") ?></td>
                 <td scope="row" style="text-align: left;font-weight:600"><?= number_format($total_diario, 2, ".", ",") ?></td>
             </tr>
         </tbody>

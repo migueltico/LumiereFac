@@ -77,9 +77,9 @@
                 </div>
                 <div class="card">
                     <div class="cardHeaderSwitch">
-                        <h5 class="">SINPE / Transferencia</h5>
+                        <h5 class="">Transferencia bancaria</h5>
                         <div class="inputGroupFact">
-                            <input class="fact_rbRadiosBtns" type="radio" name="tipoVenta" data-inputval="transferenciaInputs" id="fact_rbRadioTarjeta">
+                            <input class="fact_rbRadiosBtns" type="radio" name="tipoVenta" data-inputval="transferenciaInputs" id="fact_rbRadioTransferencia">
                             <div class="custom-control custom-switch fact_switchBtns">
                                 <input type="checkbox" class="custom-control-input switchGroupAmount" data-inputval="transferenciaInputs" id="customSwitch4">
                                 <label class="custom-control-label" for="customSwitch4"></label>
@@ -90,10 +90,10 @@
                         <div class="row">
                             <div class="input-group mb-3 mt-3 col-lg-3 col-md-6 col-sm-12">
                                 <div class="input-group-prepend">
-                                    <label class="input-group-text" for="inputGroupSelect01">Banco / entidad</label>
+                                    <label class="input-group-text" for="inputGroupSelect01">Banco</label>
                                 </div>
                                 <select class="custom-select transferenciaInputs_banco" id="inputGroupSelect01">
-                                    <option selected value="SINPE">SINPE</option>
+                                    <option selected value="">Seleccione</option>
                                     <option value="BCR">BCR</option>
                                     <option value="BNCR">BNCR</option>
                                     <option value="BAC">BAC</option>
@@ -103,13 +103,41 @@
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"># Referencia</span>
                                 </div>
-                                <input type="text" class="form-control transferenciaInputs_referencia" placeholder="Comprobante o referencia SINPE">
+                                <input type="text" class="form-control transferenciaInputs_referencia" placeholder="Comprobante de transferencia">
                             </div>
                             <div class="input-group mb-3 mt-3 col-lg-3 col-md-6 col-sm-12">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text">Monto</span>
                                 </div>
                                 <input type="text" class="form-control lbMontoToPay transferenciaInputs_monto" value="0.00">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="cardHeaderSwitch">
+                        <h5 class="">SINPE</h5>
+                        <div class="inputGroupFact">
+                            <input class="fact_rbRadiosBtns" type="radio" name="tipoVenta" data-inputval="sinpeInputs" id="fact_rbRadioSinpe">
+                            <div class="custom-control custom-switch fact_switchBtns">
+                                <input type="checkbox" class="custom-control-input switchGroupAmount" data-inputval="sinpeInputs" id="customSwitch5">
+                                <label class="custom-control-label" for="customSwitch5"></label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="input-group mb-3 mt-3 col-lg-7 col-md-8 col-sm-12">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"># Referencia SINPE</span>
+                                </div>
+                                <input type="text" class="form-control sinpeInputs_referencia" placeholder="Comprobante, teléfono o referencia">
+                            </div>
+                            <div class="input-group mb-3 mt-3 col-lg-4 col-md-4 col-sm-12">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text">Monto</span>
+                                </div>
+                                <input type="text" class="form-control lbMontoToPay sinpeInputs_monto" value="0.00">
                             </div>
                         </div>
                         <div class="custom-control custom-checkbox mt-1">

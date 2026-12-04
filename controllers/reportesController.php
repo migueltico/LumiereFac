@@ -157,20 +157,21 @@ class reportesController extends view
     $spreadsheet->getActiveSheet()->setCellValue('J' . $row, "Monto Transferencia");
     $spreadsheet->getActiveSheet()->setCellValue('K' . $row, "Banco");
     $spreadsheet->getActiveSheet()->setCellValue('L' . $row, "#Transf");
-    $spreadsheet->getActiveSheet()->setCellValue('M' . $row, "Descuento");
-    $spreadsheet->getActiveSheet()->setCellValue('N' . $row, "Impuesto");
-    $spreadsheet->getActiveSheet()->setCellValue('O' . $row, "Total");
+    $spreadsheet->getActiveSheet()->setCellValue('M' . $row, "Monto SINPE");
+    $spreadsheet->getActiveSheet()->setCellValue('N' . $row, "Descuento");
+    $spreadsheet->getActiveSheet()->setCellValue('O' . $row, "Impuesto");
+    $spreadsheet->getActiveSheet()->setCellValue('P' . $row, "Total");
 
     //STYLES
-    $spreadsheet->getActiveSheet()->getStyle('A' . $row . ":" . 'O' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('AAAAAA');
-    $spreadsheet->getActiveSheet()->getStyle('A:O')->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
-    foreach (range('A', 'O') as $col) {
+    $spreadsheet->getActiveSheet()->getStyle('A' . $row . ":" . 'P' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('AAAAAA');
+    $spreadsheet->getActiveSheet()->getStyle('A:P')->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+    foreach (range('A', 'P') as $col) {
       $spreadsheet->getActiveSheet()->getColumnDimension($col)->setAutoSize(true);
     }
     $spreadsheet->getActiveSheet()->getColumnDimension('A')->setWidth(10);
     $spreadsheet->getActiveSheet()->getColumnDimension('C')->setWidth(15);
     $spreadsheet->getActiveSheet()->getColumnDimension('F')->setWidth(15);
-    $spreadsheet->getActiveSheet()->getColumnDimension('O')->setWidth(15);
+    $spreadsheet->getActiveSheet()->getColumnDimension('P')->setWidth(15);
 
     $row++;
     foreach ($rowPerDate as $fecha => $data) {
@@ -197,9 +198,10 @@ class reportesController extends view
         $spreadsheet->getActiveSheet()->setCellValue('J' . $row, $rows['transferencia']);
         $spreadsheet->getActiveSheet()->setCellValue('K' . $row, trim($rows['banco']) ?? "N/A");
         $spreadsheet->getActiveSheet()->setCellValue('L' . $row, trim($rows['referencia_t']) ?? "N/A");
-        $spreadsheet->getActiveSheet()->setCellValue('M' . $row, $rows['descuento']);
-        $spreadsheet->getActiveSheet()->setCellValue('N' . $row, $rows['impuesto']);
-        $spreadsheet->getActiveSheet()->setCellValue('O' . $row, $rows['total']);
+        $spreadsheet->getActiveSheet()->setCellValue('M' . $row, $rows['sinpe'] ?? 0);
+        $spreadsheet->getActiveSheet()->setCellValue('N' . $row, $rows['descuento']);
+        $spreadsheet->getActiveSheet()->setCellValue('O' . $row, $rows['impuesto']);
+        $spreadsheet->getActiveSheet()->setCellValue('P' . $row, $rows['total']);
 
 
         //STYLES CELLS
@@ -212,13 +214,17 @@ class reportesController extends view
         $spreadsheet->getActiveSheet()->getStyle('M' . $row)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1);
         $spreadsheet->getActiveSheet()->getStyle('N' . $row)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1);
         $spreadsheet->getActiveSheet()->getStyle('O' . $row)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1);
+        $spreadsheet->getActiveSheet()->getStyle('P' . $row)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1);
 
         $spreadsheet->getActiveSheet()->getStyle('G' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
         $spreadsheet->getActiveSheet()->getStyle('H' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
         $spreadsheet->getActiveSheet()->getStyle('J' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
+        $spreadsheet->getActiveSheet()->getStyle('K' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
+        $spreadsheet->getActiveSheet()->getStyle('L' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
         $spreadsheet->getActiveSheet()->getStyle('M' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
         $spreadsheet->getActiveSheet()->getStyle('N' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
         $spreadsheet->getActiveSheet()->getStyle('O' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
+        $spreadsheet->getActiveSheet()->getStyle('P' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT);
 
 
         $row++;

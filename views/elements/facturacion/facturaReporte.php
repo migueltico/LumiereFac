@@ -94,11 +94,15 @@ function aplicarDescuento(float $precio, int $descuento)
                         <?php
                         $tarjetas = "n/a";
                         $transferencia = "n/a";
+                        $sinpe = "n/a";
                         if ($factura['numero_tarjeta'] != "" || $factura['numero_tarjeta'] != null) {
                             $tarjetas = $factura['numero_tarjeta']  . $extra_tarjetas;
                         }
                         if ($factura['banco_transferencia'] != "" || $factura['banco_transferencia'] != null) {
                             $transferencia =  $factura['banco_transferencia']   . " | " .  $factura['referencia_transferencia'];
+                        }
+                        if ((int) ($factura['sinpe'] ?? 0) === 1) {
+                            $sinpe = "SINPE | " . (string) ($factura['referencia_sinpe'] ?? 'PENDIENTE');
                         }
                         ?>
                         <div class="row">
@@ -106,6 +110,7 @@ function aplicarDescuento(float $precio, int $descuento)
                                 <p><strong>Cliente:</strong> <?= htmlspecialchars((string) $factura['cliente'], ENT_QUOTES, 'UTF-8')  ?></p>
                                 <p><strong>Tarjetas:</strong> <?= $tarjetas  ?></p>
                                 <p><strong>Transferencia:</strong> <?= $transferencia  ?></p>
+                                <p><strong>SINPE:</strong> <?= $sinpe  ?></p>
                             </div>
                             <div class="col-3">
                                 <p><strong>Descuento:</strong> <?= number_format($factura['descuento'], 2, '.', ',') ?></p>
@@ -117,7 +122,8 @@ function aplicarDescuento(float $precio, int $descuento)
                         <div class="alert alert-primary  d-flex justify-content-between" role="alert">
                             <span><strong>Monto Efectivo:</strong> <?= number_format($factura['monto_efectivo'], 2, '.', ',') ?></span>
                             <span><strong>Monto Tarjeta:</strong> <?= number_format(($factura['monto_tarjeta'] + $factura['multipago_total']), 2, '.', ',') ?></span>
-                            <span><strong>Monto: transferencia:</strong> <?= number_format($factura['monto_transferencia'], 2, '.', ',') ?></span>
+                            <span><strong>Monto transferencia:</strong> <?= number_format($factura['monto_transferencia'], 2, '.', ',') ?></span>
+                            <span><strong>Monto SINPE:</strong> <?= number_format((float) ($factura['monto_sinpe'] ?? 0), 2, '.', ',') ?></span>
                             <?php if ($factura['tipo'] == 3) : ?>
                                 <span><strong>Abonado:</strong> <?= number_format($factura['fullAbono'], 2, '.', ',') ?></span>
                                 <?php
@@ -137,6 +143,7 @@ function aplicarDescuento(float $precio, int $descuento)
                                             <th data-type="1" data-inner="0" scope="col" style="text-align: left;">Efectivo</th>
                                             <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Tarjeta</th>
                                             <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Transferencia</th>
+                                            <th data-type="0" data-inner="0" scope="col" style="text-align: left;">SINPE</th>
                                             <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Fecha</th>
                                             <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Total</th>
 
@@ -149,7 +156,7 @@ function aplicarDescuento(float $precio, int $descuento)
                                         ?>
                                         <?php foreach ($factura['recibos'] as $recibos) : ?>
                                             <?php
-                                            $total = $recibos["monto_efectivo"] + $recibos["monto_tarjeta"] + $recibos["monto_transferencia"];
+                                            $total = $recibos["monto_efectivo"] + $recibos["monto_tarjeta"] + $recibos["monto_transferencia"] + ($recibos["monto_sinpe"] ?? 0);
                                             ?>
                                             <tr class="TrRow">
                                                 <td scope="row" style="text-align: left;"><?= $recibos["idrecibo"] ?></td>
@@ -157,6 +164,7 @@ function aplicarDescuento(float $precio, int $descuento)
                                                 <td scope="row" style="text-align: left;"><?= number_format($recibos["monto_efectivo"], 2, '.', ',') ?></td>
                                                 <td scope="row" style="text-align: left;"><?= number_format(($recibos['monto_tarjeta'] + $recibos['multipago_total']), 2, '.', ',') ?></td>
                                                 <td scope="row" style="text-align: left;"><?= number_format($recibos["monto_transferencia"], 2, '.', ',') ?></td>
+                                                <td scope="row" style="text-align: left;"><?= number_format((float) ($recibos["monto_sinpe"] ?? 0), 2, '.', ',') ?></td>
                                                 <td scope="row" style="text-align: left;"><?= $recibos["fechaFormat"]  ?></td>
                                                 <td scope="row" style="text-align: left;"><?= number_format($total, 2, '.', ',') ?></td>
                                             </tr>

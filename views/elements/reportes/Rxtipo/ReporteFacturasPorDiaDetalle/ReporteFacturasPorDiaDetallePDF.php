@@ -13,6 +13,7 @@
                 <th style="text-align: left;">Efectivo</th>
                 <th style="text-align: left;">Tarjetas</th>
                 <th style="text-align: left;">Transf.</th>
+                <th style="text-align: left;">SINPE</th>
                 <th style="text-align: left;">Total</th>
             </tr>
         </thead>
@@ -25,6 +26,7 @@
             $total_efectivo = 0;
             $total_tarjeta = 0;
             $total_transferencia = 0;
+            $total_sinpe = 0;
             $total_diario = 0;
 
             $total = 0;
@@ -46,15 +48,18 @@
                 $total_efectivoRow = 0;
                 $total_tarjetaRow = 0;
                 $total_transferenciaRow = 0;
+                $total_sinpeRow = 0;
                 ?>
                 <?php foreach ($rows['rows'] as $rows) : ?>
                     <?php
                     $total_efectivo += $rows["efectivo"];
                     $total_tarjeta += (float)$rows["tarjeta"] + (float)$rows["multipago_total"];
                     $total_transferencia += $rows["transferencia"];
+                    $total_sinpe += $rows["sinpe"];
                     $total_efectivoRow += $rows["efectivo"];
                     $total_tarjetaRow += $rows["tarjeta"] + $rows["multipago_total"];
                     $total_transferenciaRow += $rows["transferencia"];
+                    $total_sinpeRow += $rows["sinpe"];
                     $total_diario += ((float)$rows["total"] + (float)$rows["multipago_total"]);
                     $total =  ($rows["total"]);
                     $total_diarioRow += $total + (float)$rows["multipago_total"];
@@ -71,6 +76,10 @@
 
                         array_push($tipoPago, "3");
                     }
+                    if (($rows["t_sinpe"] ?? 0) == '1') {
+
+                        array_push($tipoPago, "4");
+                    }
                     $tipoPago = implode(",", $tipoPago);
                     ?>
 
@@ -85,6 +94,7 @@
                         <td scope="row" data-value="<?= $rows["efectivo"] ?>" style="text-align: left;">₡<?= number_format($rows["efectivo"], 2, ".", ",") ?></td>
                         <td scope="row" data-value="<?= $rows["tarjeta"] ?>" style="text-align: left;">₡<?= number_format($rows["tarjeta"] + $rows["multipago_total"], 2, ".", ",") ?></td>
                         <td scope="row" data-value="<?= $rows["transferencia"] ?>" style="text-align: left;">₡<?= number_format($rows["transferencia"], 2, ".", ",") ?></td>
+                        <td scope="row" data-value="<?= $rows["sinpe"] ?>" style="text-align: left;">₡<?= number_format($rows["sinpe"], 2, ".", ",") ?></td>
                         <td scope="row" data-value="<?= $total + $rows["multipago_total"] ?>" style="text-align: left;">₡<?= number_format($total, 2, ".", ",") ?></td>
 
                     </tr>
@@ -94,6 +104,7 @@
                     <td scope="row" style="text-align: left;font-weight:600">₡<?= number_format($total_efectivoRow, 2, ".", ",") ?> </td>
                     <td scope="row" style="text-align: left;font-weight:600">₡<?= number_format($total_tarjetaRow, 2, ".", ",") ?> </td>
                     <td scope="row" style="text-align: left;font-weight:600">₡<?= number_format($total_transferenciaRow, 2, ".", ",") ?> </td>
+                    <td scope="row" style="text-align: left;font-weight:600">₡<?= number_format($total_sinpeRow, 2, ".", ",") ?> </td>
                     <td scope="row" style="text-align: left;font-weight:600">₡<?= number_format($total_diarioRow, 2, ".", ",") ?> </td>
                 </tr>
             <?php endforeach; ?>
@@ -106,6 +117,7 @@
                 <td scope="row" style="text-align: left;font-weight:600">₡<?= number_format($total_efectivo, 2, ".", ",") ?></td>
                 <td scope="row" style="text-align: left;font-weight:600">₡<?= number_format($total_tarjeta, 2, ".", ",") ?></td>
                 <td scope="row" style="text-align: left;font-weight:600">₡<?= number_format($total_transferencia, 2, ".", ",") ?></td>
+                <td scope="row" style="text-align: left;font-weight:600">₡<?= number_format($total_sinpe, 2, ".", ",") ?></td>
                 <td scope="row" style="text-align: left;font-weight:600">₡<?= number_format($total_diario, 2, ".", ",") ?></td>
             </tr>
         </tbody>

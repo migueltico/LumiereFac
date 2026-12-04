@@ -997,7 +997,8 @@ $("#bodyContent").on("click", "#PrintFactBtn", function (e) {
 	pagoContraEntrega.checked = false;
 	$(".tarjertaInputs_tarjeta").val("");
 	$(".transferenciaInputs_referencia").val("");
-	$(".transferenciaInputs_banco").val("SINPE");
+	$(".transferenciaInputs_banco").val("");
+	$(".sinpeInputs_referencia").val("");
 	$("#sinpeReferenciaPendiente").prop("checked", false);
 	if (hasClass(btn_Envio, "active")) {
 		btn_pagoContraEntrega.style.display = "block";
@@ -1299,14 +1300,16 @@ function mostrarResumenPago(datos) {
 			detalle = metodo.tarjeta ? ` · Tarjeta ${escapeHtml(metodo.tarjeta)}` : "";
 			if (metodo.extraCards.length) detalle += ` · ${metodo.extraCards.length} tarjeta(s) adicional(es)`;
 		} else if (metodo.tipo === "transferencia") {
-			detalle = ` · ${escapeHtml(metodo.banco || "SINPE")}`;
+			detalle = ` · ${escapeHtml(metodo.banco || "Banco")}`;
+			if (metodo.referencia) detalle += ` · Ref. ${escapeHtml(metodo.referencia)}`;
+		} else if (metodo.tipo === "sinpe") {
 			if (String(metodo.referencia).toUpperCase() === "PENDIENTE" || !metodo.referencia) {
-				detalle += ' · <span class="badge badge-warning">Referencia pendiente</span>';
+				detalle = ' · <span class="badge badge-warning">Referencia pendiente</span>';
 			} else {
-				detalle += ` · Ref. ${escapeHtml(metodo.referencia)}`;
+				detalle = ` · Ref. ${escapeHtml(metodo.referencia)}`;
 			}
 		}
-		const etiqueta = metodo.tipo === "transferencia" ? "SINPE / Transferencia" : metodo.tipo.charAt(0).toUpperCase() + metodo.tipo.slice(1);
+		const etiqueta = metodo.tipo === "sinpe" ? "SINPE" : metodo.tipo === "transferencia" ? "Transferencia" : metodo.tipo.charAt(0).toUpperCase() + metodo.tipo.slice(1);
 		return `<li><strong>${escapeHtml(etiqueta)}:</strong> ₡${formatearMonto(metodo.monto || 0)}${detalle}</li>`;
 	}).join("");
 	const pagosHtml = metodos
@@ -1698,28 +1701,58 @@ function verificaCamposPago(inputClass, multi) {
 			let Trmonto = document.getElementsByClassName(
 				`${inputClass}_monto`
 			)[0].value;
-			let sinpePendiente = document.getElementById("sinpeReferenciaPendiente")
-				? document.getElementById("sinpeReferenciaPendiente").checked
-				: false;
-			if (!banco || banco === "Seleccione") {
-				banco = "SINPE";
-			}
 			if (
-				Trmonto.length > 0 &&
-				(referencia.length > 0 || sinpePendiente)
+				banco.length > 0 &&
+				banco !== "Seleccione" &&
+				referencia.length > 0 &&
+				Trmonto.length > 0
 			) {
 				let methods = {
 					tipo: "transferencia",
 					monto: parseFloat(Trmonto.replace(",", "")).toFixed(2),
 					banco,
-					referencia: referencia.length > 0 ? referencia : "PENDIENTE",
-					sinpePendiente,
+					referencia,
 					montoWithFormat: Trmonto,
 				};
 				_PAGA_CON +=
 					_PAGA_CON.length > 0
-						? `;SINPE/Transferencia,${methods.monto}`
-						: `SINPE/Transferencia,${methods.monto}`;
+						? `;Transferencia,${methods.monto}`
+						: `Transferencia,${methods.monto}`;
+				return {
+					state: true,
+					methods,
+				};
+			} else {
+				return {
+					state: false,
+				};
+			}
+			break;
+		case "sinpeInputs":
+			let referenciaSinpe = document.getElementsByClassName(
+				`${inputClass}_referencia`
+			)[0].value.trim();
+			let SinpeMonto = document.getElementsByClassName(
+				`${inputClass}_monto`
+			)[0].value;
+			let sinpePendiente = document.getElementById("sinpeReferenciaPendiente")
+				? document.getElementById("sinpeReferenciaPendiente").checked
+				: false;
+			if (
+				SinpeMonto.length > 0 &&
+				(referenciaSinpe.length > 0 || sinpePendiente)
+			) {
+				let methods = {
+					tipo: "sinpe",
+					monto: parseFloat(SinpeMonto.replace(",", "")).toFixed(2),
+					referencia: referenciaSinpe.length > 0 ? referenciaSinpe : "PENDIENTE",
+					sinpePendiente,
+					montoWithFormat: SinpeMonto,
+				};
+				_PAGA_CON +=
+					_PAGA_CON.length > 0
+						? `;SINPE,${methods.monto}`
+						: `SINPE,${methods.monto}`;
 				return {
 					state: true,
 					methods,
@@ -3182,12 +3215,13 @@ function btnCerrarCajaEstado(id, monto) {
 					resp.tarjeta +
 					resp.efectivo +
 					resp.transferencia +
+					(resp.sinpe || 0) +
 					parseFloat(monto);
 				let caja_total_facturado = document.getElementById(
 					"caja_total_facturado"
 				);
 				caja_total_facturado.value =
-					resp.tarjeta + resp.efectivo + resp.transferencia;
+					resp.tarjeta + resp.efectivo + resp.transferencia + (resp.sinpe || 0);
 				let montos = `
                 <div class="alert alert-primary d-flex justify-content-between" role="alert">
                 <span>Caja Base:</span> <span>${monto}</span>
@@ -3213,6 +3247,11 @@ function btnCerrarCajaEstado(id, monto) {
 						: resp.transferencia.toFixed(2)
 				}</span>
                 </div>
+                <div class="alert alert-success d-flex justify-content-between" role="alert">
+                <span>SINPE:</span> <span>${
+					(resp.sinpe || 0).toFixed(2)
+				}</span>
+                </div>
                 <div class="alert alert-info d-flex justify-content-between" id="caja_totalsystem" data-total="${total.toFixed(
 					2
 				)}" role="alert">
@@ -3234,6 +3273,7 @@ $("#bodyContent").on("blur", ".caja_blur", function (e) {
 	let efectivo = document.getElementById("caja_efectivo").value;
 	let tarjeta = document.getElementById("caja_tarjeta").value;
 	let transferencia = document.getElementById("caja_transferencia").value;
+	let sinpe = document.getElementById("caja_sinpe").value;
 	let total = document.getElementById("caja_total");
 	let totalsystem =
 		document.getElementById("caja_totalsystem").dataset.total;
@@ -3242,7 +3282,8 @@ $("#bodyContent").on("blur", ".caja_blur", function (e) {
 	let suma =
 		parseFloat(efectivo) +
 		parseFloat(tarjeta) +
-		parseFloat(transferencia);
+		parseFloat(transferencia) +
+		(parseFloat(sinpe) || 0);
 	total.innerHTML = suma.toFixed(2);
 	diferencia.innerHTML = (suma - totalsystem).toFixed(2);
 	inputDiff.value = (suma - totalsystem).toFixed(2);
