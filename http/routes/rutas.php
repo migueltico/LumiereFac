@@ -176,6 +176,9 @@ route::middleware(['loginMiddleware@updateSession'], function () {
         route::post('/rxfacDiaDetalleMetodoPagoPDF', 'reportesController@rxfacDiaDetalleMetodoPagoPDF');
         route::post('/rxFacturasXCliente', 'reportesController@rxFacturasXCliente');
         route::post('/rxFacturasXClientePDF', 'reportesController@rxFacturasXClientePDF');
+        route::post('/rxMetodosPago', 'reportesController@rxMetodosPago');
+        route::post('/rxProductos', 'reportesController@rxProductos');
+        route::post('/rxClientes', 'reportesController@rxClientes');
     });
     //+++++++++++ ESTADISTICAS +++++++++++//
     route::group('estadisticas', function () {

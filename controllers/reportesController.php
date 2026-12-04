@@ -33,29 +33,167 @@ class reportesController extends view
     echo json_encode(array('error' => true, 'msg' => 'No tenés permiso para ver este reporte.'));
   }
 
+  private function catalogoReportes()
+  {
+    return array(
+      array(
+        'id' => 'rxfacDia',
+        'titulo' => 'Resumen diario',
+        'descripcion' => 'Ventas, facturas y cobros por método, agrupados por día.',
+        'grupo' => 'Ventas',
+        'icono' => 'calendar3',
+        'endpoint' => '/reportes/rxfacDia',
+        'pdf' => '/reportes/rxfacDiaPDF',
+        'excel' => null,
+      ),
+      array(
+        'id' => 'rxfacDiaDetalle',
+        'titulo' => 'Facturas detalladas',
+        'descripcion' => 'Todas las facturas con sus métodos de pago, caja y totales.',
+        'grupo' => 'Ventas',
+        'icono' => 'receipt',
+        'endpoint' => '/reportes/rxfacDiaDetalle',
+        'pdf' => '/reportes/rxfacDiaDetallePDF',
+        'excel' => '/reportes/rxfacDiaDetalleExcel',
+      ),
+      array(
+        'id' => 'rxfacDiaDetalleMetodoPago',
+        'titulo' => 'Detalle por método de pago',
+        'descripcion' => 'Facturas filtradas por efectivo, tarjeta, transferencia o SINPE.',
+        'grupo' => 'Ventas',
+        'icono' => 'credit-card',
+        'endpoint' => '/reportes/rxfacDiaDetalleMetodoPago',
+        'pdf' => '/reportes/rxfacDiaDetalleMetodoPagoPDF',
+        'excel' => null,
+        'filtroMetodo' => true,
+      ),
+      array(
+        'id' => 'rxVentasCliente',
+        'titulo' => 'Facturas por cliente',
+        'descripcion' => 'Listado cronológico de facturas emitidas a clientes.',
+        'grupo' => 'Ventas',
+        'icono' => 'person-lines-fill',
+        'endpoint' => '/reportes/rxFacturasXCliente',
+        'pdf' => '/reportes/rxFacturasXClientePDF',
+        'excel' => null,
+      ),
+      array(
+        'id' => 'rxCajas',
+        'titulo' => 'Cierres de caja',
+        'descripcion' => 'Aperturas, cierres, montos contados y diferencias por caja.',
+        'grupo' => 'Operación',
+        'icono' => 'safe2',
+        'endpoint' => '/reportes/rxCajas',
+        'pdf' => '/reportes/rxCajas',
+        'excel' => null,
+        'nuevo' => true,
+      ),
+      array(
+        'id' => 'rxMetodosPago',
+        'titulo' => 'Resumen por método',
+        'descripcion' => 'Cuánto se cobró por efectivo, tarjeta, transferencia y SINPE.',
+        'grupo' => 'Análisis',
+        'icono' => 'wallet2',
+        'endpoint' => '/reportes/rxMetodosPago',
+        'pdf' => '/reportes/rxMetodosPago',
+        'excel' => null,
+        'nuevo' => true,
+      ),
+      array(
+        'id' => 'rxProductos',
+        'titulo' => 'Productos vendidos',
+        'descripcion' => 'Unidades, ventas y facturas por producto, con stock actual.',
+        'grupo' => 'Análisis',
+        'icono' => 'box-seam',
+        'endpoint' => '/reportes/rxProductos',
+        'pdf' => '/reportes/rxProductos',
+        'excel' => null,
+        'nuevo' => true,
+      ),
+      array(
+        'id' => 'rxClientes',
+        'titulo' => 'Clientes frecuentes',
+        'descripcion' => 'Clientes con más compras, ticket promedio y última compra.',
+        'grupo' => 'Análisis',
+        'icono' => 'people-fill',
+        'endpoint' => '/reportes/rxClientes',
+        'pdf' => '/reportes/rxClientes',
+        'excel' => null,
+        'nuevo' => true,
+      ),
+    );
+  }
+
+  private function agruparDetallePorFecha($rows)
+  {
+    $agrupado = array();
+    foreach ($rows as $row) {
+      $fecha = $row['fecha'];
+      if (!isset($agrupado[$fecha])) {
+        $agrupado[$fecha] = array('fecha' => $fecha, 'caja' => $row['caja'] ?? '', 'rows' => array());
+      }
+      $agrupado[$fecha]['rows'][] = $row;
+    }
+    return $agrupado;
+  }
+
+  private function rangoReporte($origen = 'POST')
+  {
+    $entrada = $origen === 'GET' ? $_GET : $_POST;
+    $inicio = trim((string) ($entrada['dateInit'] ?? ''));
+    $fin = trim((string) ($entrada['dateEnd'] ?? ''));
+    $tz = new \DateTimeZone('America/Costa_Rica');
+    $hoy = new \DateTime('now', $tz);
+    if ($inicio === '') $inicio = $hoy->format('Y-m-01');
+    if ($fin === '') $fin = $hoy->format('Y-m-t');
+    $valida = function ($fecha) {
+      if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) return false;
+      $d = \DateTime::createFromFormat('Y-m-d', $fecha);
+      return $d && $d->format('Y-m-d') === $fecha;
+    };
+    if (!$valida($inicio) || !$valida($fin) || $inicio > $fin) {
+      http_response_code(422);
+      header('Content-Type: application/json; charset=utf-8');
+      echo json_encode(array('error' => true, 'msg' => 'El rango de fechas no es válido.'));
+      return null;
+    }
+    if (strtotime($fin) - strtotime($inicio) > 731 * 86400) {
+      http_response_code(422);
+      header('Content-Type: application/json; charset=utf-8');
+      echo json_encode(array('error' => true, 'msg' => 'El rango máximo permitido es de 2 años.'));
+      return null;
+    }
+    return array('start' => $inicio, 'end' => $fin);
+  }
+
   public function index()
   {
     if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $icon = help::icon();
     $data["icons"] =  $icon['icons'];
+    $data["reportesCatalogo"] = $this->catalogoReportes();
     echo view::renderElement('facturacion/facturacionReportes', $data);
   }
   public function rxCajas()
   {
     if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
-    $dateInit = $_POST['dateInit'];
-    $dateEnd = $_POST['dateEnd'];
-    $datos = reports::rxfacDia($dateInit, $dateEnd);
-    $data["rowsDiarios"] = $datos['data'];
-    echo view::renderElement('reportes/Rxtipo/ReporteFacturasPorDia', $data);
+    $rango = $this->rangoReporte();
+    if (!$rango) return;
+    $datos = reports::rxCajas($rango['start'], $rango['end']);
+    $data['rowsCajas'] = $datos['data'] ?? array();
+    $data['dateInit'] = $rango['start'];
+    $data['dateEnd'] = $rango['end'];
+    echo view::renderElement('reportes/Rxtipo/Cajas/Cajas', $data);
   }
   public function rxfacDia()
   {
     if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $icon = help::icon();
     $data["icons"] =  $icon['icons'];
-    $dateInit = $_POST['dateInit'];
-    $dateEnd = $_POST['dateEnd'];
+    $rango = $this->rangoReporte();
+    if (!$rango) return;
+    $dateInit = $rango['start'];
+    $dateEnd = $rango['end'];
     $datos = reports::rxfacDia($dateInit, $dateEnd);
     $data["rowsDiarios"] = $datos['data'];
     echo view::renderElement('reportes/Rxtipo/ReporteFacturasPorDia/ReporteFacturasPorDia', $data);
@@ -65,33 +203,13 @@ class reportesController extends view
     if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $icon = help::icon();
     $data["icons"] =  $icon['icons'];
-    $dateInit = $_POST['dateInit'];
-    $dateEnd = $_POST['dateEnd'];
+    $rango = $this->rangoReporte();
+    if (!$rango) return;
+    $dateInit = $rango['start'];
+    $dateEnd = $rango['end'];
     $datos = reports::rxfacDiaDetalle($dateInit, $dateEnd);
     $data["rowsDetalles"] = $datos['data'];
-    $fechasArray = [];
-    $rowPerDate = [];
-    foreach ($data["rowsDetalles"] as $row) {
-
-      array_push($fechasArray, $row["fecha"]);
-    }
-    $fechasArray = array_unique($fechasArray);
-    //asort($fechasArray);
-    foreach ($fechasArray as $key => $fecha) {
-      foreach ($data["rowsDetalles"] as $row) {
-        if ($row["fecha"] == $fecha) {
-          if (isset($rowPerDate[$fecha])) {
-            array_push($rowPerDate[$fecha]['rows'], $row);
-          } else {
-            $rowPerDate[$fecha]['rows'] = [];
-            $rowPerDate[$fecha]['fecha'] = $fecha;
-            $rowPerDate[$fecha]['caja'] = $row['caja'];
-            array_push($rowPerDate[$fecha]['rows'], $row);
-          }
-        }
-      }
-    }
-    $data['data'] = $rowPerDate;
+    $data['data'] = $this->agruparDetallePorFecha($data["rowsDetalles"]);
     echo view::renderElement('reportes/Rxtipo/ReporteFacturasPorDiaDetalle/ReporteFacturasPorDiaDetalle', $data);
   }
   public function rxfacDiaDetalleExcel()
@@ -113,8 +231,10 @@ class reportesController extends view
 
     //$dateInit = "2021-06-16";
     //$dateEnd = "2021-06-18";
-    $dateInit = $_GET['dateInit'];
-    $dateEnd = $_GET['dateEnd'];
+    $rango = $this->rangoReporte('GET');
+    if (!$rango) return;
+    $dateInit = $rango['start'];
+    $dateEnd = $rango['end'];
     $datos = reports::rxfacDiaDetalle($dateInit, $dateEnd);
     $data["rowsDetalles"] = $datos['data'];
     $fechasArray = [];
@@ -255,9 +375,17 @@ class reportesController extends view
     if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $icon = help::icon();
     $data["icons"] =  $icon['icons'];
-    $dateInit = $_POST['dateInit'];
-    $dateEnd = $_POST['dateEnd'];
-    $metodo = $_POST['metodo'];
+    $rango = $this->rangoReporte();
+    if (!$rango) return;
+    $dateInit = $rango['start'];
+    $dateEnd = $rango['end'];
+    $metodo = (int) ($_POST['metodo'] ?? 0);
+    if (!in_array($metodo, array(1, 2, 3, 4), true)) {
+      http_response_code(422);
+      header('Content-Type: application/json; charset=utf-8');
+      echo json_encode(array('error' => true, 'msg' => 'El método de pago no es válido.'));
+      return;
+    }
     $datos = reports::rxfacDiaDetalleMetodoPago($dateInit, $dateEnd, $metodo);
     $data["rowsDetalles"] = $datos['data'];
     $fechasArray = [];
@@ -288,8 +416,10 @@ class reportesController extends view
   public function rxfacDiaDetallePDF()
   {
     if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
-    $dateInit = $_POST['dateInit'];
-    $dateEnd = $_POST['dateEnd'];
+    $rango = $this->rangoReporte();
+    if (!$rango) return;
+    $dateInit = $rango['start'];
+    $dateEnd = $rango['end'];
     $datos = reports::rxfacDiaDetalle($dateInit, $dateEnd);
     $data["rowsDetalles"] = $datos['data'];
     $fechasArray = [];
@@ -320,9 +450,17 @@ class reportesController extends view
   public function rxfacDiaDetalleMetodoPagoPDF()
   {
     if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
-    $dateInit = $_POST['dateInit'];
-    $dateEnd = $_POST['dateEnd'];
-    $metodo = $_POST['metodo'];
+    $rango = $this->rangoReporte();
+    if (!$rango) return;
+    $dateInit = $rango['start'];
+    $dateEnd = $rango['end'];
+    $metodo = (int) ($_POST['metodo'] ?? 0);
+    if (!in_array($metodo, array(1, 2, 3, 4), true)) {
+      http_response_code(422);
+      header('Content-Type: application/json; charset=utf-8');
+      echo json_encode(array('error' => true, 'msg' => 'El método de pago no es válido.'));
+      return;
+    }
     $datos = reports::rxfacDiaDetalleMetodoPago($dateInit, $dateEnd, $metodo);
     $data["rowsDetalles"] = $datos['data'];
     $fechasArray = [];
@@ -353,8 +491,10 @@ class reportesController extends view
   public function rxfacDiaPDF()
   {
     if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
-    $dateInit = $_POST['dateInit'];
-    $dateEnd = $_POST['dateEnd'];
+    $rango = $this->rangoReporte();
+    if (!$rango) return;
+    $dateInit = $rango['start'];
+    $dateEnd = $rango['end'];
     $datos = reports::rxfacDia($dateInit, $dateEnd);
     $data["rowsDiarios"] = $datos['data'];
     return view::renderElement('reportes/Rxtipo/ReporteFacturasPorDia/ReporteFacturasPorDiaPDF', $data);
@@ -364,8 +504,10 @@ class reportesController extends view
     if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $icon = help::icon();
     $data["icons"] =  $icon['icons'];
-    $dateInit = $_POST['dateInit'];
-    $dateEnd = $_POST['dateEnd'];
+    $rango = $this->rangoReporte();
+    if (!$rango) return;
+    $dateInit = $rango['start'];
+    $dateEnd = $rango['end'];
     $datos = reports::rxFacturasXCliente($dateInit, $dateEnd);
     $data["ventasRows"] = $datos['data'];
     return view::renderElement('reportes/Rxtipo/RxFacturasXCliente/rxFacturasXCliente', $data);
@@ -373,8 +515,10 @@ class reportesController extends view
   public function rxFacturasXClientePDF()
   {
     if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
-    $dateInit = $_POST['dateInit'];
-    $dateEnd = $_POST['dateEnd'];
+    $rango = $this->rangoReporte();
+    if (!$rango) return;
+    $dateInit = $rango['start'];
+    $dateEnd = $rango['end'];
     $datos = reports::rxFacturasXCliente($dateInit, $dateEnd);
     $data["ventasRows"] = $datos['data'];
     return view::renderElement('reportes/Rxtipo/RxFacturasXCliente/rxFacturasXClientePDF', $data);
@@ -383,6 +527,50 @@ class reportesController extends view
 
 
 
+
+  public function rxMetodosPago()
+  {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
+    $rango = $this->rangoReporte();
+    if (!$rango) return;
+    $datos = reports::rxMetodosPago($rango['start'], $rango['end']);
+    $rows = $datos['data'] ?? array();
+    $total = 0.0;
+    foreach ($rows as $fila) $total += (float) $fila['total'];
+    foreach ($rows as &$fila) {
+      $fila['participacion'] = $total > 0 ? ((float) $fila['total'] / $total) * 100 : 0;
+    }
+    unset($fila);
+    $data['rowsMetodos'] = $rows;
+    $data['totalGeneral'] = $total;
+    $data['dateInit'] = $rango['start'];
+    $data['dateEnd'] = $rango['end'];
+    echo view::renderElement('reportes/Rxtipo/ResumenMetodosPago/ResumenMetodosPago', $data);
+  }
+
+  public function rxProductos()
+  {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
+    $rango = $this->rangoReporte();
+    if (!$rango) return;
+    $datos = reports::rxProductos($rango['start'], $rango['end']);
+    $data['rowsProductos'] = $datos['data'] ?? array();
+    $data['dateInit'] = $rango['start'];
+    $data['dateEnd'] = $rango['end'];
+    echo view::renderElement('reportes/Rxtipo/ProductosVendidos/ProductosVendidos', $data);
+  }
+
+  public function rxClientes()
+  {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
+    $rango = $this->rangoReporte();
+    if (!$rango) return;
+    $datos = reports::rxClientes($rango['start'], $rango['end']);
+    $data['rowsClientes'] = $datos['data'] ?? array();
+    $data['dateInit'] = $rango['start'];
+    $data['dateEnd'] = $rango['end'];
+    echo view::renderElement('reportes/Rxtipo/ClientesFrecuentes/ClientesFrecuentes', $data);
+  }
 
   public function ReportesFacturacion()
   {
