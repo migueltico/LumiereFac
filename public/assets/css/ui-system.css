@@ -4230,3 +4230,41 @@ small { font-size: 12px; }
 #compraModal .modal-title, #compraDetalleModal .modal-title { font-size: 18px; }
 .dashboard-stock-item strong, .dashboard-quicklink strong, .report-card-head strong { font-size: 14px !important; }
 .caja-ayuda-mov { font-size: 12px !important; }
+
+/* Modales: misma escala que el resto de la interfaz */
+.modal .modal-title { font-size: 19px; font-weight: 700; color: #173f5f; }
+.modal .modal-body { padding: 1.15rem 1.25rem; }
+.modal .form-group > label,
+.modal .compras-campo > span,
+.modal .notas-campo > span { font-size: 13px; font-weight: 600; color: #4f6478; letter-spacing: 0; text-transform: none; }
+.modal .form-control,
+.modal .custom-select { font-size: 14px; }
+.modal .form-control-sm { height: 37px; font-size: 14px; }
+.modal .input-group-text { font-size: 13px; }
+.modal .btn { font-size: 14px; }
+.modal .table { font-size: 14px; }
+.modal .table thead th { font-size: 12px; }
+
+/* Compras: formulario del modal */
+.compras-campo { gap: .35rem; }
+.compras-campo > span {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #4f6478 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+}
+#compraModal .modal-dialog { max-width: 1080px; }
+#compraModal .compra-form-grid { gap: 14px; margin-bottom: 1rem; }
+#compraModal .compras-campo { gap: .4rem; }
+#compraModal .input-group-sm > .form-control,
+#compraModal .input-group-sm > .custom-select { height: 38px; font-size: 14px; }
+#compraModal .input-group-sm > .input-group-prepend > .input-group-text,
+#compraModal .input-group-sm > .input-group-append > .btn { font-size: 13px; }
+#compraModal .compras-check { height: auto; min-height: 38px; font-size: 14px; }
+#compraModal .compras-tabla thead th { font-size: 12px; font-weight: 700; letter-spacing: .01em; }
+#compraModal .compras-tabla tbody td { font-size: 14px; }
+#compraModal .compras-vacio { min-height: 120px; font-size: 14px; }
+#compraModal .compra-resumen { font-size: 14px; }
+#compraModal .compra-resumen strong { font-size: 16px; }
+#compraModal .modal-footer { padding: .9rem 1.25rem; }
