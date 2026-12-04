@@ -1595,3 +1595,229 @@ hr {
         margin-top: .2rem;
     }
 }
+
+@media screen {
+    /* Buscadores de cliente/producto: modales de altura fija y tarjetas uniformes */
+    #SearchClientModal .modal-dialog,
+    #SearchProductModal .modal-dialog,
+    #SearchProductModalGeneral .modal-dialog {
+        height: calc(100vh - 1.5rem);
+        max-height: calc(100vh - 1.5rem);
+        margin: .75rem auto;
+    }
+    #SearchClientModal .modal-content,
+    #SearchProductModal .modal-content,
+    #SearchProductModalGeneral .modal-content {
+        height: 100%;
+        max-height: 100%;
+        overflow: hidden;
+    }
+    #SearchClientModal .modal-body,
+    #SearchProductModal .modal-body,
+    #SearchProductModalGeneral .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    #contentSearchClient,
+    #contentSearchFac,
+    #contentSearchGeneral {
+        align-content: flex-start;
+    }
+    #contentSearchClient > div,
+    #contentSearchFac > div,
+    #contentSearchGeneral > div {
+        display: flex;
+    }
+    #contentSearchClient .codeToAddInputSearchClientCard,
+    #contentSearchFac .codeToAddInputSearchCard,
+    #contentSearchGeneral .codeToAddInputSearchCard {
+        width: 100%;
+        min-height: 92px;
+        height: 92px;
+        max-height: 92px;
+        margin-bottom: .45rem;
+        overflow: hidden;
+        border-radius: 10px;
+    }
+    #contentSearchClient .codeToAddInputSearchClientCard .row,
+    #contentSearchFac .codeToAddInputSearchCard .row,
+    #contentSearchGeneral .codeToAddInputSearchCard .row {
+        height: 100%;
+        margin: 0;
+    }
+    #contentSearchClient .codeToAddInputSearchClientCard .col-md-8,
+    #contentSearchFac .codeToAddInputSearchCard .col-md-8,
+    #contentSearchGeneral .codeToAddInputSearchCard .col-md-8 {
+        display: flex;
+        align-items: stretch;
+        max-width: 100%;
+        flex: 1 1 auto;
+        padding: 0;
+    }
+    #contentSearchClient .codeToAddInputSearchClientCard .card-body,
+    #contentSearchFac .codeToAddInputSearchCard .card-body,
+    #contentSearchGeneral .codeToAddInputSearchCard .card-body {
+        width: 100%;
+        min-width: 0;
+        padding: .5rem .6rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: .12rem;
+        overflow: hidden;
+    }
+    #contentSearchClient .codeToAddInputSearchClientCard h5,
+    #contentSearchClient .codeToAddInputSearchClientCard .card-title,
+    #contentSearchFac .codeToAddInputSearchCard h6,
+    #contentSearchGeneral .codeToAddInputSearchCard h6 {
+        margin: 0;
+        font-size: .78rem;
+        line-height: 1.2;
+        font-weight: 700;
+    }
+    #contentSearchClient .codeToAddInputSearchClientCard h5 .icon_codeToAddInputSearch,
+    #contentSearchClient .codeToAddInputSearchClientCard .card-title .icon_codeToAddInputSearch {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        max-width: 100%;
+    }
+    #contentSearchClient .codeToAddInputSearchClientCard .codeToAddInputSearchClient,
+    #contentSearchFac .card-title,
+    #contentSearchGeneral .card-title {
+        display: block;
+        max-width: 100%;
+        margin: 0;
+        font-size: .78rem;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #contentSearchClient .codeToAddInputSearchClientCard p,
+    #contentSearchFac .codeToAddInputSearchCard p,
+    #contentSearchGeneral .codeToAddInputSearchCard p {
+        margin: 0;
+        font-size: .67rem;
+        line-height: 1.25;
+        color: #52697b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #contentSearchClient .codeToAddInputSearchClientCard p.card-text:empty {
+        display: none;
+    }
+    #contentSearchClient .codeToAddInputSearchClientCard strong,
+    #contentSearchFac .codeToAddInputSearchCard strong,
+    #contentSearchGeneral .codeToAddInputSearchCard strong {
+        color: #2c485d;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .card-title,
+    #contentSearchGeneral .codeToAddInputSearchCard .card-title {
+        max-height: 2.4em;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .card-body small,
+    #contentSearchGeneral .codeToAddInputSearchCard .card-body small {
+        font-size: .61rem;
+        line-height: 1.2;
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .icon_codeToAddInputSearch,
+    #contentSearchGeneral .codeToAddInputSearchCard .icon_codeToAddInputSearch {
+        font-size: .64rem;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .cardImgBody,
+    #contentSearchGeneral .codeToAddInputSearchCard .cardImgBody {
+        overflow: hidden;
+        background: #f8fbfd;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .cardImgBody img,
+    #contentSearchGeneral .codeToAddInputSearchCard .cardImgBody img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .card-body br,
+    #contentSearchGeneral .codeToAddInputSearchCard .card-body br {
+        display: none;
+    }
+
+    /* Paginación del footer: un poco más ancha y legible */
+    .modal-footer-pagination .pagination {
+        gap: .28rem;
+    }
+    .modal-footer-pagination .page-link {
+        min-width: 31px;
+        padding: .32rem .48rem;
+        font-size: .74rem;
+        border-radius: 7px;
+        text-align: center;
+    }
+    .modal-footer-pagination .modal-pagination-info {
+        font-size: .7rem;
+    }
+}
+
+@media screen {
+    #contentSearchFac .codeToAddInputSearchCard .row,
+    #contentSearchGeneral .codeToAddInputSearchCard .row {
+        flex-wrap: nowrap;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .cardImgBody,
+    #contentSearchGeneral .codeToAddInputSearchCard .cardImgBody {
+        flex: 0 0 92px;
+        width: 92px;
+        max-width: 92px;
+        height: 100%;
+        align-self: stretch;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .cardImgBody img,
+    #contentSearchGeneral .codeToAddInputSearchCard .cardImgBody img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .col-md-8,
+    #contentSearchGeneral .codeToAddInputSearchCard .col-md-8 {
+        flex: 1 1 0;
+        width: auto;
+        max-width: none;
+        min-width: 0;
+        height: 100%;
+    }
+    #contentSearchFac .codeToAddInputSearchCard .card-body,
+    #contentSearchGeneral .codeToAddInputSearchCard .card-body {
+        height: 100%;
+    }
+}
+
+@media screen {
+    #contentSearchClient .codeToAddInputSearchClientCard .icon_codeToAddInputSearch::before,
+    #contentSearchFac .codeToAddInputSearchCard .icon_codeToAddInputSearch::before,
+    #contentSearchGeneral .codeToAddInputSearchCard .icon_codeToAddInputSearch::before {
+        content: none;
+        display: none;
+    }
+    #contentSearchClient .codeToAddInputSearchClientCard .codeToAddInputSearchClient {
+        margin-left: 0;
+        padding-left: 0;
+    }
+    .modal-footer-pagination .page-link {
+        min-width: 36px;
+        padding: .38rem .58rem;
+        font-size: .78rem;
+    }
+    .modal-footer-pagination .modal-pagination-info {
+        font-size: .73rem;
+    }
+}
