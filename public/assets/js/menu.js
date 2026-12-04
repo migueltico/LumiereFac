@@ -30,7 +30,8 @@ $("li.redirectLink").click(function (e) {
     // Dashboard recarga el shell completo; no debe restaurar la última
     // página visitada encima de la navegación explícita.
     try { sessionStorage.removeItem("lumiere:ultima-pagina"); } catch (error) { }
-    window.location.replace($(this).data("linkto") || "/dashboard");
+    const destino = $(this).data("linkto") || "/dashboard";
+    window.location.replace(destino === "/dashboard" ? "/dashboard#/dashboard" : destino);
 })
 $('a[href="/logout"]').click(function () {
     try { sessionStorage.removeItem("lumiere:ultima-pagina"); } catch (error) { }
@@ -134,6 +135,11 @@ function marcarSeccionMenu(url) {
     const ruta = normalizarRuta(url);
     const $items = $("#main_menu li.dataLink");
     $items.removeClass("menu-activo");
+    $("#main_menu li.redirectLink").removeClass("menu-activo");
+    if (ruta === "/dashboard") {
+        $("#main_menu li.redirectLink[data-linkto='/dashboard']").addClass("menu-activo");
+        return;
+    }
     const $item = $items.filter(function () {
         return normalizarRuta($(this).data("linkto")) === ruta;
     }).first();
@@ -173,7 +179,9 @@ function cargarRutaActualDelHash() {
         return;
     }
     if (ruta === "/dashboard") {
-        window.location.replace("/dashboard");
+        // El shell ya trae el dashboard por defecto; al venir desde una
+        // sección por hash hay que recargar el shell completo.
+        window.location.replace("/dashboard#/dashboard");
         return;
     }
     if (ruta === lumiereRutaCargada && $(".bodyContent").children().length > 0) {
@@ -253,7 +261,8 @@ function restaurarUltimaPagina() {
     const rutaHash = rutaDesdeHash();
     if (rutaHash) {
         if (rutaHash === "/dashboard") {
-            window.location.replace("/dashboard");
+            // El shell ya está mostrando el dashboard por defecto.
+            marcarSeccionMenu("/dashboard");
             return;
         }
         loadPage(null, rutaHash, { desdeHash: true });
