@@ -34,6 +34,7 @@ Archivos:
 - `sql/2026-12-04_cabys-catalogo-manual.sql`
 - `sql/2026-12-04_hacienda-email.sql`
 - `sql/2026-12-04_hacienda-email-auto.sql`
+- `sql/2026-12-04_hacienda-config-barrio.sql`
 - `sql/2026-12-04_limpieza-segura.sql` (manual, opcional)
 
 Aplicar en **todas las bases configuradas en `DB_NAME`**:

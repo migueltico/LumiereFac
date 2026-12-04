@@ -36,7 +36,7 @@ class haciendaController
             'documentos' => $repo->documentos(150),
             'productos_sin_cabys' => $repo->productosSinCabys(12),
             'total_cabys_sugeridos' => count($repo->cabysSugeridos()),
-            'catalogo_cabys' => $repo->catalogoCabys(true),
+            'catalogo_cabys' => $repo->catalogoCabys(false),
             'secuencias' => array('FE' => $repo->secuenciaInfo('FE'), 'TE' => $repo->secuenciaInfo('TE'), 'NC' => $repo->secuenciaInfo('NC'), 'ND' => $repo->secuenciaInfo('ND')),
             'categorias_cabys' => $repo->sugerenciasPorCategoria(false),
         ));

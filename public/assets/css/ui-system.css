@@ -3495,3 +3495,111 @@ hr {
     .compras-fechas, .compras-campo input[type="date"], .compras-campo .form-control { width: 100%; }
     .compras-tabla { min-width: 760px; }
 }
+
+/* ------------------------------ Escala visual de Notas (unificar con Hacienda) ------------------------------ */
+.notas-head h4 { font-size: 1.55rem; }
+.notas-head p { font-size: .95rem; }
+.notas-stat { padding: .85rem 1rem; }
+.notas-stat > span { font-size: .72rem; }
+.notas-stat > strong { font-size: 1.4rem; }
+.notas-stat > small { font-size: .78rem; }
+.notas-filtros { padding: .95rem 1rem; }
+.notas-campo > span { font-size: .75rem; }
+.notas-campo .form-control,
+.notas-campo .custom-select { height: 38px; font-size: .9rem; }
+.notas-campo textarea.form-control { height: auto; min-height: 70px; }
+.notas-campo input[type="date"] { width: 155px; }
+.notas-hasta { font-size: .78rem; }
+.notas-preset { padding: .3rem .6rem; font-size: .78rem; }
+.notas-acciones .btn { font-size: .85rem; }
+.notas-tabla { font-size: .88rem; }
+.notas-tabla thead th { padding: .75rem .8rem; font-size: .72rem; }
+.notas-tabla tbody td { padding: .7rem .8rem; }
+.notas-tabla .btn-link { font-size: .8rem; }
+.notas-pie { padding: .75rem 1rem; font-size: .8rem; }
+.nota-tipo, .nota-estado { padding: .18rem .5rem; font-size: .72rem; }
+.notas-vacio { font-size: .9rem; min-height: 210px; }
+.notas-vacio strong { font-size: .98rem; }
+.notas-vacio span { font-size: .82rem; }
+.notas-cargando { font-size: .88rem; }
+.nota-form-grid { gap: .8rem; margin-bottom: .8rem; }
+.nota-factura-info { padding: .8rem .9rem; }
+.nota-factura-card span { font-size: .72rem; }
+.nota-factura-card strong { font-size: .86rem; }
+.nota-check { height: 38px; font-size: .86rem; }
+.nota-desglose { font-size: .82rem; }
+.nota-aviso { padding: .6rem .8rem; font-size: .8rem; }
+.nota-detalle-head h5 { font-size: 1.25rem; }
+.nota-detalle-meta { font-size: .8rem; }
+.nota-detalle-datos span { font-size: .72rem; }
+.nota-detalle-datos strong { font-size: .86rem; }
+.nota-detalle-resumen > div { font-size: .86rem; }
+.nota-detalle-resumen .nota-detalle-total-linea { font-size: 1rem; }
+
+/* ------------------------------ Hacienda: pestañas ------------------------------ */
+.hda-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .15rem;
+    padding: .3rem .3rem 0;
+    margin-bottom: 1rem;
+    border: 1px solid #e1eaf2;
+    border-radius: 12px 12px 0 0;
+    background: #f8fbfd;
+}
+.hda-tabs .nav-item { margin: 0; }
+.hda-tabs .nav-link {
+    padding: .65rem .9rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 8px 8px 0 0;
+    color: #527187;
+    font-size: .9rem;
+    font-weight: 650;
+}
+.hda-tabs .nav-link:hover { background: #eef7fc; color: #1f6c96; }
+.hda-tabs .nav-link.active { border-bottom-color: #1f83c4; background: #fff; color: #173f5f; }
+.hda-pane { display: none; }
+.hda-pane.active { display: block; }
+@media (max-width: 767.98px) {
+    .hda-tabs { flex-wrap: nowrap; overflow-x: auto; }
+    .hda-tabs .nav-link { white-space: nowrap; font-size: .82rem; padding: .55rem .65rem; }
+}
+
+/* Escala final de Notas: tamaños absolutos para igualar Hacienda */
+.notas-head h4 { font-size: 24px; }
+.notas-head p { font-size: 14px; }
+.notas-stat { padding: 14px 16px; }
+.notas-stat > span { font-size: 12px; }
+.notas-stat > strong { font-size: 21px; }
+.notas-stat > small { font-size: 12px; }
+.notas-campo > span { font-size: 12px; }
+.notas-campo .form-control,
+.notas-campo .custom-select { height: 38px; font-size: 14px; }
+.notas-campo textarea.form-control { min-height: 75px; }
+.notas-campo input[type="date"] { width: 155px; }
+.notas-hasta { font-size: 13px; }
+.notas-preset { font-size: 12px; padding: 5px 10px; }
+.notas-acciones .btn { font-size: 14px; }
+.notas-tabla { font-size: 14px; }
+.notas-tabla thead th { font-size: 12px; padding: 10px 12px; }
+.notas-tabla tbody td { padding: 10px 12px; }
+.notas-tabla .btn-link { font-size: 13px; }
+.notas-pie { font-size: 13px; }
+.nota-tipo, .nota-estado { font-size: 12px; padding: 3px 8px; }
+.notas-vacio { font-size: 14px; }
+.notas-vacio strong { font-size: 16px; }
+.notas-vacio span { font-size: 13px; }
+.notas-cargando { font-size: 14px; }
+.nota-form-grid { gap: 12px; }
+.nota-factura-card span { font-size: 12px; }
+.nota-factura-card strong { font-size: 14px; }
+.nota-check { height: 38px; font-size: 14px; }
+.nota-desglose { font-size: 13px; }
+.nota-aviso { font-size: 13px; padding: 10px 12px; }
+.nota-detalle-head h5 { font-size: 20px; }
+.nota-detalle-meta { font-size: 13px; }
+.nota-detalle-datos span { font-size: 12px; }
+.nota-detalle-datos strong { font-size: 14px; }
+.nota-detalle-resumen > div { font-size: 14px; }
+.nota-detalle-resumen .nota-detalle-total-linea { font-size: 16px; }

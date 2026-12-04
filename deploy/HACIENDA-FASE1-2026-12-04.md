@@ -143,14 +143,16 @@ La configuración tiene un selector claro:
 
 ### Configurar el punto de partida
 
-Si ya se facturó por fuera, en **Consecutivos** se elige explícitamente:
+En **Consecutivos** se ingresa únicamente el **último consecutivo usado**.
+Si se pone `11`, la próxima será `12`; el sistema calcula el siguiente
+automáticamente.
 
-- **Último consecutivo ya usado:** si se pone `11`, la próxima será `12`.
-- **Siguiente consecutivo a usar:** si se pone `12`, la próxima será `12`.
+No permite retroceder ni reutilizar un consecutivo. Hay una secuencia
+independiente por tipo (FE, TE, NC, ND), ambiente, sucursal y terminal.
 
-El sistema muestra el último usado y el próximo en todo momento. No permite
-retroceder ni reutilizar un consecutivo. Hay una secuencia independiente por
-tipo (FE, TE, NC, ND), ambiente, sucursal y terminal.
+Si se facturó por fuera después de usar el sistema, se actualiza el último
+número externo. Si Hacienda rechaza por duplicado, se avanza el consecutivo y
+se genera un comprobante nuevo; no se reintenta el mismo XML.
 
 ## Asignación CABYS
 
@@ -171,6 +173,24 @@ asignación automática es sugerida y revisable.
 Para miles de productos se usan asignación por categoría, sugerencias masivas
 y revisión de excepciones; no se escriben uno por uno. La importación CSV
 masiva queda como siguiente mejora.
+
+## Interfaz de Hacienda
+
+La pantalla de Hacienda está separada en pestañas para no mezclar configuración,
+emisión y catálogos:
+
+- **Configuración:** emisor, certificado, modo y credenciales.
+- **Consecutivos:** último número usado por tipo.
+- **Generar comprobante:** XML fiscal de una factura o nota ya registrada.
+- **Documentos:** estado, envío, consulta, correo y PDF.
+- **CABYS:** asignación pendiente, asignación por categoría, alta/validación y
+  catálogo completo.
+- **Correo:** SMTP, prueba obligatoria, adjuntos y envío automático.
+- **Guía:** explicación operativa.
+
+Provincia, cantón y distrito son selects encadenados que usan
+`public/assets/data/cr-locations.json`, copiado en local para no depender de
+una API en cada carga. El barrio y las otras señas siguen siendo texto libre.
 
 ## Correo y PDF
 

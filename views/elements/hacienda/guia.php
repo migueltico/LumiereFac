@@ -24,7 +24,7 @@
         <ol class="mb-0">
             <li>Datos del emisor: razón social, cédula, actividad y domicilio.</li>
             <li>Certificado <code>.p12</code> y PIN.</li>
-            <li>Credenciales ATV de Hacienda.</li>
+            <li>Credenciales del entorno de facturación de Hacienda.</li>
             <li>Consecutivos iniciales.</li>
             <li>CABYS de los productos.</li>
             <li>Correo: guardar, testear y habilitar.</li>

@@ -39,6 +39,7 @@ $migraciones = array(
     'cabys_catalogo' => 'sql/2026-12-04_cabys-catalogo-manual.sql',
     'hacienda_email' => 'sql/2026-12-04_hacienda-email.sql',
     'hacienda_email_auto' => 'sql/2026-12-04_hacienda-email-auto.sql',
+    'hacienda_barrio' => 'sql/2026-12-04_hacienda-config-barrio.sql',
 );
 
 if ($only) {

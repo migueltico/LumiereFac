@@ -15,7 +15,7 @@ foreach ($certificados as $cert) {
     <div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
         <div>
             <h3 class="mb-1"><i class="bi bi-receipt-cutoff"></i> Facturación electrónica</h3>
-            <p class="text-muted mb-0">Hacienda CR v4.4 · ambiente de <?= (($config['ambiente'] ?? 'staging') === 'production') ? 'producción' : 'pruebas' ?> · envío manual.</p>
+            <p class="text-muted mb-0">Hacienda CR v4.4 · ambiente de <?= (($config['ambiente'] ?? 'staging') === 'production') ? 'producción' : 'pruebas' ?> · <?= empty($config['habilitado']) ? 'módulo deshabilitado' : (!empty($config['envio_automatico']) ? 'envío manual + automático' : 'envío manual') ?>.</p>
         </div>
         <div class="d-flex align-items-center">
             <a class="btn btn-sm btn-outline-secondary mr-2" href="/hacienda/guia"><i class="bi bi-question-circle"></i> Guía</a>
@@ -29,6 +29,17 @@ foreach ($certificados as $cert) {
         <strong>Importante:</strong> el XML se firma localmente. En modo pruebas no tiene validez fiscal. No se envía nada a producción desde esta pantalla.
     </div>
 
+    <ul class="nav nav-tabs hda-tabs" id="hdaTabs" role="tablist">
+        <li class="nav-item"><a class="nav-link active" href="#hda-config" data-hda-tab="config"><i class="bi bi-sliders"></i> Configuración</a></li>
+        <li class="nav-item"><a class="nav-link" href="#hda-consecutivos" data-hda-tab="consecutivos"><i class="bi bi-123"></i> Consecutivos</a></li>
+        <li class="nav-item"><a class="nav-link" href="#hda-emitir" data-hda-tab="emitir"><i class="bi bi-file-earmark-code"></i> Generar comprobante</a></li>
+        <li class="nav-item"><a class="nav-link" href="#hda-documentos" data-hda-tab="documentos"><i class="bi bi-files"></i> Documentos</a></li>
+        <li class="nav-item"><a class="nav-link" href="#hda-cabys" data-hda-tab="cabys"><i class="bi bi-tags"></i> CABYS</a></li>
+        <li class="nav-item"><a class="nav-link" href="#hda-correo" data-hda-tab="correo"><i class="bi bi-envelope"></i> Correo</a></li>
+        <li class="nav-item"><a class="nav-link" href="/hacienda/guia"><i class="bi bi-question-circle"></i> Guía</a></li>
+    </ul>
+    <div class="hda-panes">
+    <div class="hda-pane active" data-pane="config">
     <div class="row">
         <div class="col-lg-7 mb-3">
             <div class="card h-100">
@@ -113,15 +124,15 @@ foreach ($certificados as $cert) {
                         <div class="form-row">
                             <div class="form-group col-md-2">
                                 <label>Provincia</label>
-                                <input class="form-control form-control-sm" name="provincia" value="<?= htmlspecialchars($config['provincia'] ?? '1', ENT_QUOTES, 'UTF-8') ?>">
+                                <select class="form-control form-control-sm" id="hdaProvincia" name="provincia" data-selected="<?= htmlspecialchars($config['provincia'] ?? '1', ENT_QUOTES, 'UTF-8') ?>"><option value="<?= htmlspecialchars($config['provincia'] ?? '1', ENT_QUOTES, 'UTF-8') ?>">Cargando...</option></select>
                             </div>
                             <div class="form-group col-md-2">
                                 <label>Cantón</label>
-                                <input class="form-control form-control-sm" name="canton" value="<?= htmlspecialchars($config['canton'] ?? '01', ENT_QUOTES, 'UTF-8') ?>">
+                                <select class="form-control form-control-sm" id="hdaCanton" name="canton" data-selected="<?= htmlspecialchars($config['canton'] ?? '01', ENT_QUOTES, 'UTF-8') ?>"><option value="<?= htmlspecialchars($config['canton'] ?? '01', ENT_QUOTES, 'UTF-8') ?>">Cargando...</option></select>
                             </div>
                             <div class="form-group col-md-2">
                                 <label>Distrito</label>
-                                <input class="form-control form-control-sm" name="distrito" value="<?= htmlspecialchars($config['distrito'] ?? '01', ENT_QUOTES, 'UTF-8') ?>">
+                                <select class="form-control form-control-sm" id="hdaDistrito" name="distrito" data-selected="<?= htmlspecialchars($config['distrito'] ?? '01', ENT_QUOTES, 'UTF-8') ?>"><option value="<?= htmlspecialchars($config['distrito'] ?? '01', ENT_QUOTES, 'UTF-8') ?>">Cargando...</option></select>
                             </div>
                             <div class="form-group col-md-2">
                                 <label>Barrio</label>
@@ -134,11 +145,11 @@ foreach ($certificados as $cert) {
                         </div>
                         <div class="form-row">
                             <div class="form-group col-md-5">
-                                <label>Usuario ATV / Hacienda</label>
+                                <label>Usuario del entorno de facturación</label>
                                 <input class="form-control form-control-sm" name="usuario_hacienda" value="<?= htmlspecialchars($config['usuario_hacienda'] ?? '', ENT_QUOTES, 'UTF-8') ?>" autocomplete="off">
                             </div>
                             <div class="form-group col-md-5">
-                                <label>Contraseña ATV</label>
+                                <label>Contraseña del entorno de facturación</label>
                                 <input type="password" class="form-control form-control-sm" name="password_hacienda" placeholder="<?= !empty($config['password_encrypted']) ? 'Dejar vacío para conservar' : 'Contraseña de Hacienda' ?>" autocomplete="new-password">
                             </div>
                             <div class="form-group col-md-2 d-flex align-items-end">
@@ -181,7 +192,9 @@ foreach ($certificados as $cert) {
             </div>
         </div>
     </div>
+    </div>
 
+    <div class="hda-pane" data-pane="correo">
     <div class="card mb-3">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
             <div><strong>Correo al cliente</strong> <small class="text-muted">SMTP con remitente propio. El envío automático queda apagado hasta validar.</small></div>
@@ -219,10 +232,13 @@ foreach ($certificados as $cert) {
             <small class="text-muted">Para SMTP2GO: servidor <code>mail.smtp2go.com</code>, puerto 587 con TLS. El remitente debe ser de un dominio verificado en el proveedor. El nombre visible puede ser “Lumiere”.</small>
         </div>
     </div>
+    </div>
 
+    <div class="hda-pane" data-pane="emitir">
     <div class="card mb-3">
-        <div class="card-header"><strong>Emitir comprobante</strong></div>
+        <div class="card-header"><strong>Generar comprobante desde una factura</strong></div>
         <div class="card-body">
+            <p class="text-muted small mb-3">Esta herramienta genera y firma el XML fiscal de una factura o nota que <strong>ya existe en el sistema</strong>. No crea una venta nueva ni reemplaza la facturación normal.</p>
             <div class="form-row align-items-end">
                 <div class="form-group col-md-2">
                     <label>Tipo</label>
@@ -234,7 +250,7 @@ foreach ($certificados as $cert) {
                     </select>
                 </div>
                 <div class="form-group col-md-3 hda-factura">
-                    <label>Consecutivo de factura</label>
+                    <label>Número de factura interna</label>
                     <input class="form-control form-control-sm" id="hdaFactura" placeholder="Ej. 1000017865">
                 </div>
                 <div class="form-group col-md-3 hda-nota d-none">
@@ -242,7 +258,7 @@ foreach ($certificados as $cert) {
                     <input class="form-control form-control-sm" id="hdaNota" placeholder="Ej. 1">
                 </div>
                 <div class="form-group col-md-3">
-                    <button class="btn btn-primary btn-sm" id="hdaGenerar"><i class="bi bi-file-earmark-code"></i> Generar y firmar</button>
+                    <button class="btn btn-primary btn-sm" id="hdaGenerar"><i class="bi bi-file-earmark-code"></i> Generar XML y firmar</button>
                 </div>
                 <div class="form-group col-md-4">
                     <small class="text-muted">La nota de crédito/débito necesita una factura con comprobante aceptado.</small>
@@ -250,7 +266,9 @@ foreach ($certificados as $cert) {
             </div>
         </div>
     </div>
+    </div>
 
+    <div class="hda-pane" data-pane="cabys">
     <?php if (!empty($productos_sin_cabys)) : ?>
     <div class="card mb-3">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
@@ -260,7 +278,7 @@ foreach ($certificados as $cert) {
                 <button type="button" class="btn btn-sm btn-outline-primary" id="hdaAsignarCabys"><i class="bi bi-magic"></i> Asignar sugeridos</button>
             </div>
         </div>
-        <div class="card-body p-0">
+        <div class="card-body p-3">
             <div class="table-responsive">
                 <table class="table table-sm mb-0">
                     <thead><tr><th>ID</th><th>Código</th><th>Producto</th><th>CABYS</th><th></th></tr></thead>
@@ -286,7 +304,7 @@ foreach ($certificados as $cert) {
             <div><strong>CABYS por categoría</strong> <small class="text-muted">Facilita asignar cientos de productos que comparten categoría.</small></div>
             <div><button type="button" class="btn btn-sm btn-outline-secondary" id="hdaPreviewCategoria">Vista previa</button> <button type="button" class="btn btn-sm btn-outline-primary" id="hdaAsignarCategoria">Asignar por categoría</button></div>
         </div>
-        <div class="card-body p-0">
+        <div class="card-body p-3">
             <div class="table-responsive">
                 <table class="table table-sm mb-0">
                     <thead><tr><th>Categoría</th><th>Pendientes</th><th>CABYS sugerido</th><th>Descripción</th></tr></thead>
@@ -302,7 +320,7 @@ foreach ($certificados as $cert) {
     </div>
 
     <div class="card mb-3">
-        <div class="card-header"><strong>Catálogo CABYS</strong> <small class="text-muted">Además de los códigos sugeridos, podés buscar y validar cualquier código de Hacienda.</small></div>
+        <div class="card-header"><strong>Agregar o validar un código</strong> <small class="text-muted">Buscá en Hacienda o validá un código de 13 dígitos antes de usarlo.</small></div>
         <div class="card-body">
             <div class="form-row align-items-end">
                 <div class="form-group col-md-5">
@@ -327,32 +345,46 @@ foreach ($certificados as $cert) {
                 <div class="form-group col-md-5"><label>Palabras clave</label><input class="form-control form-control-sm" id="hdaCabysPalabras" placeholder="blusa,blusas,top"></div>
                 <div class="form-group col-md-3"><button type="button" class="btn btn-sm btn-primary" id="hdaCabysAgregarManual"><i class="bi bi-plus-lg"></i> Agregar al catálogo</button></div>
             </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+            <div><strong>Catálogo CABYS</strong> <small class="text-muted">Códigos disponibles para sugerir y asignar a productos.</small></div>
+            <div class="mt-1"><input class="form-control form-control-sm" id="hdaCatalogoFiltro" placeholder="Filtrar catálogo..." style="min-width: 220px"></div>
+        </div>
+        <div class="card-body p-3">
             <?php if (!empty($catalogo_cabys)) : ?>
-                <div class="table-responsive mt-2">
-                    <table class="table table-sm mb-0">
-                        <thead><tr><th>Código</th><th>Descripción</th><th>Palabras clave</th><th></th></tr></thead>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0" id="hdaCatalogoTabla">
+                        <thead><tr><th>Código</th><th>Descripción</th><th>Categoría</th><th>Origen</th><th></th></tr></thead>
                         <tbody>
                         <?php foreach ($catalogo_cabys as $item) : ?>
                             <tr>
-                                <td><small><?= htmlspecialchars($item['codigo'], ENT_QUOTES, 'UTF-8') ?></small></td>
-                                <td><small><?= htmlspecialchars($item['descripcion'], ENT_QUOTES, 'UTF-8') ?></small></td>
-                                <td><small><?= htmlspecialchars($item['palabras_clave'], ENT_QUOTES, 'UTF-8') ?></small></td>
-                                <td><button type="button" class="btn btn-sm btn-outline-danger hdaCabysEliminar" data-id="<?= (int) $item['idcabys'] ?>"><i class="bi bi-trash"></i></button></td>
+                                <td><code><?= htmlspecialchars($item['codigo'], ENT_QUOTES, 'UTF-8') ?></code></td>
+                                <td><?= htmlspecialchars($item['descripcion'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td><small class="text-muted"><?= htmlspecialchars($item['categoria'], ENT_QUOTES, 'UTF-8') ?></small></td>
+                                <td><span class="badge <?= ($item['origen'] ?? 'sistema') === 'manual' ? 'badge-info' : 'badge-light' ?>"><?= ($item['origen'] ?? 'sistema') === 'manual' ? 'Manual' : 'Sistema' ?></span></td>
+                                <td><?php if (($item['origen'] ?? 'sistema') === 'manual') : ?><button type="button" class="btn btn-sm btn-outline-danger hdaCabysEliminar" data-id="<?= (int) $item['idcabys'] ?>" title="Quitar del catálogo"><i class="bi bi-trash"></i></button><?php endif; ?></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
                     </table>
                 </div>
+            <?php else : ?>
+                <div class="text-muted">El catálogo está vacío.</div>
             <?php endif; ?>
         </div>
     </div>
+    </div>
 
+    <div class="hda-pane" data-pane="consecutivos">
     <div class="card mb-3">
         <div class="card-header"><strong>Consecutivos</strong> <small class="text-muted">Hacienda no permite repetir un consecutivo. Configurá el punto de partida si ya facturaste por fuera.</small></div>
         <div class="card-body">
             <div class="table-responsive mb-3">
                 <table class="table table-sm mb-0">
-                    <thead><tr><th>Tipo</th><th>Último usado</th><th>Próximo a usar</th></tr></thead>
+                    <thead><tr><th>Tipo</th><th>Último usado</th><th>Próximo (automático)</th></tr></thead>
                     <tbody>
                     <?php foreach (array('FE' => 'Factura', 'TE' => 'Tiquete', 'NC' => 'Nota crédito', 'ND' => 'Nota débito') as $cod => $nombre) : $sec = $secuencias[$cod] ?? array('ultimo' => 0, 'siguiente' => 1); ?>
                         <tr><td><?= $nombre ?></td><td><?= (int) $sec['ultimo'] ?></td><td><strong><?= (int) $sec['siguiente'] ?></strong></td></tr>
@@ -361,28 +393,24 @@ foreach ($certificados as $cert) {
                 </table>
             </div>
             <div class="form-row align-items-end">
-                <div class="form-group col-md-2"><label>Tipo</label>
+                <div class="form-group col-md-3"><label>Tipo</label>
                     <select class="form-control form-control-sm" id="hdaSecTipo">
                         <option value="FE">Factura</option><option value="TE">Tiquete</option><option value="NC">Nota crédito</option><option value="ND">Nota débito</option>
                     </select>
                 </div>
-                <div class="form-group col-md-4"><label>¿Qué número estás configurando?</label>
-                    <select class="form-control form-control-sm" id="hdaSecModo">
-                        <option value="ultimo">Último consecutivo ya usado</option>
-                        <option value="siguiente">Siguiente consecutivo a usar</option>
-                    </select>
-                </div>
-                <div class="form-group col-md-2"><label>Número</label><input type="number" min="0" class="form-control form-control-sm" id="hdaSecValor" value="1"></div>
-                <div class="form-group col-md-2"><label class="d-block">&nbsp;</label><button type="button" class="btn btn-sm btn-primary btn-block" id="hdaSecGuardar"><i class="bi bi-save"></i> Guardar</button></div>
-                <div class="form-group col-md-2"><small id="hdaSecPreview" class="text-muted">La próxima será la 2</small></div>
+                <div class="form-group col-md-3"><label>Último consecutivo usado</label><input type="number" min="0" class="form-control form-control-sm" id="hdaSecValor" value="0"></div>
+                <div class="form-group col-md-3"><label class="d-block">&nbsp;</label><button type="button" class="btn btn-sm btn-primary btn-block" id="hdaSecGuardar"><i class="bi bi-save"></i> Guardar último usado</button></div>
+                <div class="form-group col-md-3"><small id="hdaSecPreview" class="text-muted">La próxima será la 1.</small></div>
             </div>
-            <div class="alert alert-light border py-2 small mb-0">Si elegís <strong>“Último usado”</strong> y ponés 11, la próxima será la 12. Si elegís <strong>“Siguiente a usar”</strong> y ponés 12, la próxima será la 12. El sistema no permite retroceder un consecutivo.</div>
+            <div class="alert alert-light border py-2 small mb-0">Ingresá el <strong>último número que ya usaste</strong>. Si ponés 11, la próxima será la 12. El sistema calcula el siguiente automáticamente y no permite retroceder ni repetir un consecutivo.</div>
         </div>
     </div>
+    </div>
 
+    <div class="hda-pane" data-pane="documentos">
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <strong>Comprobantes</strong>
+            <strong>Documentos fiscales</strong>
             <button class="btn btn-sm btn-outline-secondary" id="hdaRefrescar"><i class="bi bi-arrow-clockwise"></i> Refrescar</button>
         </div>
         <div class="card-body p-0">
@@ -439,5 +467,7 @@ foreach ($certificados as $cert) {
                 </table>
             </div>
         </div>
+    </div>
+</div>
     </div>
 </div>

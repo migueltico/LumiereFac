@@ -221,21 +221,19 @@
     });
 
     function actualizarPreviewSecuencia() {
-        const modo = document.getElementById("hdaSecModo")?.value || "ultimo";
         const valor = parseInt(document.getElementById("hdaSecValor")?.value || 0, 10);
         const preview = document.getElementById("hdaSecPreview");
         if (!preview) return;
-        const siguiente = modo === "ultimo" ? valor + 1 : valor;
-        preview.textContent = "La próxima será la " + siguiente;
+        preview.textContent = "La próxima será la " + (valor + 1);
     }
 
-    $(document).on("change input", "#hdaSecModo, #hdaSecValor", actualizarPreviewSecuencia);
+    $(document).on("change input", "#hdaSecValor", actualizarPreviewSecuencia);
 
     $(document).on("click", "#hdaSecGuardar", function () {
         const boton = this;
         const fd = new FormData();
         fd.append("tipo", document.getElementById("hdaSecTipo").value);
-        fd.append("modo", document.getElementById("hdaSecModo").value);
+        fd.append("modo", "ultimo");
         fd.append("valor", document.getElementById("hdaSecValor").value);
         boton.disabled = true;
         post("/hacienda/configurarSecuencia", fd)
@@ -355,3 +353,104 @@
 
     $(document).on("click", "#hdaRefrescar", function () { recargar(); });
 })(jQuery);
+    function hdaMostrarTab(nombre) {
+        document.querySelectorAll(".hda-pane").forEach(function (pane) {
+            pane.classList.toggle("active", pane.dataset.pane === nombre);
+        });
+        document.querySelectorAll("#hdaTabs .nav-link").forEach(function (link) {
+            link.classList.toggle("active", link.dataset.hdaTab === nombre);
+        });
+    }
+
+    $(document).on("click", "#hdaTabs .nav-link[data-hda-tab]", function (e) {
+        e.preventDefault();
+        hdaMostrarTab(this.dataset.hdaTab);
+        if (history.replaceState) history.replaceState(null, "", "#hda-" + this.dataset.hdaTab);
+    });
+    (function () {
+        const hash = (location.hash || "").replace("#hda-", "");
+        const valid = ["config", "consecutivos", "emitir", "documentos", "cabys", "correo"];
+        if (valid.indexOf(hash) >= 0) hdaMostrarTab(hash);
+    })();
+
+    // Ubicaciones de Costa Rica (JSON local)
+    let hdaGeoData = null;
+    let hdaGeoLoading = false;
+
+    function hdaLlenarProvincias() {
+        const select = document.getElementById("hdaProvincia");
+        if (!select || select.dataset.geoReady === "1") return;
+        if (hdaGeoLoading) return;
+        hdaGeoLoading = true;
+        fetch("/public/assets/data/cr-locations.json", { credentials: "same-origin" })
+            .then(function (r) { if (!r.ok) throw new Error("No se pudo cargar ubicaciones"); return r.json(); })
+            .then(function (data) {
+                hdaGeoData = data;
+                const actual = select.dataset.selected || select.value;
+                select.innerHTML = "";
+                Object.keys(data.provincias).forEach(function (codigo) {
+                    const p = data.provincias[codigo];
+                    const opt = document.createElement("option");
+                    opt.value = codigo;
+                    opt.textContent = p.nombre;
+                    if (codigo === actual) opt.selected = true;
+                    select.appendChild(opt);
+                });
+                select.dataset.geoReady = "1";
+                hdaLlenarCantones(select.value, document.getElementById("hdaCanton")?.dataset.selected || "01");
+            })
+            .catch(function () {
+                const selectP = document.getElementById("hdaProvincia");
+                if (selectP && selectP.options.length === 1) selectP.options[0].textContent = "No se pudo cargar";
+            })
+            .finally(function () { hdaGeoLoading = false; });
+    }
+
+    function hdaLlenarCantones(provincia, seleccionado) {
+        const select = document.getElementById("hdaCanton");
+        if (!select || !hdaGeoData?.provincias?.[provincia]) return;
+        const cantones = hdaGeoData.provincias[provincia].cantones || {};
+        select.innerHTML = "";
+        Object.keys(cantones).forEach(function (codigo) {
+            const opt = document.createElement("option");
+            opt.value = codigo;
+            opt.textContent = cantones[codigo].nombre;
+            if (codigo === seleccionado) opt.selected = true;
+            select.appendChild(opt);
+        });
+        select.dataset.selected = "";
+        hdaLlenarDistritos(provincia, select.value, document.getElementById("hdaDistrito")?.dataset.selected || "01");
+    }
+
+    function hdaLlenarDistritos(provincia, canton, seleccionado) {
+        const select = document.getElementById("hdaDistrito");
+        if (!select || !hdaGeoData?.provincias?.[provincia]?.cantones?.[canton]) return;
+        const distritos = hdaGeoData.provincias[provincia].cantones[canton].distritos || {};
+        select.innerHTML = "";
+        Object.keys(distritos).forEach(function (codigo) {
+            const opt = document.createElement("option");
+            opt.value = codigo;
+            opt.textContent = distritos[codigo];
+            if (codigo === seleccionado) opt.selected = true;
+            select.appendChild(opt);
+        });
+        select.dataset.selected = "";
+    }
+
+    $(document).on("change", "#hdaProvincia", function () {
+        hdaLlenarCantones(this.value, "01");
+    });
+    $(document).on("change", "#hdaCanton", function () {
+        hdaLlenarDistritos(document.getElementById("hdaProvincia").value, this.value, "01");
+    });
+
+    const hdaGeoObserver = new MutationObserver(function () { hdaLlenarProvincias(); });
+    hdaGeoObserver.observe(document.body, { childList: true, subtree: true });
+    setTimeout(hdaLlenarProvincias, 100);
+
+    $(document).on("input", "#hdaCatalogoFiltro", function () {
+        const q = this.value.toLowerCase().trim();
+        document.querySelectorAll("#hdaCatalogoTabla tbody tr").forEach(function (tr) {
+            tr.style.display = tr.innerText.toLowerCase().indexOf(q) >= 0 ? "" : "none";
+        });
+    });
