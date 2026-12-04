@@ -3,6 +3,7 @@
 namespace controllers;
 // manda a llamar al controlador de vistas
 use config\view;
+use config\Permissions;
 // manda a llamar al controlador de conexiones a bases de datos
 use models\rolesModel as rols;
 use Dompdf\Dompdf;
@@ -17,8 +18,7 @@ class rolesController extends view
 
     private function tienePermisoRol($permiso)
     {
-        return !empty($_SESSION["permisos"][$permiso])
-            || stripos((string) ($_SESSION["rolname"] ?? ""), "ADMIN") !== false;
+        return Permissions::can($permiso);
     }
 
     private function denegarRol()
@@ -79,7 +79,14 @@ class rolesController extends view
     public function saveRoles()
     {
         if (!$this->tienePermisoRol("usuarios_editar_rol")) { $this->denegarRol(); return; }
-        $id = $_POST['id'];
+        $id = (int) ($_POST['id'] ?? 0);
+        $rolData = rols::getRolById(array(":idrol" => $id));
+        if ((int) $id === 1 || strcasecmp((string) ($rolData['data']['rol'] ?? ''), 'Administrador') === 0) {
+            http_response_code(422);
+            header('Content-Type: application/json');
+            echo json_encode(array('error' => 'admin', 'msg' => 'El rol Administrador siempre tiene todos los permisos y no se puede modificar.'));
+            return;
+        }
         $permisos = $_POST;
         unset($permisos['id']);
         $jsonString = json_encode($permisos);
@@ -90,8 +97,6 @@ class rolesController extends view
         );
         $rols = rols::setRolpermisos($data);
         $rols['rols'] = $_POST;
-
-        $rolData = rols::getRolById(array(":idrol" => $id));
 
         if ($rols['error'] == '00000') {
             admin::saveLog('Editar', 'Permisos', 'Se edito el rol ' . $rolData['data']['rol'], json_encode($data), $_SESSION["id"]);

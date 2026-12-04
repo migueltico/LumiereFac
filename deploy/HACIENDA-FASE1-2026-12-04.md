@@ -184,6 +184,16 @@ La pantalla **Permisos de Rol** incluye categorías separadas:
 - **Notas:** ver y emitir/anular notas.
 - **Compras:** ver módulo y registrar compras/proveedores.
 
+La regla central está en `config/Permissions.php`:
+
+- `Permissions::isAdmin()` reconoce al rol Administrador por id, nombre o
+  bandera `ADMIN`.
+- `Permissions::can($permiso)` devuelve `true` para Administrador aunque el
+  permiso sea nuevo y todavía no exista en el JSON guardado.
+- Los controladores nuevos deben usar `Permissions::can()`.
+- En la pantalla, el rol Administrador muestra todos los switches activos y
+  bloqueados; no se puede guardar una restricción para ese rol.
+
 Los roles anteriores que solo tienen `hacienda_modulo` conservan acceso
 completo por compatibilidad. Los roles nuevos pueden recibir permisos
 granulares. El rol Administrador sigue teniendo acceso total.

@@ -3,6 +3,7 @@
 namespace controllers;
 
 use config\view;
+use config\Permissions;
 use models\hacienda\HaciendaRepository;
 use models\hacienda\HaciendaService;
 use models\hacienda\HaciendaCrypto;
@@ -12,7 +13,7 @@ class haciendaController
 {
     private function permitido($permiso = null)
     {
-        if (!empty($_SESSION['permisos']['ADMIN']) || ($_SESSION['rolname'] ?? '') === 'Administrador') return true;
+        if (Permissions::isAdmin()) return true;
         $modulo = false;
         foreach (array('hacienda_modulo', 'hacienda_config', 'hacienda_emitir', 'hacienda_cabys', 'hacienda_secuencias', 'hacienda_correo', 'historial_diario_modulo', 'facturacion_modulo') as $perm) {
             if (!empty($_SESSION['permisos'][$perm])) { $modulo = true; break; }

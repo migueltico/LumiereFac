@@ -3,7 +3,7 @@ const ROLES_CAT_META = {
     facturacion: { icon: "bi-receipt", desc: "Facturación, cajas, apartados, reimpresión y reportes." },
     inventario: { icon: "bi-box-seam", desc: "Productos, stock, precios y etiquetas." },
     clientes: { icon: "bi-people", desc: "Consulta y administración de clientes." },
-    usuarios: { icon: "bi-person-gear", desc: "Usuarios y asignación de roles." },
+    usuarios: { icon: "bi-person-badge", desc: "Usuarios y asignación de roles." },
     permisos: { icon: "bi-shield-lock", desc: "Administración de permisos por rol." },
     notas: { icon: "bi-journal-text", desc: "Notas de crédito y débito." },
     hacienda: { icon: "bi-receipt-cutoff", desc: "Facturación electrónica, configuración, CABYS y consecutivos." },
@@ -41,6 +41,43 @@ function rolSeleccionado() {
 function hayRolSeleccionado() {
     const opt = rolSeleccionado();
     return !!(opt && opt.value && !opt.disabled);
+}
+
+function esRolAdministrador() {
+    const opt = rolSeleccionado();
+    if (!opt || opt.disabled) return false;
+    return Number(opt.value) === 1 || opt.textContent.trim().toLowerCase() === "administrador";
+}
+
+function asegurarBannerAdmin() {
+    const form = document.getElementById("permisosForm");
+    if (!form || document.getElementById("rolesAdminBanner")) return;
+    const banner = document.createElement("div");
+    banner.id = "rolesAdminBanner";
+    banner.className = "roles-admin-banner d-none";
+    banner.innerHTML = '<i class="bi bi-shield-check"></i><div><strong>Administrador</strong><span>Este rol tiene todos los permisos del sistema, incluso los nuevos. No se puede restringir.</span></div>';
+    form.insertAdjacentElement("beforebegin", banner);
+}
+
+function aplicarAdministrador() {
+    const form = document.getElementById("permisosForm");
+    if (!form) return;
+    asegurarBannerAdmin();
+    form.querySelectorAll('input[type="checkbox"]').forEach(function (check) {
+        check.checked = true;
+        check.disabled = true;
+    });
+    form.classList.add("roles-readonly");
+    ["permisosSeleccionarTodo", "permisosLimpiar"].forEach(function (id) {
+        const boton = document.getElementById(id);
+        if (boton) boton.disabled = true;
+    });
+    const guardar = document.getElementById("btnSaveRols");
+    if (guardar) guardar.disabled = true;
+    document.getElementById("rolesAdminBanner")?.classList.remove("d-none");
+    const preview = document.getElementById("rolesPreviewBanner");
+    if (preview) preview.classList.add("d-none");
+    actualizarContadores();
 }
 
 function asegurarBannerPermisos() {
@@ -85,9 +122,18 @@ function actualizarMetaRol() {
         return;
     }
     nombre.textContent = opt.textContent.trim();
+    if (esRolAdministrador()) {
+        desc.textContent = "Todos los permisos del sistema, incluidos los nuevos.";
+        if (guardar) guardar.disabled = true;
+        asegurarBannerAdmin();
+        const preview = document.getElementById("rolesPreviewBanner");
+        if (preview) preview.classList.add("d-none");
+        return;
+    }
     desc.textContent = opt.dataset.descripcion || "Sin descripción.";
     if (guardar) guardar.disabled = false;
     bloquearPermisos(false);
+    document.getElementById("rolesAdminBanner")?.classList.add("d-none");
 }
 
 function getRoles() {
@@ -106,8 +152,12 @@ function getRoles() {
             if (!tablerols) return;
             tablerols.innerHTML = resp;
             prepararPermisos();
-            bloquearPermisos(false);
-            setPermisos();
+            if (esRolAdministrador()) {
+                aplicarAdministrador();
+            } else {
+                bloquearPermisos(false);
+                setPermisos();
+            }
         })
         .catch(() => {
             if (tablerols) tablerols.innerHTML = '<div class="roles-empty"><i class="bi bi-exclamation-triangle"></i><strong>No se pudieron cargar los permisos</strong></div>';
@@ -331,6 +381,10 @@ function filtrarPermisos(texto) {
 
 function setPermisos() {
     if (!hayRolSeleccionado()) return;
+    if (esRolAdministrador()) {
+        aplicarAdministrador();
+        return;
+    }
     const cb = document.getElementById("cbSelectRol");
     const formData = new FormData();
     formData.append("id", cb.value);
@@ -369,6 +423,10 @@ function saveRoles() {
     const cb = document.getElementById("cbSelectRol");
     if (!form || !cb || !cb.value) {
         Swal.fire({ position: "top", title: "Elegí un rol", text: "Primero seleccioná el rol que querés guardar.", icon: "info", confirmButtonText: "OK" });
+        return;
+    }
+    if (esRolAdministrador()) {
+        Swal.fire({ position: "top", title: "Rol Administrador", text: "Este rol siempre tiene todos los permisos y no se puede restringir.", icon: "info", confirmButtonText: "OK" });
         return;
     }
     const boton = document.getElementById("btnSaveRols");

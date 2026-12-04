@@ -4050,3 +4050,21 @@ hr {
     .roles-permisos .perm-panel-head { align-items: flex-start; }
     .roles-permisos .perm-panel-head p { display: none; }
 }
+
+/* Rol Administrador: permisos completos y bloqueados */
+.roles-admin-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: .7rem;
+    margin: 0 0 1rem;
+    padding: .8rem 1rem;
+    border: 1px solid #b9dfd0;
+    border-radius: 10px;
+    background: #f2fbf7;
+    color: #176b50;
+}
+.roles-admin-banner.d-none { display: none !important; }
+.roles-admin-banner i { margin-top: 1px; font-size: 18px; }
+.roles-admin-banner div { display: flex; flex-direction: column; gap: 1px; }
+.roles-admin-banner strong { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.roles-admin-banner span { color: #3d7d68; font-size: 12px; }

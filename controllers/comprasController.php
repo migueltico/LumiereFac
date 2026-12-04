@@ -3,6 +3,7 @@
 namespace controllers;
 
 use config\view;
+use config\Permissions;
 use models\comprasModel as compras;
 
 class comprasController extends view
@@ -11,14 +12,14 @@ class comprasController extends view
     {
         return !empty($_SESSION['permisos']['compras_modulo'])
             || !empty($_SESSION['permisos']['inv_modulo'])
-            || stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') !== false;
+            || Permissions::isAdmin();
     }
 
     private function puedeCrear()
     {
         return !empty($_SESSION['permisos']['compras_crear'])
             || !empty($_SESSION['permisos']['inv_crear'])
-            || stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') !== false;
+            || Permissions::isAdmin();
     }
 
     private function denegar($mensaje = 'No tenés permiso para administrar compras.')

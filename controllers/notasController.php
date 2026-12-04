@@ -3,6 +3,7 @@
 namespace controllers;
 
 use config\view;
+use config\Permissions;
 use models\notasModel as notas;
 
 class notasController extends view
@@ -12,14 +13,14 @@ class notasController extends view
         return !empty($_SESSION['permisos']['notas_modulo'])
             || !empty($_SESSION['permisos']['fac_modulo'])
             || !empty($_SESSION['permisos']['reportes_modulo'])
-            || stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') !== false;
+            || Permissions::isAdmin();
     }
 
     private function puedeCrearNotas()
     {
         return !empty($_SESSION['permisos']['notas_crear'])
             || !empty($_SESSION['permisos']['Apartados_cancelar'])
-            || stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') !== false;
+            || Permissions::isAdmin();
     }
 
     private function denegar()
