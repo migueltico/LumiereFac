@@ -58,9 +58,16 @@ class estadisticasController extends view
                 $result = estadisticas::getLastWeekSales();
                 $dias = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"];
                 $rows = is_array($result['data'] ?? null) ? $result['data'] : [];
-                $Cantidad = [];
+                // El gráfico siempre debe tener los 7 días, incluso si un día
+                // no tuvo facturas. DAYOFWEEK-1 devuelve lunes=1...domingo=0.
+                $porDia = array();
                 foreach ($rows as $value) {
-                    $Cantidad[] = $value['cantidad'] ?? 0;
+                    $porDia[(int) ($value['dia'] ?? 0)] = (int) ($value['cantidad'] ?? 0);
+                }
+                $Cantidad = array();
+                for ($i = 0; $i < 7; $i++) {
+                    $indice = ($i + 1) % 7; // lunes(1)..sábado(6), domingo(0)
+                    $Cantidad[] = $porDia[$indice] ?? 0;
                 }
                 return ['columns' => $dias, 'cantidad' => $Cantidad];
             }

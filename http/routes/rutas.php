@@ -18,6 +18,12 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     //+++++++++++ DASHBOARD +++++++++++//
     route::get('/dashboard/', 'dashboardController@index');
     route::post('/dashboard/general', 'dashboardController@general');
+    route::post('/dashboard/productos', 'dashboardController@productos');
+    route::post('/dashboard/productos/data', 'dashboardController@productosData');
+    route::post('/dashboard/vendedores', 'dashboardController@vendedores');
+    route::post('/dashboard/vendedores/data', 'dashboardController@vendedoresData');
+    route::post('/dashboard/mensuales', 'dashboardController@mensuales');
+    route::post('/dashboard/mensuales/data', 'dashboardController@mensualesData');
     //+++++++++++ SUCURSAL +++++++++++//
     route::post('/sucursal', 'sucursalController@index');
     route::post('/sucursal/addSucursal', 'sucursalController@addSucursal');

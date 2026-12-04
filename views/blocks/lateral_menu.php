@@ -31,9 +31,9 @@
             <ul class="listitems">
 
                 <li data-functionName="0" data-linkto="/dashboard" class="redirectLink"><span class="spanStyleMenu"></span><span>General</span><span></span></li>
-                <li data-functionName="0" data-linkto="/" class="dataLink"><span class="spanStyleMenu"></span><span>Productos</span><span></span></li>
-                <li data-functionName="0" data-linkto="/" class="dataLink"><span class="spanStyleMenu"></span><span>Vendedores</span><span></span></li>
-                <li data-functionName="0" data-linkto="/" class="dataLink"><span class="spanStyleMenu"></span><span>Mensuales</span><span></span></li>
+                <li data-functionName="0" data-linkto="/dashboard/productos" class="dataLink"><span class="spanStyleMenu"></span><span>Productos</span><span></span></li>
+                <li data-functionName="0" data-linkto="/dashboard/vendedores" class="dataLink"><span class="spanStyleMenu"></span><span>Vendedores</span><span></span></li>
+                <li data-functionName="0" data-linkto="/dashboard/mensuales" class="dataLink"><span class="spanStyleMenu"></span><span>Mensuales</span><span></span></li>
             </ul>
         </li>
         <li>

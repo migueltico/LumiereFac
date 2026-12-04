@@ -11,6 +11,9 @@ class cache
     /** TTL del dashboard: 8 horas = máximo ~3 cargas completas al día. */
     public const DASHBOARD_TTL = 28800;
 
+    /** Reportes del dashboard: 30 minutos. */
+    public const REPORTES_TTL = 1800;
+
     /** Cachés operativos de facturación. */
     public const CAJAS_TTL = 7200;       // 2 horas
     public const PENDIENTES_TTL = 21600; // 6 horas

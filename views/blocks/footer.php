@@ -17,6 +17,7 @@
 <script src="/public/assets/js/inventario.js?v=<?= rand(1, 1000) ?>"></script>
 <script src="/public/assets/js/roles.js?v=<?= rand(1, 1000) ?>"></script>
 <script src="/public/assets/js/dashboard.js?v=<?= rand(1, 1000) ?>"></script>
+<script src="/public/assets/js/dashboard-reportes.js?v=<?= rand(1, 1000) ?>"></script>
 <script src="/public/assets/js/sucursal.js?v=<?= rand(1, 1000) ?>"></script>
 <script src="/public/assets/js/menu.js?v=<?= rand(1, 1000) ?>"></script>
 </body>

@@ -16,7 +16,7 @@ class estadisticasModel
         ON df.idfactura = f.consecutivo 
         INNER JOIN producto AS  p 
         ON df.idproducto = p.idproducto
-        WHERE f.formatDate > NOW() - INTERVAL 1 MONTH	
+        WHERE f.estado <> 2 AND f.formatDate BETWEEN DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND CURDATE()
         GROUP BY p.idproducto
         ORDER BY cantidad_total DESC 
         LIMIT 6";
