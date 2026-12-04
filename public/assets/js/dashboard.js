@@ -161,6 +161,14 @@ $(document).ready(function () {
         }
     });
 
+    // General también se carga por hash/AJAX; al reemplazarse el contenido
+    // hay que volver a crear los gráficos sobre los nuevos canvas.
+    $(document).on("pagina:cargada", function () {
+        if (document.getElementById("getMoreSalesPerMonth") && document.getElementById("getLastWeekSales")) {
+            startChars();
+        }
+    });
+
     startChars()
     setInterval(actualizarEstadoCache, 60000)
 })

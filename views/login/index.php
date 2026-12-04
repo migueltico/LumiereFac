@@ -524,8 +524,9 @@
           }
 
           showMessage(data.msg || 'Ingreso correcto.', 'success');
+          try { sessionStorage.removeItem('lumiere:ultima-pagina'); } catch (error) { }
           window.setTimeout(function () {
-            window.location = '/dashboard';
+            window.location.replace('/dashboard#/dashboard/general');
           }, 700);
         } catch (error) {
           showMessage('No se pudo conectar con el servidor.', 'error');

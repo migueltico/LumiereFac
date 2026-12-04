@@ -31,7 +31,7 @@ $("li.redirectLink").click(function (e) {
     // página visitada encima de la navegación explícita.
     try { sessionStorage.removeItem("lumiere:ultima-pagina"); } catch (error) { }
     const destino = $(this).data("linkto") || "/dashboard";
-    window.location.replace(destino === "/dashboard" ? "/dashboard#/dashboard" : destino);
+    window.location.replace(destino);
 })
 $('a[href="/logout"]').click(function () {
     try { sessionStorage.removeItem("lumiere:ultima-pagina"); } catch (error) { }
@@ -68,6 +68,7 @@ function scrollToTop() {
 // Rutas cortas para escribir el hash más fácil. La ruta canónica siempre es
 // la misma que usa el menú (por ejemplo #/facturacion/facturar).
 const LUMIERE_ALIAS_RUTAS = {
+    "/dashboard": "/dashboard/general",
     "/facturar": "/facturacion/facturar",
     "/facturas": "/facturacion/historial/diario",
     "/pendientes": "/facturacion/pendientes",

@@ -138,12 +138,9 @@ class dashboardController extends view
 
     public function general($var)
     {
-         $icon = help::icon();
-        // $users = users::getUsers();
-        // $rols = users::getRols();
-        // $data["icons"] =  $icon['icons'];
-        // $data["users"] =  $users['data'];
-        // $data["rols"] =  $rols['data'];
-        echo view::renderElement('dashboard/dashboard');
+        $icon = help::icon();
+        // El dashboard general se carga como sección hash; debe devolver
+        // los gráficos y no la tarjeta vacía del shell antiguo.
+        echo view::renderElement('dashboard/body');
     }
 }
