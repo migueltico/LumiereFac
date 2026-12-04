@@ -10,10 +10,12 @@
             <div class="modal-body">
                 <form id="formCerrarCaja">
                     <div class="row">
-                        <div class="col-lg-6 col-md-6 col-sm-12" id="montosCajaCerrar">
-
+                        <div class="col-lg-6 col-md-6 col-sm-12">
+                            <div class="caja-cierre-label">Sistema</div>
+                            <div id="montosCajaCerrar"></div>
                         </div>
                         <div class="col-lg-6 col-md-6 col-sm-12">
+                            <div class="caja-cierre-label">Contado</div>
                             <div class="input-group mb-3">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text">Efectivo</span>
@@ -40,7 +42,7 @@
                             </div>
                             <div class=" alert alert-info d-flex justify-content-between" role="alert">
                                 <input type="hidden" name="total_facturado" id="caja_total_facturado" value="0.00">
-                                <span><strong>Total:</strong></span><span><strong id="caja_total">0.00</strong></span>
+                                <span><strong>Total contado:</strong></span><span><strong id="caja_total">0.00</strong></span>
                             </div>
                             <div class=" alert alert-warning d-flex justify-content-between" role="alert" style="font-size: 1.3rem;">
                                 <span><strong>Diferencia:</strong></span><span><strong id="caja_diferencia">0.00</strong></span>
@@ -62,25 +64,29 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="col-12 mb-2">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-toggle="collapse" data-target="#cajaMovimientosPanel" aria-expanded="false">
-                                <i class="bi bi-cash-stack"></i> Movimientos de caja (opcional)
-                            </button>
-                            <span class="caja-ayuda-mov" tabindex="0" role="button" aria-label="Cómo se calculan los movimientos y la diferencia"
-                                  data-tip="Un egreso (negativo) baja el total esperado; un ingreso lo sube. Total esperado = base + ventas + movimientos. Diferencia = contado − esperado: positiva es sobrante, negativa es faltante. Ejemplo: base 10.000 + ventas 62.700 − egreso 2.000 = 70.700; si contás 72.700, la diferencia es +2.000.">?</span>
-                            <div class="collapse mt-2" id="cajaMovimientosPanel">
-                                <div class="alert alert-light border small mb-2">
-                                    Registrá gastos o ingresos de la caja.
+                        <div class="col-12 mb-3">
+                            <div class="mov-caja-panel" id="cajaMovimientosPanel">
+                                <div class="mov-caja-cabecera">
+                                    <div>
+                                        <span class="mov-caja-titulo"><i class="bi bi-cash-stack"></i> Movimientos de caja</span>
+                                        <span class="mov-caja-opcional">Opcional</span>
+                                    </div>
+                                    <span class="caja-ayuda-mov" tabindex="0" role="button" aria-label="Cómo se calculan los movimientos y la diferencia"
+                                          data-tip="Un egreso baja el total esperado; un ingreso lo sube. Total esperado = base + ventas + movimientos. Diferencia = contado − esperado: positiva es sobrante, negativa es faltante. Ejemplo: base 10.000 + ventas 62.700 − egreso 2.000 = 70.700; si contás 72.700, la diferencia es +2.000.">?</span>
                                 </div>
-                                <div id="listaMovimientosCaja" class="mb-2"></div>
-                                <div class="row">
-                                    <div class="col-lg-2 col-md-3 col-6 mb-1">
+                                <div id="listaMovimientosCaja" class="mov-caja-lista">
+                                    <div class="mov-caja-vacio"><i class="bi bi-receipt"></i><span>Todavía no hay movimientos.</span></div>
+                                </div>
+                                <div class="mov-caja-form">
+                                    <div class="mov-caja-campo">
+                                        <label>Tipo</label>
                                         <select class="custom-select custom-select-sm" id="movCajaTipo">
                                             <option value="egreso">Egreso</option>
                                             <option value="ingreso">Ingreso</option>
                                         </select>
                                     </div>
-                                    <div class="col-lg-2 col-md-3 col-6 mb-1">
+                                    <div class="mov-caja-campo">
+                                        <label>Categoría</label>
                                         <select class="custom-select custom-select-sm" id="movCajaCategoria">
                                             <option value="Correos">Correos</option>
                                             <option value="Gasolina">Gasolina</option>
@@ -89,15 +95,21 @@
                                             <option value="Otro">Otro</option>
                                         </select>
                                     </div>
-                                    <div class="col-lg-2 col-md-3 col-6 mb-1">
-                                        <input type="text" class="form-control form-control-sm" id="movCajaMonto" placeholder="Monto">
+                                    <div class="mov-caja-campo">
+                                        <label>Monto</label>
+                                        <input type="text" class="form-control form-control-sm" id="movCajaMonto" placeholder="0.00" inputmode="decimal">
                                     </div>
-                                    <div class="col-lg-3 col-md-3 col-6 mb-1">
-                                        <input type="text" class="form-control form-control-sm" id="movCajaReferencia" placeholder="Referencia (opcional)">
+                                    <div class="mov-caja-campo mov-caja-campo-referencia">
+                                        <label>Referencia <small>opcional</small></label>
+                                        <input type="text" class="form-control form-control-sm" id="movCajaReferencia" placeholder="Comprobante o detalle">
                                     </div>
-                                    <div class="col-lg-3 col-md-3 col-6 mb-1">
-                                        <button type="button" class="btn btn-sm btn-outline-primary" id="btnAgregarMovimientoCaja">Agregar movimiento</button>
+                                    <div class="mov-caja-campo mov-caja-campo-boton">
+                                        <button type="button" class="btn btn-sm btn-primary" id="btnAgregarMovimientoCaja"><i class="bi bi-plus-lg"></i> Agregar</button>
                                     </div>
+                                </div>
+                                <div class="mov-caja-net">
+                                    <span>Neto de movimientos</span>
+                                    <strong id="movCajaNeto">₡0,00</strong>
                                 </div>
                             </div>
                         </div>

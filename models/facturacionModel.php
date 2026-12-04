@@ -1243,9 +1243,38 @@ class facturacionModel
         }
         return $resultado;
     }
-    public static function cerrarCajafinal($datos)
+    public static function reemplazarMovimientosCierre($con, $idCaja, $movimientos)
     {
-        $con = new conexion();
+        // Los movimientos del modal son un borrador: al confirmar el cierre
+        // reemplazan cualquier movimiento previo que haya quedado en la caja.
+        $con->SQ(
+            "UPDATE movimientos_caja SET estado = 0 WHERE idcaja = :idcaja AND estado = 1",
+            array(':idcaja' => (int) $idCaja)
+        );
+        foreach ($movimientos as $mov) {
+            $insert = $con->SQ(
+                "INSERT INTO movimientos_caja
+                    (idcaja, tipo, categoria, monto, referencia, comentario, idusuario, estado)
+                 VALUES (:idcaja, :tipo, :categoria, :monto, :referencia, :comentario, :idusuario, 1)",
+                array(
+                    ':idcaja' => (int) $idCaja,
+                    ':tipo' => $mov['tipo'],
+                    ':categoria' => $mov['categoria'],
+                    ':monto' => $mov['monto'],
+                    ':referencia' => $mov['referencia'],
+                    ':comentario' => $mov['comentario'] ?? '',
+                    ':idusuario' => (int) ($_SESSION['id'] ?? 0),
+                )
+            );
+            if (!self::sentenciaOk($insert)) {
+                throw new \RuntimeException('No se pudo guardar un movimiento de caja.');
+            }
+        }
+    }
+
+    public static function cerrarCajafinal($datos, $con = null)
+    {
+        $con = $con ?: new conexion();
         $data = $con->SQ("UPDATE cajas SET total_facturado = :total_facturado, efectivo=:efectivo, tarjetas=:tarjeta, transferencias=:transferencia, sinpes=:sinpe, diferencia =:diferencia, comentario =:comentario, motivo_diferencia =:motivo, fecha_cierre = NOW(), estado =3 WHERE idcaja=:id ", $datos);
         return $data;
     }

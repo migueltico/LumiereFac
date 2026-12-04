@@ -3193,68 +3193,88 @@ function actualizarTotalesCierreCaja() {
 	calcularDiferenciaCaja();
 }
 
-function cargarMovimientosCaja(id) {
-	cajaCierreActual = id;
-	const formData = new FormData();
-	formData.append("idcaja", id);
-	fetch("/facturacion/cajas/movimientos/listar", { method: "POST", body: formData })
-		.then((resp) => resp.json())
-		.then((resp) => {
-			const cont = document.getElementById("listaMovimientosCaja");
-			if (!cont) return;
-			const filas = (resp.data || []).map((mov) => `
-				<div class="d-flex justify-content-between align-items-center border rounded px-2 py-1 mb-1 bg-white">
-					<span><span class="badge ${mov.tipo === 'ingreso' ? 'badge-success' : 'badge-danger'}">${mov.tipo === 'ingreso' ? 'Ingreso' : 'Egreso'}</span>
+let movimientosCajaDraft = [];
+
+function renderizarMovimientosCaja() {
+	const cont = document.getElementById("listaMovimientosCaja");
+	if (!cont) return;
+	if (!movimientosCajaDraft.length) {
+		cont.innerHTML = '<div class="mov-caja-vacio"><i class="bi bi-receipt"></i><span>Todavía no hay movimientos.</span></div>';
+	} else {
+		cont.innerHTML = movimientosCajaDraft.map((mov, index) => `
+			<div class="mov-caja-item">
+				<div>
+					<span class="badge ${mov.tipo === "ingreso" ? "badge-success" : "badge-danger"}">${mov.tipo === "ingreso" ? "Ingreso" : "Egreso"}</span>
 					<strong>${escapeHtml(mov.categoria)}</strong>
-					₡${formatearMonto(mov.monto)}${mov.referencia ? ' · ' + escapeHtml(mov.referencia) : ''}</span>
-					<button type="button" class="btn btn-sm btn-outline-danger eliminarMovimientoCaja" data-id="${mov.idmovimiento}" title="Quitar"><i class="bi bi-x"></i></button>
-				</div>`).join("");
-			const neto = Number(resp.neto || 0);
-			cajaCierreMovNeto = neto;
-			cont.innerHTML = filas || '<div class="text-muted small">Sin movimientos registrados.</div>';
-			if (resp.data && resp.data.length) {
-				cont.innerHTML += `<div class="small text-muted mt-1">Neto de movimientos: ₡${formatearMonto(neto)}</div>`;
-			}
-			actualizarTotalesCierreCaja();
-		});
+					${mov.referencia ? `<small>${escapeHtml(mov.referencia)}</small>` : ""}
+				</div>
+				<div class="mov-caja-item-monto">
+					<span class="${mov.tipo === "ingreso" ? "text-success" : "text-danger"}">${mov.tipo === "ingreso" ? "+" : "−"}₡${formatearMonto(mov.monto)}</span>
+					<button type="button" class="btn btn-sm btn-outline-danger eliminarMovimientoCaja" data-index="${index}" title="Quitar"><i class="bi bi-x"></i></button>
+				</div>
+			</div>`).join("");
+	}
+	cajaCierreMovNeto = movimientosCajaDraft.reduce(
+		(total, mov) => total + (mov.tipo === "ingreso" ? mov.monto : -mov.monto),
+		0
+	);
+	const neto = document.getElementById("movCajaNeto");
+	if (neto) neto.textContent = "₡" + formatearMonto(cajaCierreMovNeto);
+	actualizarTotalesCierreCaja();
+}
+
+function reiniciarCierreCaja() {
+	movimientosCajaDraft = [];
+	cajaCierreActual = 0;
+	cajaCierrePagos = 0;
+	cajaCierreBase = 0;
+	cajaCierreMovNeto = 0;
+	const form = document.getElementById("formCerrarCaja");
+	if (form) form.reset();
+	["caja_efectivo", "caja_tarjeta", "caja_transferencia", "caja_sinpe"].forEach((id) => {
+		const campo = document.getElementById(id);
+		if (campo) campo.value = "0.00";
+	});
+	const comentario = document.getElementById("caja_comentario");
+	if (comentario) comentario.value = "";
+	const motivo = document.getElementById("caja_motivo");
+	if (motivo) motivo.value = "";
+	["movCajaMonto", "movCajaReferencia"].forEach((id) => {
+		const campo = document.getElementById(id);
+		if (campo) campo.value = "";
+	});
+	const neto = document.getElementById("movCajaNeto");
+	if (neto) neto.textContent = "₡0,00";
+	const lista = document.getElementById("listaMovimientosCaja");
+	if (lista) lista.innerHTML = '<div class="mov-caja-vacio"><i class="bi bi-receipt"></i><span>Todavía no hay movimientos.</span></div>';
 }
 
 $("#bodyContent").on("click", "#btnAgregarMovimientoCaja", function () {
 	const monto = parseFloat((document.getElementById("movCajaMonto").value || "0").replace(/,/g, ""));
-	if (!cajaCierreActual || !monto || monto <= 0) {
-		Swal.fire("Movimiento inválido", "Ingresá un monto mayor a cero.", "error");
+	if (!monto || monto <= 0) {
+		Swal.fire("Monto inválido", "Ingresá un monto mayor a cero.", "error");
 		return;
 	}
-	const formData = new FormData();
-	formData.append("idcaja", cajaCierreActual);
-	formData.append("tipo", document.getElementById("movCajaTipo").value);
-	formData.append("categoria", document.getElementById("movCajaCategoria").value);
-	formData.append("monto", monto);
-	formData.append("referencia", document.getElementById("movCajaReferencia").value);
-	fetch("/facturacion/cajas/movimientos/agregar", { method: "POST", body: formData })
-		.then((resp) => resp.json())
-		.then((resp) => {
-			if (resp.error !== "00000") {
-				Swal.fire("No se pudo guardar", resp.msg || "Intentá nuevamente.", "error");
-				return;
-			}
-			document.getElementById("movCajaMonto").value = "";
-			document.getElementById("movCajaReferencia").value = "";
-			cargarMovimientosCaja(cajaCierreActual);
-		});
+	movimientosCajaDraft.push({
+		tipo: document.getElementById("movCajaTipo").value,
+		categoria: document.getElementById("movCajaCategoria").value,
+		monto: monto,
+		referencia: document.getElementById("movCajaReferencia").value.trim(),
+	});
+	document.getElementById("movCajaMonto").value = "";
+	document.getElementById("movCajaReferencia").value = "";
+	renderizarMovimientosCaja();
 });
 
 $("#bodyContent").on("click", ".eliminarMovimientoCaja", function () {
-	const id = this.dataset.id;
-	const formData = new FormData();
-	formData.append("id", id);
-	formData.append("idcaja", cajaCierreActual);
-	fetch("/facturacion/cajas/movimientos/eliminar", { method: "POST", body: formData })
-		.then((resp) => resp.json())
-		.then((resp) => {
-			if (resp.error === "00000") cargarMovimientosCaja(cajaCierreActual);
-			else Swal.fire("No se pudo quitar", resp.msg || "Intentá nuevamente.", "error");
-		});
+	const index = parseInt(this.dataset.index, 10);
+	if (Number.isNaN(index)) return;
+	movimientosCajaDraft.splice(index, 1);
+	renderizarMovimientosCaja();
+});
+
+$(document).on("hidden.bs.modal", "#cajas_cerrarCaja", function () {
+	reiniciarCierreCaja();
 });
 
 function formatearFechaHoraCaja(valor, conHora) {
@@ -3349,6 +3369,8 @@ $("#bodyContent").on("click", ".verDetalleCaja", function () {
 });
 
 function btnCerrarCajaEstado(id, monto) {
+	reiniciarCierreCaja();
+	cajaCierreActual = id;
 	let formData = new FormData();
 	formData.append("idcaja", id);
 	fetch("/facturacion/cajas/obtenerEstadoCajaEstado", {
@@ -3417,7 +3439,7 @@ function btnCerrarCajaEstado(id, monto) {
                 `;
 				btncerrarCajaFinal.dataset.id = id;
 				$("#montosCajaCerrar").html(montos);
-				cargarMovimientosCaja(id);
+				renderizarMovimientosCaja();
 			}
 		});
 }
@@ -3816,6 +3838,7 @@ function cerrarCajaFinal(id) {
 	let form = document.getElementById("formCerrarCaja");
 	let formData = new FormData(form);
 	formData.append("id", id);
+	formData.append("movimientos", JSON.stringify(movimientosCajaDraft));
 	fetch("/facturacion/cajas/cerrarcajafinal", {
 		method: "POST",
 		body: formData,

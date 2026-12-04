@@ -1009,7 +1009,34 @@ class facturacionController extends view
             if (!isset($estadoCaja['efectivo'], $estadoCaja['tarjeta'], $estadoCaja['transferencia'], $estadoCaja['sinpe'])) {
                 throw new \RuntimeException('No se pudieron calcular los totales de la caja.');
             }
-            $movimientosNeto = fac::totalMovimientosCaja($idCaja);
+            // Los movimientos son un borrador del modal: solo se guardan si
+            // el cierre se confirma. Si se cierra el modal, se descartan.
+            $movimientosRecibidos = json_decode((string) ($_POST['movimientos'] ?? '[]'), true);
+            if (!is_array($movimientosRecibidos) || count($movimientosRecibidos) > 50) {
+                throw new \RuntimeException('Los movimientos de caja no son válidos.');
+            }
+            $categoriasPermitidas = array('Correos', 'Gasolina', 'Compras', 'Devolución', 'Otro');
+            $movimientosNeto = 0.0;
+            $movimientosValidos = array();
+            foreach ($movimientosRecibidos as $mov) {
+                $tipo = (string) ($mov['tipo'] ?? '');
+                $categoria = trim((string) ($mov['categoria'] ?? ''));
+                $monto = (float) ($mov['monto'] ?? 0);
+                if (!in_array($tipo, array('ingreso', 'egreso'), true)
+                    || !in_array($categoria, $categoriasPermitidas, true) || $monto <= 0) {
+                    throw new \RuntimeException('Hay un movimiento de caja inválido.');
+                }
+                $movimientosValidos[] = array(
+                    'tipo' => $tipo,
+                    'categoria' => $categoria,
+                    'monto' => round($monto, 2),
+                    'referencia' => trim((string) ($mov['referencia'] ?? '')),
+                    'comentario' => trim((string) ($mov['comentario'] ?? '')),
+                );
+                $movimientosNeto += $tipo === 'ingreso' ? $monto : -$monto;
+            }
+            fac::reemplazarMovimientosCierre($con, $idCaja, $movimientosValidos);
+
             $totalFacturado = (float) $estadoCaja['efectivo'] + (float) $estadoCaja['tarjeta'] + (float) $estadoCaja['transferencia'] + (float) $estadoCaja['sinpe'];
             // El conteo incluye la base de caja; los movimientos ajustan el efectivo esperado.
             $totalSistema = (float) ($cajaLock['data']['caja_base'] ?? 0) + $totalFacturado + $movimientosNeto;
@@ -1027,7 +1054,7 @@ class facturacionController extends view
             $data[':total_facturado'] = $totalFacturado;
             $data[':id'] = $idCaja;
 
-            $result = fac::cerrarCajafinal($data);
+            $result = fac::cerrarCajafinal($data, $con);
             if (!is_array($result) || ($result['error'] ?? '') !== '00000') {
                 throw new \RuntimeException('No se pudo cerrar la caja.');
             }
