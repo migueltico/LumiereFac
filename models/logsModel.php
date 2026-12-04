@@ -32,7 +32,8 @@ class logsModel
             $parametros[':buscar2'] = '%' . $buscar . '%';
             $parametros[':buscar3'] = '%' . $buscar . '%';
         }
-        if ($ocultarRutina) {
+        $rutinaExplicita = ($modulo === 'Login' || $accion === 'Login' || ($modulo === 'Inventario' && $accion === 'Actualizar'));
+        if ($ocultarRutina && !$rutinaExplicita) {
             $where[] = "NOT ((l.modulo = 'Inventario' AND l.accion = 'Actualizar') OR (l.modulo = 'Login' AND l.accion = 'Login'))";
         }
 
