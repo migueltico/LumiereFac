@@ -385,3 +385,23 @@
         if (document.getElementById("comprasResultado")) leerEstado();
     });
 })();
+
+    function cerrarResultadosCompra() {
+        const contenedor = document.getElementById("compraResultados");
+        if (contenedor) contenedor.classList.add("d-none");
+    }
+
+    // Cierra el desplegable al hacer clic fuera del buscador o al presionar Escape.
+    $(document).on("click", function (e) {
+        if ($(e.target).closest("#compraResultados, #compraBuscarProducto, #btnBuscarProductoCompra").length) return;
+        cerrarResultadosCompra();
+    });
+    $(document).on("keydown", function (e) {
+        if (e.key === "Escape" || e.key === "Esc") cerrarResultadosCompra();
+    });
+    $(document).on("input", "#compraBuscarProducto", function () {
+        if (!this.value.trim()) cerrarResultadosCompra();
+    });
+    $(document).on("hidden.bs.modal", "#compraModal", function () {
+        cerrarResultadosCompra();
+    });
