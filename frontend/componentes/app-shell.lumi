@@ -6,7 +6,7 @@ export let menu = [];
 export let ruta = '';
 
 const [menuAbierto, setMenuAbierto] = signal(false);
-const [abiertos, setAbiertos] = signal(new Set(['inicio', 'clientes']));
+const [abiertos, setAbiertos] = signal(new Set(['inicio', 'clientes', 'admin']));
 
 /* ============================ perfil de usuario ============================ */
 
@@ -198,6 +198,10 @@ onCleanup(effect(() => {
       {/if}
     </div>
   {/each}
+
+  <div class="app-lateral-pie">
+    <a class="app-salir-lateral" href="/logout">Cerrar sesión</a>
+  </div>
 </aside>
 
 <main class="app-contenido">

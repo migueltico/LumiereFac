@@ -20,7 +20,7 @@ class loginMiddleware
             return ["return" => true, "send_json_error" => false, "send_msg" => false, "msg" => ""];
         } else {
             if ($url == "/") {
-                h::redirect("/dashboard");
+                h::redirect("/app");
             }
             return ["return" => true, "send_json_error" => false, "send_msg" => false, "msg" => ""];
         }

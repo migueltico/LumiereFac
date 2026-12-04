@@ -12,7 +12,7 @@ let menu = this.props.menu;
 let ruta = this.props.ruta;
 
 const [menuAbierto, setMenuAbierto] = signal(false);
-const [abiertos, setAbiertos] = signal(new Set(['inicio', 'clientes']));
+const [abiertos, setAbiertos] = signal(new Set(['inicio', 'clientes', 'admin']));
 
 /* ============================ perfil de usuario ============================ */
 
@@ -198,6 +198,10 @@ onCleanup(effect(() => {
       `)}
     </div>
   `)}
+
+  <div class="app-lateral-pie">
+    <a href="/logout" class="app-salir-lateral">Cerrar sesión</a>
+  </div>
 </aside>
 
 <main class="app-contenido">

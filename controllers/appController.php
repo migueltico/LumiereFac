@@ -35,6 +35,8 @@ class appController
     public function sesion()
     {
         header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
 
         if (!isset($_SESSION['id'])) {
             http_response_code(401);
@@ -58,6 +60,8 @@ class appController
     public function menu()
     {
         header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
 
         if (!isset($_SESSION['id'])) {
             http_response_code(401);
@@ -78,9 +82,13 @@ class appController
         $icons = help::icon();
         $icons = $icons['icons'];
         $rol = (int) ($_SESSION['idrol'] ?? 0);
+        $rolname = strtoupper((string) ($_SESSION['rolname'] ?? ''));
+        // El administrador conserva acceso al grupo Admin aunque la sesión
+        // tenga una lista de permisos incompleta o desactualizada.
+        $esAdmin = $rol === 1 || strpos($rolname, 'ADMIN') !== false;
 
-        $tiene = function ($clave) use ($permisos) {
-            return array_key_exists($clave, $permisos);
+        $tiene = function ($clave) use ($permisos, $esAdmin) {
+            return $esAdmin || array_key_exists($clave, $permisos);
         };
 
         $grupos = array(

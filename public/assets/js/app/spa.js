@@ -72,22 +72,42 @@ function mostrarError(mensaje) {
 }
 
 async function arrancar() {
-  const [respuestaSesion, respuestaMenu] = await Promise.all([
-    fetch('/api/sesion', { headers: { Accept: 'application/json' } }),
-    fetch('/api/menu', { headers: { Accept: 'application/json' } }),
-  ]);
+  const respuestaSesion = await fetch('/api/sesion', {
+    cache: 'no-store',
+    headers: { Accept: 'application/json' },
+  });
 
   if (respuestaSesion.status === 401) {
     window.location.href = '/';
     return;
   }
 
-  if (!respuestaSesion.ok || !respuestaMenu.ok) {
-    throw new Error('El servidor no devolvió la sesión o el menú (HTTP ' + respuestaSesion.status + ').');
+  if (!respuestaSesion.ok) {
+    throw new Error('El servidor no devolvió la sesión (HTTP ' + respuestaSesion.status + ').');
   }
 
   const sesion = await respuestaSesion.json();
-  const menu = await respuestaMenu.json();
+  const cargarMenu = async () =>
+    fetch('/api/menu?_=' + Date.now(), {
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    });
+
+  let respuestaMenu = await cargarMenu();
+  if (!respuestaMenu.ok) {
+    throw new Error('El servidor no devolvió el menú (HTTP ' + respuestaMenu.status + ').');
+  }
+
+  let menu = await respuestaMenu.json();
+  if (Number(sesion.idrol) === 1 && (!Array.isArray(menu) || !menu.some((grupo) => grupo && grupo.id === 'admin'))) {
+    // Reintento único ante una sesión recién creada o una respuesta vieja.
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    respuestaMenu = await cargarMenu();
+    if (respuestaMenu.ok) menu = await respuestaMenu.json();
+  }
+  if (!Array.isArray(menu) || menu.length === 0) {
+    throw new Error('El menú de la aplicación llegó vacío.');
+  }
   window.__LUMI_SESION__ = sesion;
 
   const router = createRouter({

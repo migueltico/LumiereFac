@@ -108,6 +108,24 @@
 .app-item.pendiente { cursor: not-allowed; opacity: 0.5; }
 .app-item.pendiente small { font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; }
 
+.app-lateral-pie {
+  margin-top: 16px;
+  padding: 14px 16px 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.app-salir-lateral {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 7px;
+  color: #fff;
+  text-decoration: none;
+  font-size: 13px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.08);
+}
+.app-salir-lateral:hover { background: rgba(255, 255, 255, 0.16); color: #fff; text-decoration: none; }
+
 /* Contenido */
 .app-contenido {
   margin-left: 240px;
@@ -187,6 +205,13 @@
   .app-lateral.abierto { transform: translateX(0); }
   .app-contenido { margin-left: 0; padding: 76px 12px 24px; }
   .app-campos { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 620px) {
+  .app-topbar { padding: 0 10px; gap: 8px; }
+  .app-topbar-derecha { gap: 8px; }
+  .app-topbar-derecha > div,
+  .app-editar-perfil { display: none; }
 }
 
 @media (min-width: 901px) {
