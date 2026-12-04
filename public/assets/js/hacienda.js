@@ -13,6 +13,8 @@
     }
 
     function recargar() {
+        const tab = hdaTabActual();
+        try { sessionStorage.setItem("hda:tab", tab); } catch (error) { }
         if (typeof loadPage === "function") loadPage(null, "/hacienda");
         else location.reload();
     }
@@ -353,25 +355,41 @@
 
     $(document).on("click", "#hdaRefrescar", function () { recargar(); });
 })(jQuery);
-    function hdaMostrarTab(nombre) {
+    const HDA_TABS = ["config", "consecutivos", "emitir", "documentos", "cabys", "correo"];
+
+    function hdaTabActual() {
+        return document.querySelector(".hda-pane.active")?.dataset.pane || "config";
+    }
+
+    function hdaMostrarTab(nombre, recordar) {
+        if (HDA_TABS.indexOf(nombre) < 0) nombre = "config";
         document.querySelectorAll(".hda-pane").forEach(function (pane) {
             pane.classList.toggle("active", pane.dataset.pane === nombre);
         });
         document.querySelectorAll("#hdaTabs .nav-link").forEach(function (link) {
             link.classList.toggle("active", link.dataset.hdaTab === nombre);
         });
+        if (recordar) {
+            try { sessionStorage.setItem("hda:tab", nombre); } catch (error) { }
+        }
     }
 
     $(document).on("click", "#hdaTabs .nav-link[data-hda-tab]", function (e) {
         e.preventDefault();
-        hdaMostrarTab(this.dataset.hdaTab);
-        if (history.replaceState) history.replaceState(null, "", "#hda-" + this.dataset.hdaTab);
+        hdaMostrarTab(this.dataset.hdaTab, true);
     });
-    (function () {
-        const hash = (location.hash || "").replace("#hda-", "");
-        const valid = ["config", "consecutivos", "emitir", "documentos", "cabys", "correo"];
-        if (valid.indexOf(hash) >= 0) hdaMostrarTab(hash);
-    })();
+
+    function hdaRestaurarTab() {
+        if (!document.querySelector(".hda-pane")) return;
+        let tab = "config";
+        try { tab = sessionStorage.getItem("hda:tab") || "config"; } catch (error) { }
+        hdaMostrarTab(tab, false);
+    }
+
+    $(document).on("pagina:cargada", function (e) {
+        if (e.originalEvent?.detail?.url === "/hacienda") hdaRestaurarTab();
+    });
+    setTimeout(hdaRestaurarTab, 80);
 
     // Ubicaciones de Costa Rica (JSON local)
     let hdaGeoData = null;
