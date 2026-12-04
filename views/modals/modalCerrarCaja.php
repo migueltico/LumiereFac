@@ -68,7 +68,7 @@
                             </button>
                             <div class="collapse mt-2" id="cajaMovimientosPanel">
                                 <div class="alert alert-light border small mb-2">
-                                    Registrá aquí correos, gasolina, compras u otros egresos/ingresos. Se descuentan del total esperado.
+                                    Registrá gastos o ingresos de la caja.
                                 </div>
                                 <div id="listaMovimientosCaja" class="mb-2"></div>
                                 <div class="row">

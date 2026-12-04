@@ -25,7 +25,9 @@
                             $puedeCancelarCaja = $esPropia
                                 || (int) $caja['idusuario_openbox'] === (int) $_SESSION['id']
                                 || $esAdminCajas;
-                            $fechaCaja = !empty($caja['fecha_init']) ? date('d/m/Y', strtotime($caja['fecha_init'])) : '';
+                            $fechaCaja = !empty($caja['fecha_apertura'])
+                                ? date('d/m/Y H:i', strtotime($caja['fecha_apertura']))
+                                : (!empty($caja['fecha_init']) ? date('d/m/Y', strtotime($caja['fecha_init'])) : '');
                             ?>
                             <div class="col-lg-3 col-md-6 col-sm-12">
                                 <div class="caja-card caja-card--<?= $clasesCaja[(int) $caja['estado']] ?? 'abierta' ?> <?= $esPropia ? 'caja-card--propia' : '' ?>">

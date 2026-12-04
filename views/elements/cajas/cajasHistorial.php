@@ -1,6 +1,6 @@
 <?php
 $mostrarTotal = array_key_exists("caja_ver_total_facturado", $_SESSION['permisos']);
-$columnas = $mostrarTotal ? 11 : 10;
+$columnas = $mostrarTotal ? 12 : 11;
 ?>
 <div class="table-responsive">
     <table class="table table-sm table-hover cajas-historial table sort" id="cajasHistorialTabla" data-table-key="cajas">
@@ -18,7 +18,8 @@ $columnas = $mostrarTotal ? 11 : 10;
                 <th scope="col" class="text-center" data-type="1">SINPE</th>
                 <th scope="col" class="text-center" data-type="1">Diferencia</th>
                 <th scope="col" data-type="0">Comentario</th>
-                <th scope="col" class="text-center" data-type="1" data-inner="1">Fecha</th>
+                <th scope="col" class="text-center" data-type="1" data-inner="1">Apertura</th>
+                <th scope="col" class="text-center" data-type="1" data-inner="1">Cierre</th>
             </tr>
         </thead>
         <tbody>
@@ -31,8 +32,15 @@ $columnas = $mostrarTotal ? 11 : 10;
             <?php else : ?>
                 <?php foreach ($cajaslast as $caja) : ?>
                     <?php
-                    $fecha = !empty($caja['fecha_init']) ? date("d-M-Y", strtotime($caja['fecha_init'])) : '';
-                    $timestamp = !empty($caja['fecha_init']) ? strtotime($caja['fecha_init']) : 0;
+                    $fechaApertura = !empty($caja['fecha_apertura'])
+                        ? date("d-M-Y H:i", strtotime($caja['fecha_apertura']))
+                        : (!empty($caja['fecha_init']) ? date("d-M-Y", strtotime($caja['fecha_init'])) : '');
+                    $fechaCierre = !empty($caja['fecha_cierre'])
+                        ? date("d-M-Y H:i", strtotime($caja['fecha_cierre']))
+                        : '—';
+                    $timestamp = !empty($caja['fecha_apertura'])
+                        ? strtotime($caja['fecha_apertura'])
+                        : (!empty($caja['fecha_init']) ? strtotime($caja['fecha_init']) : 0);
                     $comentario = trim((string) ($caja['comentario'] ?? ''));
                     $motivo = trim((string) ($caja['motivo_diferencia'] ?? ''));
                     $diferencia = (float) ($caja['diferencia'] ?? 0);
@@ -57,7 +65,8 @@ $columnas = $mostrarTotal ? 11 : 10;
                             <?php endif; ?>
                             <?= $comentario === '' ? '<i class="text-muted">Sin comentarios</i>' : nl2br(htmlspecialchars($comentario, ENT_QUOTES, 'UTF-8')) ?>
                         </td>
-                        <td class="text-center" data-value="<?= $timestamp ?>"><?= $fecha ?></td>
+                        <td class="text-center" data-value="<?= $timestamp ?>"><?= $fechaApertura ?></td>
+                        <td class="text-center"><?= $fechaCierre ?></td>
                     </tr>
                 <?php endforeach; ?>
             <?php endif; ?>

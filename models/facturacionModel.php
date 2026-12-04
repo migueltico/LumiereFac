@@ -1075,7 +1075,10 @@ class facturacionModel
     {
         $con = new conexion();
         return $con->SQ(
-            "UPDATE cajas SET estado = 1 WHERE idcaja = :idcaja AND estado = 0",
+            "UPDATE cajas
+             SET estado = 1,
+                 fecha_apertura = COALESCE(fecha_apertura, NOW())
+             WHERE idcaja = :idcaja AND estado = 0",
             $data
         );
     }
@@ -1146,7 +1149,7 @@ class facturacionModel
     {
         $con = new conexion();
         return $con->SQR_ONEROW_PARAMS(
-            "SELECT idcaja, idusuario_openbox, idvendedor, caja_base, fecha_init, estado
+            "SELECT idcaja, idusuario_openbox, idvendedor, caja_base, fecha_init, fecha_apertura, fecha_cierre, estado
              FROM cajas WHERE idcaja = :id AND estado = 0",
             array(':id' => (int) $id)
         );
@@ -1206,7 +1209,7 @@ class facturacionModel
         }
         $sql = "SELECT c.idcaja, u.nombre, c.caja_base, c.efectivo, c.tarjetas,
                        c.transferencias, c.sinpes, c.total_facturado, c.diferencia, c.comentario,
-                       c.motivo_diferencia, c.fecha_init, c.estado" . $filtro . " ORDER BY c.idcaja DESC";
+                       c.motivo_diferencia, c.fecha_init, c.fecha_apertura, c.fecha_cierre, c.estado" . $filtro . " ORDER BY c.idcaja DESC";
         if ((int) $limit > 0) {
             $limit = (int) $limit;
             $offset = max(0, (int) $offset);
@@ -1221,7 +1224,7 @@ class facturacionModel
     public static function cerrarCajafinal($datos)
     {
         $con = new conexion();
-        $data = $con->SQ("UPDATE cajas SET total_facturado = :total_facturado, efectivo=:efectivo, tarjetas=:tarjeta, transferencias=:transferencia, sinpes=:sinpe, diferencia =:diferencia, comentario =:comentario, motivo_diferencia =:motivo, estado =3 WHERE idcaja=:id ", $datos);
+        $data = $con->SQ("UPDATE cajas SET total_facturado = :total_facturado, efectivo=:efectivo, tarjetas=:tarjeta, transferencias=:transferencia, sinpes=:sinpe, diferencia =:diferencia, comentario =:comentario, motivo_diferencia =:motivo, fecha_cierre = NOW(), estado =3 WHERE idcaja=:id ", $datos);
         return $data;
     }
     public static function cajaAsignada($datos)

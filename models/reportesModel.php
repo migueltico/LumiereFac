@@ -53,7 +53,7 @@ class reportesModel
         $con = new conexion();
         $idgenerico = $con->SQR_ONEROW("SELECT idclienteGenerico FROM generalinfo WHERE idgeneral = 1");
         $id = $idgenerico['data']['idclienteGenerico'];
-        $Sql = "SELECT f.formatDate as fecha, f.consecutivo as factura, c.nombre, c.telefono, f.total
+        $Sql = "SELECT DATE_FORMAT(f.fecha, '%Y-%m-%d %H:%i') as fecha, f.consecutivo as factura, c.nombre, c.telefono, f.total
                 FROM `facturas` AS f
                 INNER JOIN cliente AS c
                 ON c.idcliente = f.idcliente

@@ -85,7 +85,7 @@ function aplicarDescuento(float $precio, int $descuento)
                             <span><strong>Envio: </strong><?= number_format($factura['monto_envio'], 2, '.', ',') ?></span>
                             <span><strong>Tipo: </strong><?= ($factura['tipo'] == 1 ? 'Local' : ($factura['tipo'] == 2 ? 'Envio' : "Apartado")) ?></span>
                             <span><?= count($factura['details']) ?> Productos</span>
-                            <span><strong>Fecha: </strong><?= $factura['fecha'] ?></span>
+                            <span><strong>Fecha: </strong><?= !empty($factura['fecha']) ? date('d-m-Y H:i', strtotime($factura['fecha'])) : '' ?></span>
                         </button>
                     </h2>
                 </div>
@@ -165,7 +165,7 @@ function aplicarDescuento(float $precio, int $descuento)
                                                 <td scope="row" style="text-align: left;"><?= number_format(($recibos['monto_tarjeta'] + $recibos['multipago_total']), 2, '.', ',') ?></td>
                                                 <td scope="row" style="text-align: left;"><?= number_format($recibos["monto_transferencia"], 2, '.', ',') ?></td>
                                                 <td scope="row" style="text-align: left;"><?= number_format((float) ($recibos["monto_sinpe"] ?? 0), 2, '.', ',') ?></td>
-                                                <td scope="row" style="text-align: left;"><?= $recibos["fechaFormat"]  ?></td>
+                                                <td scope="row" style="text-align: left;"><?= !empty($recibos['fecha']) ? date('d-m-Y H:i', strtotime($recibos['fecha'])) : $recibos["fechaFormat"]  ?></td>
                                                 <td scope="row" style="text-align: left;"><?= number_format($total, 2, '.', ',') ?></td>
                                             </tr>
                                         <?php endforeach; ?>

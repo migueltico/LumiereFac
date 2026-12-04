@@ -36,7 +36,7 @@
                 </div>
                 <div class="factura-resumen-datos">
                     <span><strong>Cliente:</strong> <?= htmlspecialchars((string) $factura['cliente'], ENT_QUOTES, 'UTF-8') ?></span>
-                    <span><strong>Fecha:</strong> <?= htmlspecialchars((string) $factura['fechaFormat'], ENT_QUOTES, 'UTF-8') ?></span>
+                    <span><strong>Fecha:</strong> <?= htmlspecialchars(!empty($factura['fecha']) ? date('d-m-Y H:i', strtotime($factura['fecha'])) : (string) $factura['fechaFormat'], ENT_QUOTES, 'UTF-8') ?></span>
                     <span><strong>Tipo:</strong> <?= $factura['tipo'] == 1 ? 'Local' : ($factura['tipo'] == 2 ? 'Envío' : 'Apartado') ?></span>
                     <span><strong>Caja:</strong> <?= (int) $factura['idcaja'] ?></span>
                     <span><strong>Productos:</strong> <?= count($factura['details']) ?></span>
@@ -129,7 +129,7 @@
                                             <td scope="row" style="text-align: left;"><?= number_format(($recibos['monto_tarjeta'] + $recibos['multipago_total']), 2, '.', ',') ?></td>
                                             <td scope="row" style="text-align: left;"><?= number_format($recibos["monto_transferencia"], 2, '.', ',') ?></td>
                                             <td scope="row" style="text-align: left;"><?= number_format((float) ($recibos["monto_sinpe"] ?? 0), 2, '.', ',') ?></td>
-                                            <td scope="row" style="text-align: left;"><?= $recibos["fechaFormat"]  ?></td>
+                                            <td scope="row" style="text-align: left;"><?= !empty($recibos['fecha']) ? date('d-m-Y H:i', strtotime($recibos['fecha'])) : $recibos["fechaFormat"]  ?></td>
                                             <td scope="row" style="text-align: left;"><?= number_format($total, 2, '.', ',') ?></td>
                                         </tr>
                                     <?php endforeach; ?>

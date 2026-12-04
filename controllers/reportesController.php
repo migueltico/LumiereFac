@@ -187,7 +187,7 @@ class reportesController extends view
 
         //CELLS VALUE
         $spreadsheet->getActiveSheet()->setCellValue('A' . $row, $rows['caja']);
-        $spreadsheet->getActiveSheet()->setCellValue('B' . $row, $rows['fecha']);
+        $spreadsheet->getActiveSheet()->setCellValue('B' . $row, $rows['fechaTime'] ?? $rows['fecha']);
         $spreadsheet->getActiveSheet()->setCellValue('C' . $row, $rows['docNum']);
         $spreadsheet->getActiveSheet()->setCellValue('D' . $row, $rows['doc']);
         $spreadsheet->getActiveSheet()->setCellValue('E' . $row, $rows['tipoDoc']);

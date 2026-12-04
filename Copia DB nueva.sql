@@ -306,7 +306,8 @@ CREATE TEMPORARY TABLE tmp_reporteDiarioDetallado_metod_pago (
     t_transferencia INT,
     t_sinpe INT,
     caja INT,
-    fecha DATE
+    fecha DATE,
+    fechaTime TIMESTAMP
 );
 
 INSERT INTO tmp_reporteDiarioDetallado_metod_pago
@@ -328,7 +329,8 @@ SELECT
  f.transferencia,
  f.sinpe,
  f.idcaja,
- f.formatDate
+ f.formatDate,
+ f.fecha
 FROM facturas AS f
 WHERE f.formatDate BETWEEN param1 AND param2
   AND f.estado <> 2
@@ -354,7 +356,8 @@ SELECT
  r.transferencia,
  r.sinpe,
  r.idcaja,
- r.fechaFormat
+ r.fechaFormat,
+ r.fecha
 FROM recibos AS r
 WHERE r.fechaFormat BETWEEN param1 AND param2
   AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)
@@ -514,6 +517,8 @@ CREATE TABLE `cajas` (
   `comentario` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
   `motivo_diferencia` varchar(60) DEFAULT NULL,
   `fecha_init` date DEFAULT NULL,
+  `fecha_apertura` datetime DEFAULT NULL,
+  `fecha_cierre` datetime DEFAULT NULL,
   `fecha_close` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `estado` int DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

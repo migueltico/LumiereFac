@@ -63,7 +63,7 @@
                     <td scope="row" style="text-align: left;font-weight:600">#Caja: <?= $rows['rows'][0]["caja"] ?></td>
                     <td colspan="1" scope="row" style="text-align: left;"></td>
                     <td colspan="3" scope="row" style="text-align: left;"></td>
-                    <td colspan="3" scope="row" style="text-align: left;font-weight:600">Fecha: <?= $rows['rows'][0]['fecha'] ?></td>
+                    <td colspan="3" scope="row" style="text-align: left;font-weight:600">Fecha: <?= !empty($rows['rows'][0]['fechaTime']) ? date('d-m-Y H:i', strtotime($rows['rows'][0]['fechaTime'])) : $rows['rows'][0]['fecha'] ?></td>
                 </tr>
                 <?php
                 $total_diarioRow = 0;
@@ -109,7 +109,7 @@
                     <tr class="TrRow">
 
                         <td scope="row" data-value="<?= $rows["docNum"] ?>"  style="text-align: left;"><?= $rows["docNum"] ?></td>
-                        <td scope="row" data-value="<?= $rows["fecha"] ?>"  style="text-align: left;"><?= $rows["fecha"] ?></td>
+                        <td scope="row" data-value="<?= $rows["fechaTime"] ?? $rows["fecha"] ?>"  style="text-align: left;"><?= !empty($rows["fechaTime"]) ? date('d-m-Y H:i', strtotime($rows["fechaTime"])) : $rows["fecha"] ?></td>
                         <td scope="row" data-value="<?= $rows["doc"] ?>"  style="text-align: left;text-transform:capitalize;"><?= strtolower($rows["doc"]) ?></td>
                         <td scope="row" data-value="<?= $rows["tipoDoc"]  ?>"  style="text-align: left;"><?= $rows["tipoDoc"] ?></td>
                         <td scope="row" data-value="<?= $rows["efectivo"] ?>" style="text-align: left;"><?= number_format($rows["efectivo"], 2, ".", ",") ?></td>

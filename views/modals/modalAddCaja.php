@@ -11,8 +11,7 @@
                 <form id="cajas_form_addcaja">
                     <div class="col-12">
                         <div class="alert alert-info py-2">
-                            Al guardar, la caja queda <strong>pendiente</strong>. No se abre automáticamente:
-                            después tenés que usar <strong>Abrir caja</strong> para habilitarla.
+                            La caja quedará pendiente.
                         </div>
                     </div>
 
@@ -61,7 +60,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
-                <button type="button" id="btnAbrirCaja" class="btn btn-primary">Crear pendiente</button>
+                <button type="button" id="btnAbrirCaja" class="btn btn-primary">Crear</button>
             </div>
         </div>
     </div>
