@@ -45,7 +45,8 @@ $(document).ready(function () {
                 fill: false,
                 responsive: true,
                 legend: {
-                    position: 'bottom'
+                    position: 'right',
+                    labels: { boxWidth: 10, fontSize: 11 }
 
                 },
                 title: { display: false },

@@ -2669,3 +2669,72 @@ hr {
 @media (max-width: 767.98px) {
     .dashboard-quicklinks { grid-template-columns: 1fr; }
 }
+
+/* --------------------- Ajustes responsive dashboard --------------------- */
+/* El área central nunca debe generar scroll horizontal de página. */
+.mainContainer {
+    max-width: 100vw;
+    overflow-x: hidden;
+}
+.mainContainer .bodyMain {
+    max-width: 100vw;
+    min-width: 0;
+    overflow-x: hidden;
+}
+.bodyContent {
+    min-width: 0;
+    max-width: 100%;
+}
+.dashboard-general,
+.dashboard-report,
+.dashboard-general .row,
+.dashboard-report .row {
+    min-width: 0;
+    max-width: 100%;
+}
+.report-card,
+.report-filter-card {
+    max-width: 100%;
+    min-width: 0;
+}
+.report-table {
+    min-width: 650px;
+}
+.report-card .table-responsive {
+    width: 100%;
+    max-width: 100%;
+}
+.report-kpis {
+    min-width: 0;
+}
+.report-kpi {
+    min-width: 0;
+}
+.report-kpi > strong,
+.report-kpi > span,
+.report-kpi > small {
+    overflow-wrap: anywhere;
+}
+/* En 1024/1080 los gráficos y tablas se apilan para no comprimir leyendas. */
+@media (max-width: 1399.98px) {
+    .dashboard-general .row > [class*="col-lg-"],
+    .dashboard-report .row > [class*="col-lg-"] {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
+}
+@media (max-width: 1199.98px) {
+    .report-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 575.98px) {
+    .report-kpis { grid-template-columns: 1fr; }
+    .dashboard-quicklinks { grid-template-columns: 1fr; }
+    .report-table { min-width: 620px; }
+}
+
+@media (max-width: 1399.98px) {
+    .dashboard-report .report-chart-lg { height: 360px; }
+    .dashboard-general .report-chart-lg { height: 340px; }
+}
