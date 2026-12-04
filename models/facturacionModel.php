@@ -66,9 +66,40 @@ class facturacionModel
 
             $newSaldo = $data[':new_saldo'] ?? 0;
             $hasSaldo = !empty($data[':hasSaldo']);
-            $saldo_ref = $data[':saldo_ref'] ?? 0;
-            $saldo = $data[':saldo'] ?? 0;
+            $saldo_ref = (int) ($data[':saldo_ref'] ?? 0);
+            $saldo = (float) ($data[':saldo'] ?? 0);
             $idusuario = $data[':idusuario'] ?? (int) $_SESSION['id'];
+
+            if ($hasSaldo) {
+                // El saldo a favor se valida y se descuenta en el servidor.
+                // Nunca se acepta new_saldo ni un monto mayor al disponible.
+                if ($saldo_ref <= 0 || $saldo <= 0) {
+                    throw new \RuntimeException('El saldo a favor no es válido.');
+                }
+                $devolucion = $con->SQR_ONEROW_PARAMS(
+                    "SELECT d.fac, d.Saldo, d.fechaMaxReclamo, f.idcliente
+                     FROM devoluciones d
+                     INNER JOIN facturas f ON f.consecutivo = d.fac
+                     WHERE d.fac = :fac
+                     LIMIT 1 FOR UPDATE",
+                    array(':fac' => $saldo_ref)
+                );
+                if ((int) ($devolucion['rows'] ?? 0) !== 1) {
+                    throw new \RuntimeException('La factura de la que se quiere usar saldo no tiene devolución.');
+                }
+                $zonaCR = new \DateTimeZone('America/Costa_Rica');
+                $hoyCR = (new \DateTime('now', $zonaCR))->format('Y-m-d');
+                if (!empty($devolucion['data']['fechaMaxReclamo']) && $hoyCR > $devolucion['data']['fechaMaxReclamo']) {
+                    throw new \RuntimeException('El saldo a favor ya venció.');
+                }
+                $saldoDisponible = (float) $devolucion['data']['Saldo'];
+                if ($saldo > $saldoDisponible) {
+                    throw new \RuntimeException('El saldo a favor solicitado supera el disponible.');
+                }
+                // El valor autoritativo restante lo calcula el servidor.
+                $newSaldo = $saldoDisponible - $saldo;
+            }
+
             unset($data[':new_saldo'], $data[':hasSaldo']);
             $data[':formatDate'] = date("Y-m-d");
 
@@ -148,6 +179,16 @@ class facturacionModel
                 $cantidad = (int) ($item['cantidad'] ?? 0);
                 if ($idproducto <= 0 || $cantidad <= 0) {
                     throw new \RuntimeException('Hay un producto inválido en la factura.');
+                }
+                $productoExiste = $con->SQR_ONEROW_PARAMS(
+                    "SELECT idproducto, stock FROM producto WHERE idproducto = :id LIMIT 1 FOR UPDATE",
+                    array(':id' => $idproducto)
+                );
+                if ((int) ($productoExiste['rows'] ?? 0) !== 1) {
+                    throw new \RuntimeException('El producto ' . $idproducto . ' no existe.');
+                }
+                if ((int) $productoExiste['data']['stock'] < $cantidad) {
+                    throw new \RuntimeException('Stock insuficiente para el producto ' . $idproducto . '.');
                 }
                 $insert = $con->SQ(
                     "INSERT INTO detalle_factura (idfactura, idproducto, cantidad, precio, descuento, iva, total, fecha)
@@ -245,7 +286,7 @@ class facturacionModel
             $sql = "SELECT MAX(r.idrecibo) AS idrecibo,
                     (SELECT SUM(sr.abono) FROM recibos AS sr WHERE sr.idfactura = :idfacturaGrupo GROUP BY sr.idfactura) AS AbonoTotal,
                     (SELECT f.total FROM facturas AS f WHERE f.consecutivo = :idfacturaTotal) AS total,
-                    (SELECT DATE_FORMAT(DATE_ADD(f1.fecha, INTERVAL 31 DAY),'%d-%m-%Y') FROM facturas AS f1 WHERE f1.consecutivo = :idfacturaFecha) AS fecha_final
+                    (SELECT DATE_FORMAT(DATE_ADD(f1.fecha, INTERVAL 30 DAY),'%d-%m-%Y') FROM facturas AS f1 WHERE f1.consecutivo = :idfacturaFecha) AS fecha_final
                     FROM recibos AS r WHERE r.idfactura = :idfacturaRecibo";
             $parametrosRecibo = array(
                 ':idfacturaGrupo' => $idfactura,
@@ -254,21 +295,24 @@ class facturacionModel
                 ':idfacturaRecibo' => $idfactura
             );
 
-            $idrecibo = $con->SQR_ONEROW_PARAMS(
-                "SELECT MAX(r.idrecibo) AS idrecibo FROM recibos AS r WHERE r.idusuario = :id",
-                array(':id' => $id)
-            );
+            // El recibo recién insertado en esta misma conexión es la fuente
+            // correcta del id. Antes se usaba MAX(idrecibo) por usuario, que
+            // podía devolver el recibo de otra caja o de otra petición.
+            $idreciboInsertado = (int) ($recibo['lastID'] ?? 0);
+            if ($idreciboInsertado <= 0) {
+                $idreciboInsertado = (int) $con->con->lastInsertId();
+            }
             $extraData = $con->SQR_ONEROW_PARAMS($sql, $parametrosRecibo);
-            if ($idrecibo['rows'] == 0 || $extraData['rows'] == 0) {
+            if ($idreciboInsertado <= 0 || $extraData['rows'] == 0) {
                 throw new \RuntimeException('No se pudo consultar el recibo generado.');
             }
 
-            $recibo['idrecibo'] = $idrecibo['data']['idrecibo'];
+            $recibo['idrecibo'] = $idreciboInsertado;
             $recibo['AbonoTotal'] = $extraData['data']['AbonoTotal'];
             $recibo['total'] = $extraData['data']['total'];
             $recibo['fecha_final'] = $extraData['data']['fecha_final'];
 
-            if ($recibo['AbonoTotal'] == $recibo['total']) {
+            if ((float) $recibo['AbonoTotal'] >= (float) $recibo['total'] - 0.005) {
                 $actualizacion = $con->SQ(
                     'UPDATE facturas SET estado = 1 WHERE consecutivo = :idfactura',
                     array(":idfactura" => $idfactura)
@@ -368,6 +412,93 @@ class facturacionModel
         $con = new conexion();
         $txStarted = $con->beginTransaction();
         try {
+            // Validar contra la factura real, no contra lo que mande el navegador.
+            $factura = $con->SQR_ONEROW_PARAMS(
+                "SELECT consecutivo, total, tipo, estado, fecha
+                 FROM facturas WHERE consecutivo = :fac LIMIT 1 FOR UPDATE",
+                array(':fac' => $fac)
+            );
+            if ((int) ($factura['rows'] ?? 0) !== 1) {
+                throw new \RuntimeException('La factura no existe.');
+            }
+
+            // La fecha máxima se calcula en el servidor; no se confía en la
+            // fecha enviada por el navegador. La regla es de 15 días.
+            $zonaCR = new \DateTimeZone('America/Costa_Rica');
+            $fechaFactura = new \DateTime((string) $factura['data']['fecha'], $zonaCR);
+            $fechaMaxPermitida = (clone $fechaFactura)->modify('+15 days');
+            $hoy = new \DateTime('now', $zonaCR);
+            if ($hoy->format('Y-m-d') > $fechaMaxPermitida->format('Y-m-d')) {
+                throw new \RuntimeException('La factura ya superó el plazo máximo de 15 días para devolución.');
+            }
+            $fechaMax = $fechaMaxPermitida->format('Y-m-d');
+
+            $detallesFactura = $con->SQND_PARAMS(
+                "SELECT idproducto, SUM(cantidad) cantidad, SUM(total) total
+                 FROM detalle_factura
+                 WHERE idfactura = :fac
+                 GROUP BY idproducto",
+                array(':fac' => $fac)
+            );
+            $cantidadesFacturadas = array();
+            $totalesFacturados = array();
+            foreach ($detallesFactura['data'] as $detalle) {
+                $cantidadesFacturadas[(int) $detalle['idproducto']] = (int) $detalle['cantidad'];
+                $totalesFacturados[(int) $detalle['idproducto']] = (float) $detalle['total'];
+            }
+            if (empty($cantidadesFacturadas)) {
+                throw new \RuntimeException('La factura no tiene productos para devolver.');
+            }
+
+            $devueltos = $con->SQND_PARAMS(
+                "SELECT dd.idProducto, SUM(dd.cantidad) cantidad
+                 FROM detalles_devoluciones dd
+                 INNER JOIN devoluciones d ON d.idDevolucion = dd.idDevolucion
+                 WHERE d.fac = :fac
+                 GROUP BY dd.idProducto",
+                array(':fac' => $fac)
+            );
+            $cantidadesDevueltas = array();
+            foreach ($devueltos['data'] as $detalle) {
+                $cantidadesDevueltas[(int) $detalle['idProducto']] = (int) $detalle['cantidad'];
+            }
+
+            $solicitados = array();
+            $totalItems = 0.0;
+            $reembolsos = array();
+            foreach ($data['items'] as $row) {
+                $idproducto = (int) ($row['idproducto'] ?? 0);
+                $cant = (int) ($row['cant'] ?? 0);
+                if ($idproducto <= 0 || $cant <= 0) {
+                    throw new \RuntimeException('Hay un producto o cantidad inválida en la devolución.');
+                }
+                if (!isset($cantidadesFacturadas[$idproducto]) || $cantidadesFacturadas[$idproducto] <= 0) {
+                    throw new \RuntimeException('El producto ' . $idproducto . ' no pertenece a la factura.');
+                }
+                if (isset($solicitados[$idproducto])) {
+                    throw new \RuntimeException('El producto ' . $idproducto . ' está repetido en la devolución.');
+                }
+                $solicitados[$idproducto] = $cant;
+                $disponible = $cantidadesFacturadas[$idproducto] - ($cantidadesDevueltas[$idproducto] ?? 0);
+                if ($cant > $disponible) {
+                    throw new \RuntimeException(
+                        'La cantidad a devolver del producto ' . $idproducto . ' supera lo facturado.'
+                    );
+                }
+                // El reembolso se calcula desde detalle_factura, no desde el
+                // monto que mande el navegador.
+                $reembolso = round(
+                    ($totalesFacturados[$idproducto] / $cantidadesFacturadas[$idproducto]) * $cant,
+                    2
+                );
+                $reembolsos[$idproducto] = $reembolso;
+                $totalItems += $reembolso;
+            }
+            if (abs($totalItems - $total) > 0.05) {
+                throw new \RuntimeException('El total de la devolución no coincide con los productos seleccionados.');
+            }
+            $total = round($totalItems, 2);
+
             $result = $con->SQR_ONEROW_PARAMS("SELECT * FROM devoluciones WHERE fac = :fac", array(':fac' => $fac));
 
             if ($result['rows'] == 0) {
@@ -388,7 +519,7 @@ class facturacionModel
             foreach ($data['items'] as $row) {
                 $idproducto = (int) ($row['idproducto'] ?? 0);
                 $cant = (int) ($row['cant'] ?? 0);
-                $monto = (float) ($row['total'] ?? 0);
+                $monto = (float) ($reembolsos[$idproducto] ?? 0);
                 if ($idproducto <= 0 || $cant <= 0) {
                     throw new \RuntimeException('Hay un producto o cantidad inválida en la devolución.');
                 }
@@ -445,10 +576,11 @@ class facturacionModel
 
     public static function saldoDevoluciones($fac)
     {
-
         $con = new conexion();
-        $data = $con->SQR_ONEROW("SELECT * FROM  devoluciones WHERE fac = $fac");
-        return $data;
+        return $con->SQR_ONEROW_PARAMS(
+            "SELECT * FROM devoluciones WHERE fac = :fac LIMIT 1",
+            array(':fac' => (int) $fac)
+        );
     }
     public static function setFirstAbonoRecibo()
     {
@@ -623,10 +755,29 @@ class facturacionModel
         WHERE  df.idfactura = $id");
         return $data;
     }
+    public static function getPendingFacById($id)
+    {
+        $con = new conexion();
+        return $con->SQR_ONEROW_PARAMS(
+            "SELECT consecutivo, tipo, estado,
+                    (efectivo + tarjeta + transferencia + COALESCE(multipago_total, 0)) AS pagado
+             FROM facturas WHERE consecutivo = :id LIMIT 1",
+            array(':id' => (int) $id)
+        );
+    }
+
     public static function changeStateFac($data)
     {
         $con = new conexion();
-        $data = $con->SQ("UPDATE facturas SET estado = 1 WHERE consecutivo=:consecutivo", $data);
+        $data = $con->SQ(
+            "UPDATE facturas
+             SET estado = 1
+             WHERE consecutivo = :consecutivo
+               AND tipo = 2
+               AND estado = 0
+               AND (efectivo + tarjeta + transferencia + COALESCE(multipago_total, 0)) > 0",
+            $data
+        );
         return $data;
     }
     public static function setAbrirCaja($data)
@@ -639,8 +790,10 @@ class facturacionModel
     public static function abrirCajaEstado($data)
     {
         $con = new conexion();
-        $data = $con->SQ("UPDATE cajas SET estado = 1 WHERE idcaja=:idcaja", $data);
-        return $data;
+        return $con->SQ(
+            "UPDATE cajas SET estado = 1 WHERE idcaja = :idcaja AND estado = 0",
+            $data
+        );
     }
     public static function obtenerEstadoCajaEstadoPagos2($data)
     {
@@ -655,12 +808,12 @@ class facturacionModel
     {
         $con = new conexion();
 
-        $total_facturas="(SELECT SUM(total) FROM facturas WHERE idcaja =:idcaja)  AS total_facturas";
-        $total_recibos="(SELECT SUM(abono) FROM recibos WHERE idcaja = :idcaja) AS total_recibos";
-        $recibos_monto_efectivo="(SELECT SUM(monto_efectivo) FROM recibos WHERE idcaja = :idcaja) AS recibos_monto_efectivo";
-        $recibos_monto_tarjeta="(SELECT SUM(monto_tarjeta) FROM recibos WHERE idcaja = :idcaja) AS recibos_monto_tarjeta";
-        $recibos_monto_transferencia="(SELECT SUM(monto_transferencia) FROM recibos WHERE idcaja = :idcaja) AS recibos_monto_transferencia";
-        $recibos_multipago_total="(SELECT SUM(multipago_total) FROM recibos WHERE idcaja = :idcaja) AS recibos_multipago_total";
+        $total_facturas="(SELECT SUM(total) FROM facturas WHERE idcaja =:idcaja AND estado <> 2)  AS total_facturas";
+        $total_recibos="(SELECT SUM(abono) FROM recibos WHERE idcaja = :idcaja AND idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS total_recibos";
+        $recibos_monto_efectivo="(SELECT SUM(monto_efectivo) FROM recibos WHERE idcaja = :idcaja AND idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS recibos_monto_efectivo";
+        $recibos_monto_tarjeta="(SELECT SUM(monto_tarjeta) FROM recibos WHERE idcaja = :idcaja AND idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS recibos_monto_tarjeta";
+        $recibos_monto_transferencia="(SELECT SUM(monto_transferencia) FROM recibos WHERE idcaja = :idcaja AND idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS recibos_monto_transferencia";
+        $recibos_multipago_total="(SELECT SUM(multipago_total) FROM recibos WHERE idcaja = :idcaja AND idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS recibos_multipago_total";
         $facturas_monto_efectivo="(SELECT SUM(monto_efectivo) FROM facturas WHERE idcaja = :idcaja) AS facturas_monto_efectivo";
         $facturas_monto_transferencia="(SELECT SUM(monto_transferencia) FROM facturas WHERE idcaja = :idcaja) AS facturas_monto_transferencia";
         $facturas_multipago_total="(SELECT SUM(multipago_total) FROM facturas WHERE idcaja = :idcaja) AS facturas_multipago_total";
@@ -724,14 +877,14 @@ class facturacionModel
     public static function getCajasIDUpdate()
     {
         $con = new conexion();
-        $data = $con->SQND("SELECT c.idcaja FROM cajas c");
+        $data = $con->SQND("SELECT c.idcaja FROM cajas c WHERE c.estado = 1");
         return $data;
     }
     public static function updateCajasTotal($id, $total)
     {
         $con = new conexion();
         $data = $con->SQ(
-            "UPDATE cajas SET total_facturado = :total WHERE idcaja = :id",
+            "UPDATE cajas SET total_facturado = :total WHERE idcaja = :id AND estado = 1",
             array(':total' => (float) $total, ':id' => (int) $id)
         );
         return $data;
@@ -787,52 +940,94 @@ class facturacionModel
         $data = $con->SRQ("SELECT * from cajas AS c WHERE c.idvendedor = :id AND c.fecha_init =:fecha  AND c.estado = 1", $datos);
         return $data;
     }
+
+    /**
+     * Verifica que una caja siga abierta y pertenezca al usuario antes de
+     * aceptar una factura. El booleano de sesión puede quedar viejo si la
+     * caja se cierra en otra pestaña o si se llama el endpoint directamente.
+     */
+    public static function cajaAbiertaUsuarioFecha($idusuario, $fecha)
+    {
+        $con = new conexion();
+        return $con->SQR_ONEROW_PARAMS(
+            "SELECT idcaja FROM cajas
+             WHERE idvendedor = :idusuario
+               AND DATE(fecha_init) = :fecha
+               AND estado IN (0, 1)
+             LIMIT 1",
+            array(':idusuario' => (int) $idusuario, ':fecha' => (string) $fecha)
+        );
+    }
+
+    public static function cajaAbiertaUsuario($idcaja, $idusuario, $fecha = null, $forUpdate = false)
+    {
+        $con = new conexion();
+        $fecha = $fecha ?: date('Y-m-d');
+        $sql = "SELECT idcaja, idvendedor, caja_base
+             FROM cajas
+             WHERE idcaja = :idcaja
+               AND idvendedor = :idusuario
+               AND estado = 1
+               AND DATE(fecha_init) = :fecha
+             LIMIT 1" . ($forUpdate ? " FOR UPDATE" : "");
+        return $con->SQR_ONEROW_PARAMS(
+            $sql,
+            array(
+                ':idcaja' => (int) $idcaja,
+                ':idusuario' => (int) $idusuario,
+                ':fecha' => $fecha
+            )
+        );
+    }
     public static function getApartadosHasClient($cliente)
     {
         $con = new conexion();
-        $data = $con->SQND("SELECT DATE_FORMAT(f.fecha,'%d-%m-%Y') as fecha, DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final,f.consecutivo,f.total,f.idcliente,f.idusuario,SUM(r.monto_transferencia+r.monto_tarjeta+r.monto_efectivo) AS abonado 
-                            FROM facturas AS f 
-                            INNER JOIN recibos AS r
-                            ON r.idfactura = f.consecutivo 
-                            WHERE (f.idcliente = $cliente AND f.tipo =3  AND f.estado=0) 
-                            GROUP BY r.idfactura");
-        return $data;
+        return $con->SQND_PARAMS(
+            "SELECT DATE_FORMAT(f.fecha,'%d-%m-%Y') as fecha,
+                    DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final,
+                    f.consecutivo, f.total, f.idcliente, f.idusuario,
+                    COALESCE(SUM(r.abono), 0) AS abonado
+             FROM facturas AS f
+             INNER JOIN recibos AS r ON r.idfactura = f.consecutivo
+             WHERE f.idcliente = :cliente AND f.tipo = 3 AND f.estado = 0
+             GROUP BY r.idfactura",
+            array(':cliente' => (int) $cliente)
+        );
     }
-    public static function getApartadoSaldoHasClientByFac($idfactura){
+    public static function getApartadoSaldoHasClientByFac($idfactura)
+    {
         $con = new conexion();
-        $query = "SELECT DATE_FORMAT(f.fecha,'%d-%m-%Y') as fecha, 
+        $query = "SELECT DATE_FORMAT(f.fecha,'%d-%m-%Y') as fecha,
                         DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final,
                         f.consecutivo,
                         f.total,
                         f.idcliente,
                         f.idusuario,
-                        SUM(r.monto_transferencia+r.monto_tarjeta+r.monto_efectivo) AS abonado,
-                        FORMAT(f.total - SUM(r.monto_transferencia + r.monto_tarjeta + r.monto_efectivo), 2) AS saldo
-                 FROM facturas AS f 
+                        COALESCE(SUM(r.abono), 0) AS abonado,
+                        FORMAT(f.total - COALESCE(SUM(r.abono), 0), 2) AS saldo
+                 FROM facturas AS f
                  INNER JOIN recibos AS r
-                 ON r.idfactura = f.consecutivo 
-                 WHERE f.consecutivo = $idfactura
+                 ON r.idfactura = f.consecutivo
+                 WHERE f.consecutivo = :idfactura
+                   AND f.tipo = 3
+                   AND f.estado = 0
                  GROUP BY r.idfactura";
-        
-        $data = $con->SQND($query);
-        return $data;
-        
+        return $con->SQND_PARAMS($query, array(':idfactura' => (int) $idfactura));
     }
     public static function getProductsFromApartado($fac)
     {
         $con = new conexion();
-        $data = $con->SQND("SELECT d.*, p.descripcion_short FROM detalle_factura AS d
-                            INNER JOIN producto AS p ON d.idproducto = p.idproducto
-                            WHERE d.idfactura= $fac");
-        return $data;
+        return $con->SQND_PARAMS(
+            "SELECT d.*, p.descripcion_short
+             FROM detalle_factura AS d
+             INNER JOIN producto AS p ON d.idproducto = p.idproducto
+             WHERE d.idfactura = :fac",
+            array(':fac' => (int) $fac)
+        );
     }
     public static function setAbono($fac)
     {
-        $con = new conexion();
-        $data = $con->SQND("SELECT d.*, p.descripcion_short FROM detalle_factura AS d
-                            INNER JOIN producto AS p ON d.idproducto = p.idproducto
-                            WHERE d.idfactura= $fac");
-        return $data;
+        return self::getProductsFromApartado($fac);
     }
 
     /**
@@ -861,7 +1056,7 @@ class facturacionModel
         $offset = max(0, (int) $offset);
         $sql = "SELECT f.idfactura, f.consecutivo, DATE_FORMAT(f.fecha,'%d-%m-%Y') AS fecha,
                        f.tipo, c.nombre, f.total, f.estado AS fac_estado,
-                       IF((f.efectivo + f.tarjeta + f.efectivo) = 0, 0, 1) AS cancelado"
+                       IF((f.efectivo + f.tarjeta + f.transferencia + COALESCE(f.multipago_total, 0)) = 0, 0, 1) AS cancelado"
             . $where . " ORDER BY f.tipo DESC, f.consecutivo DESC LIMIT $limit OFFSET $offset";
         $resultado = $con->SQND_PARAMS($sql, $params);
         return array('data' => $resultado['data'], 'total' => $total);
@@ -1023,6 +1218,9 @@ class facturacionModel
         return array('data' => $data, 'total' => $total);
     }
 }
+
+
+
 
 
 

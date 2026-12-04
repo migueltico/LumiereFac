@@ -19,6 +19,19 @@ class usuariosController extends view
 
 {
 
+    private function tienePermisoUsuario($permiso)
+    {
+        return !empty($_SESSION["permisos"][$permiso])
+            || stripos((string) ($_SESSION["rolname"] ?? ""), "ADMIN") !== false;
+    }
+
+    private function denegarUsuario()
+    {
+        http_response_code(403);
+        header("Content-Type: application/json; charset=utf-8");
+        echo json_encode(array("error" => true, "msg" => "No tenés permiso para administrar usuarios."));
+    }
+
     private function paginaActual()
     {
         return max(1, (int) ($_POST['page'] ?? 1));
@@ -75,6 +88,7 @@ class usuariosController extends view
     }
     public function setUser($var)
     {
+        if (!$this->tienePermisoUsuario("usuarios_crear")) { $this->denegarUsuario(); return; }
         $nombre = explode(" ", $_POST['nombre']);
         $firstChart = substr($nombre[0], 0, 1);
         $apellido = strtolower((isset($nombre[1]) ? $nombre[1] : $nombre[0]));
@@ -98,6 +112,7 @@ class usuariosController extends view
     }
     public function editUser($var)
     {
+        if (!$this->tienePermisoUsuario("usuarios_editar")) { $this->denegarUsuario(); return; }
         $hasPermission = array_key_exists("usuarios_editar_rol", $_SESSION['permisos']);
         $datos[':id'] = $_POST['id'];
         $datos[':nombre'] = $_POST['nombre'];
@@ -200,11 +215,22 @@ class usuariosController extends view
     {
         $icon = help::icon();
         $params = $var['params'];
-        $_SESSION["db"] = urldecode($params['db']);
-        $validate = users::validatePassRequest($params['identificador']);
-        if ($validate['rows'] > 0) {
+        $db = urldecode((string) ($params['db'] ?? ''));
+        if (!isset($GLOBALS['DB_NAME'][$db])) {
+            echo view::renderError('error404Link');
+            return;
+        }
+        $_SESSION["db"] = $db;
+        $validate = users::validatePassRequest((string) ($params['identificador'] ?? ''));
+        if ((int) ($validate['rows'] ?? 0) > 0) {
+            // Token de un solo uso para que /setPassword solo pueda cambiar
+            // la contraseña del enlace que generó esta sesión.
+            $_SESSION['password_reset_user_id'] = (int) $validate['data']['idusuario'];
+            $_SESSION['password_reset_token'] = bin2hex(random_bytes(24));
+            $_SESSION['password_reset_expires'] = time() + 900;
             $data['data'] = $validate['data'];
             $data['params'] = $params;
+            $data['resetToken'] = $_SESSION['password_reset_token'];
             echo view::renderElement('usuarios/getPassword', $data);
         } else {
             echo view::renderError('error404Link');
@@ -212,7 +238,13 @@ class usuariosController extends view
     }
     public function verIdentificador($var)
     {
-        $identificador = users::GetIdentificador($_POST['id']);
+        if (empty($_SESSION['id']) || empty($_SESSION['permisos']['usuarios_editar'])) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'No tenés permiso para generar enlaces de contraseña.'));
+            return;
+        }
+        $identificador = users::GetIdentificador((int) ($_POST['id'] ?? 0));
         $identificador['data']['server'] = $_SERVER['SERVER_NAME'];
         $identificador['data']['db'] = $_SESSION["db"];
         header('Content-Type: application/json');
@@ -220,22 +252,37 @@ class usuariosController extends view
     }
     public function setNewPassword($var)
     {
-        $cpass = $_POST['cPass'];
-        $npass = $_POST['nPass'];
-        $hash = hash('sha256', $npass);
-        $result = [];
-        if ($cpass == $npass) {
-            $data[':id'] = $_POST['id'];
-            $data[':pass'] = $hash;
-            $result = users::setPass($data);
-        } else {
-            $result = ['error' => "001200"];
+        $cpass = (string) ($_POST['cPass'] ?? '');
+        $npass = (string) ($_POST['nPass'] ?? '');
+        $id = (int) ($_POST['id'] ?? 0);
+        $tokenRecibido = (string) ($_POST['resetToken'] ?? '');
+        $idSesion = (int) ($_SESSION['password_reset_user_id'] ?? 0);
+        $tokenSesion = (string) ($_SESSION['password_reset_token'] ?? '');
+        $expira = (int) ($_SESSION['password_reset_expires'] ?? 0);
+
+        if ($idSesion <= 0 || $expira < time() || $id !== $idSesion || $tokenSesion === '' || !hash_equals($tokenSesion, $tokenRecibido)) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => '001203', 'msg' => 'El enlace de contraseña venció o no es válido.'));
+            return;
+        }
+        if ($npass === '' || $cpass !== $npass) {
+            echo json_encode(array('error' => "001200", 'msg' => 'Las contraseñas no coinciden.'));
+            return;
+        }
+
+        $data[':id'] = $id;
+        $data[':pass'] = hash('sha256', $npass);
+        $result = users::setPass($data);
+        if (($result['error'] ?? '') === '00000') {
+            unset($_SESSION['password_reset_user_id'], $_SESSION['password_reset_token'], $_SESSION['password_reset_expires']);
         }
         header('Content-Type: application/json');
         echo json_encode($result);
     }
     public function disableUser($var)
     {
+        if (!$this->tienePermisoUsuario("usuarios_eliminar")) { $this->denegarUsuario(); return; }
         $data[':id'] = $_POST['id'];
         $data[':estado'] = 3;
         $result = users::disableUser($data);
@@ -243,3 +290,4 @@ class usuariosController extends view
         echo json_encode($result);
     }
 }
+

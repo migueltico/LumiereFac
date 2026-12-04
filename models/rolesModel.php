@@ -31,6 +31,9 @@ class rolesModel
     public static function getRolById($data)
     {
         $con = new conexion();
-        return $con->SQR_ONEROW("SELECT * FROM rol WHERE idrol = " . $data[':idrol']);
+        return $con->SQR_ONEROW_PARAMS(
+            "SELECT * FROM rol WHERE idrol = :idrol",
+            array(':idrol' => (int) ($data[':idrol'] ?? 0))
+        );
     }
 }

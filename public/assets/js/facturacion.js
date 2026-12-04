@@ -2672,22 +2672,18 @@ function SearchProductModalFact(toSearch, page) {
 			resp.data.map((el, i) => {
 				let url = el.image_url.split(",");
 				let producto = `    <div class="col-6 ">
-                                        <div class="card mb-3 codeToAddInputSearchCard" style="width: 100%;" data-codebar="${
-									el.codigo
-								}">
+                                        <div class="card mb-3 codeToAddInputSearchCard" style="width: 100%;" data-codebar="${escapeHtml(el.codigo)}">
                                         <div class="row no-gutters">
                                             <div class="col-md-4 cardImgBody">
                                             <img src="${
 										url[0] == ""
 											? "/public/assets/img/not-found.png"
-											: url[0]
+											: escapeHtml(url[0])
 									}" class="card-img" alt="...">
                                             </div>
                                             <div class="col-md-8">
                                             <div class="card-body">
-                                                <h6 class="card-title">${
-											el.descripcion
-										}</h6>
+                                                <h6 class="card-title">${escapeHtml(el.descripcion)}</h6>
                                                 <p class="${
 											el.precio_venta < 1
 												? "text-danger"
@@ -2695,9 +2691,7 @@ function SearchProductModalFact(toSearch, page) {
 										}">₡ ${
 					el.precio_venta
 				} |  Stock:${el.stock} </p>
-                                                <span class="icon_codeToAddInputSearch"><span class="codeToAddInputSearch">${
-											el.codigo
-										}</span></span>
+                                                <span class="icon_codeToAddInputSearch"><span class="codeToAddInputSearch">${escapeHtml(el.codigo)}</span></span>
                                                 </br>
                                                 <span class=""><small class="text-muted">${
 											el.iva > 0
@@ -2713,11 +2707,7 @@ function SearchProductModalFact(toSearch, page) {
 						: ""
 				}</small></span>
                                                 </br>
-                                                <span class=""><small class="text-muted">Marca: ${
-											el.marca
-										} | Categoria: ${
-					el.categoria
-				} | Talla: ${el.talla}</small></span>
+                                                <span class=""><small class="text-muted">Marca: ${escapeHtml(el.marca)} | Categoria: ${escapeHtml(el.categoria)} | Talla: ${escapeHtml(el.talla)}</small></span>
                                                 <p class=""><small class="text-muted">Estado: ${
 											el.estado == 1
 												? "Activo"
@@ -2819,15 +2809,15 @@ function searchClient(toSearch, page) {
 
 			resp.data.map((el, i) => {
 				let cliente = `    <div class="col-6">
-                                        <div class="card mb-2 codeToAddInputSearchClientCard" style="width: 100%; cursor:pointer;" data-name="${String(el.nombre || "").replace(/"/g, "&quot;")}" data-id="${el.idcliente}">
+                                        <div class="card mb-2 codeToAddInputSearchClientCard" style="width: 100%; cursor:pointer;" data-name="${escapeHtml(el.nombre)}" data-id="${escapeHtml(el.idcliente)}">
                                         <div class="row no-gutters">                                           
                                             <div class="col-md-8">
                                             <div class="card-body">
                                                 <h5 class="card-title">
-                                                    <div class="icon_codeToAddInputSearch"><p class="card-text codeToAddInputSearchClient" data-name="${el.nombre}"  data-id="${el.idcliente}">${el.nombre}</p></div>
+                                                    <div class="icon_codeToAddInputSearch"><p class="card-text codeToAddInputSearchClient" data-name="${escapeHtml(el.nombre)}"  data-id="${escapeHtml(el.idcliente)}">${escapeHtml(el.nombre)}</p></div>
                                                 </h5>
-                                                <p class="card-text">${el.email}</p>
-                                                <p class="card-text"><strong>Tel: </strong> ${el.telefono}</p>
+                                                <p class="card-text">${escapeHtml(el.email)}</p>
+                                                <p class="card-text"><strong>Tel: </strong> ${escapeHtml(el.telefono)}</p>
                                             </div>
                                             </div>
                                         </div>
@@ -2882,7 +2872,18 @@ function abrirCaja() {
 							timer: 2500,
 							timerProgressBar: true,
 						});
+					} else {
+						Swal.fire({
+							position: "top",
+							title: "No se pudo abrir la caja",
+							text: resp.msg || "Revisá los datos e intentá de nuevo.",
+							icon: "error",
+							confirmButtonText: "OK",
+						});
 					}
+				})
+				.catch(() => {
+					Swal.fire("Error", "No se pudo abrir la caja.", "error");
 				});
 		});
 	} else {
@@ -3351,9 +3352,28 @@ function facturaChangeState(id) {
 	})
 		.then((resp) => resp.json())
 		.then((resp) => {
-			if (resp.error == "00000")
+			if (resp.error === "00000") {
 				loadPage(null, "/facturacion/pendientes");
-			alert("Se acutializo el estado de la factura pendiente #" + id);
+				Swal.fire({
+					position: "top",
+					title: "Factura habilitada",
+					text: "Se actualizó el estado de la factura #" + id,
+					icon: "success",
+					confirmButtonText: "OK",
+					timer: 2200,
+				});
+				return;
+			}
+			Swal.fire({
+				position: "top",
+				title: "No se pudo habilitar la factura",
+				text: resp.msg || "La factura no cumple las condiciones para habilitarse.",
+				icon: "error",
+				confirmButtonText: "OK",
+			});
+		})
+		.catch(() => {
+			Swal.fire("Error", "No se pudo actualizar la factura pendiente.", "error");
 		});
 }
 
@@ -3383,7 +3403,7 @@ function cerrarCajaFinal(id) {
 				Swal.fire({
 					position: "top",
 					title: `Error`,
-					text: resp.error,
+					text: resp.msg || resp.error || "No se pudo cerrar la caja.",
 					icon: "error",
 					confirmButtonText: "OK",
 					timer: 2500,
@@ -3396,7 +3416,7 @@ function cerrarCajaFinal(id) {
 			Swal.fire({
 				position: "top",
 				title: `Error`,
-				text: error,
+				text: error.message || "No se pudo cerrar la caja.",
 				icon: "error",
 				confirmButtonText: "OK",
 				timer: 2500,

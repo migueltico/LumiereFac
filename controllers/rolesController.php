@@ -15,6 +15,19 @@ class rolesController extends view
 
 {
 
+    private function tienePermisoRol($permiso)
+    {
+        return !empty($_SESSION["permisos"][$permiso])
+            || stripos((string) ($_SESSION["rolname"] ?? ""), "ADMIN") !== false;
+    }
+
+    private function denegarRol()
+    {
+        http_response_code(403);
+        header("Content-Type: application/json; charset=utf-8");
+        echo json_encode(array("error" => true, "msg" => "No tenés permiso para administrar roles."));
+    }
+
     public function index()
     {
         $icon = help::icon();
@@ -41,6 +54,7 @@ class rolesController extends view
 
     public function newRol()
     {
+        if (!$this->tienePermisoRol("usuarios_editar_rol")) { $this->denegarRol(); return; }
         $data = array(
             "rol" => $_POST['rol'],
             "descripcion" => $_POST['descripcion'],
@@ -64,6 +78,7 @@ class rolesController extends view
     }
     public function saveRoles()
     {
+        if (!$this->tienePermisoRol("usuarios_editar_rol")) { $this->denegarRol(); return; }
         $id = $_POST['id'];
         $permisos = $_POST;
         unset($permisos['id']);
@@ -88,3 +103,4 @@ class rolesController extends view
         echo json_encode($rols);
     }
 }
+

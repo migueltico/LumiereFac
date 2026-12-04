@@ -13,6 +13,19 @@ class adminController extends view
 
 {
 
+    private function tienePermisoAdmin($permiso)
+    {
+        return !empty($_SESSION["permisos"][$permiso])
+            || stripos((string) ($_SESSION["rolname"] ?? ""), "ADMIN") !== false;
+    }
+
+    private function denyAdmin()
+    {
+        http_response_code(403);
+        header("Content-Type: application/json; charset=utf-8");
+        echo json_encode(array("error" => true, "msg" => "No tenés permiso para realizar esta acción."));
+    }
+
     public function indexGastos($var)
     {
         $gastos = admin::getGastos();
@@ -37,6 +50,7 @@ class adminController extends view
     }
     public function SaveGeneralInfo($var)
     {
+        if (!$this->tienePermisoAdmin('general_guardar')) { $this->denyAdmin(); return; }
         $general = admin::addGeneralInfo($_POST);
         //$array = array($_POST,$general);
         header('Content-Type: application/json');
@@ -44,6 +58,7 @@ class adminController extends view
     }
     public function addnewDescuento($var)
     {
+        if (!$this->tienePermisoAdmin('descuento_crear')) { $this->denyAdmin(); return; }
         $show = (isset($_POST['show']) ? 1 : 0);
         $data[':show'] = (int) $show;
         $data[':descripcion'] = $_POST['descripcion'];
@@ -65,6 +80,7 @@ class adminController extends view
     }
     public function EditarDescuento($var)
     {
+        if (!$this->tienePermisoAdmin('descuento_editar')) { $this->denyAdmin(); return; }
         $check = (isset($_POST['activo']) ? 1 : 0);
         $show = (isset($_POST['show']) ? 1 : 0);
         $data[':show'] = (int) $show;
@@ -85,6 +101,7 @@ class adminController extends view
     }
     public function aplicarDescuentoEnLote($var)
     {
+        if (!$this->tienePermisoAdmin('descuento_lote_modulo')) { $this->denyAdmin(); return; }
         $data[':codigos'] = $_POST['codigos'];
         $data[':iddescuento'] = $_POST['iddescuento'];
         $admin = admin::aplicarDescuentoEnLote($data);
@@ -131,7 +148,7 @@ class adminController extends view
         $data["icons"] =  $icon['icons']; //las segundas se agregan despues para evitar ser borradas
         if ($productos['rows'] == 1) {
             if ($trasladoSearch) {
-                view::renderElement('inventario/tableTrasladoSearch.php', $data);
+                view::renderElement('inventario/tableTrasladoSearch', $data);
             } else {
                 view::renderElement('ofertas/articuloModal', $data);
             }
@@ -173,6 +190,7 @@ class adminController extends view
     }
     public function addoferta($var)
     {
+        if (!$this->tienePermisoAdmin('ofertas_modulo')) { $this->denyAdmin(); return; }
         $data = array(
             ":nombreOferta" => $_POST['nombreOferta'],
             ":cantidad" => $_POST['cantidad'],
@@ -210,6 +228,7 @@ class adminController extends view
     }
     public function updateOferta($var)
     {
+        if (!$this->tienePermisoAdmin('ofertas_modulo')) { $this->denyAdmin(); return; }
         $data = array(
             ":id" => $_POST['idOferta'],
             ":nombreOferta" => $_POST['nombreOferta'],
@@ -225,6 +244,7 @@ class adminController extends view
     }
     public function deleteOferta($var)
     {
+        if (!$this->tienePermisoAdmin('ofertas_modulo')) { $this->denyAdmin(); return; }
         $id = $_POST['idOferta'];
         $ofertas = admin::deleteOferta($id);
         header('Content-Type: application/json');
@@ -359,8 +379,10 @@ class adminController extends view
     }
     public function makeBackupDB()
     {
+        if (stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') === false) { $this->denyAdmin(); return; }
         $result = admin::makeBackupDB();
         header('Content-Type: application/json');
         echo json_encode($result);
     }
 }
+

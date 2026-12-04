@@ -14,7 +14,8 @@
                     <div class="form-group pass_show">
                         <input type="password" value="" name="cPass" id="cPass" class="form-control" placeholder="Confirmar contraseña">
                     </div>
-                    <input type="hidden" class="form-control" name="id" value="<?= $data['idusuario'] ?>">
+                    <input type="hidden" class="form-control" name="id" value="<?= (int) $data['idusuario'] ?>">
+                    <input type="hidden" name="resetToken" value="<?= htmlspecialchars((string) ($resetToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                 </form> 
                     <button id="setPasswordBtn" class="btn btn-primary">Actualizar</button>
             

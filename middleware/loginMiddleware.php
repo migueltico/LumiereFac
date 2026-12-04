@@ -11,7 +11,9 @@ class loginMiddleware
 {
     public function auth($request = '', $next = '')
     {
-        $url = $_SERVER['REQUEST_URI'];
+        $url = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+        $url = $url === '' ? '/' : rtrim($url, '/');
+        if ($url === '') $url = '/';
 
         if (!isset($_SESSION['id'])) {
             if ($url !== "/") {
@@ -27,34 +29,80 @@ class loginMiddleware
     }
     public function updateSession()
     {
-        if (!isset($_COOKIE['lsd_r']) && !isset($_SESSION["id"])) {
+        $ruta = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+        $ruta = '/' . trim((string) $ruta, '/');
+        if ($ruta === '//') $ruta = '/';
+
+        $rutasPublicas = array('/', '/validateauth', '/logout', '/setPassword', '/verIdentificador');
+        $esPublica = in_array($ruta, $rutasPublicas, true)
+            || strpos($ruta, '/getPassword/') === 0
+            || strpos($ruta, '/validateauth/') === 0;
+
+        $esAjax = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
+            || strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest';
+
+        // Login y recuperación de contraseña deben funcionar incluso si la
+        // sesión anterior quedó inválida.
+        if ($esPublica) {
             return ["return" => true, "send_json_error" => false, "send_msg" => false, "msg" => ""];
         }
-        if (isset($_SESSION["id"])) {
-            
-            $id = $_SESSION["id"];
-        } else {
-            $dataLogin = @explode(";", $_COOKIE['lsd_r']);
-            $id = $dataLogin[0];
-            $_SESSION["db"] = trim($dataLogin[4]);
+
+        if (!isset($_SESSION['id']) || (int) $_SESSION['id'] <= 0) {
+            if ($esPublica) {
+                return ["return" => true, "send_json_error" => false, "send_msg" => false, "msg" => ""];
+            }
+            if ($esAjax) {
+                http_response_code(401);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(array('error' => true, 'msg' => 'Sesión expirada. Iniciá sesión nuevamente.'));
+                exit;
+            }
+            h::redirect('/');
+            exit;
         }
-        $data = user::getUserById($id);
+
+        if (!isset($GLOBALS['DB_NAME'][$_SESSION['db'] ?? ''])) {
+            session_unset();
+            session_destroy();
+            if ($esAjax) {
+                http_response_code(401);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(array('error' => true, 'msg' => 'Base de datos de sesión inválida.'));
+                exit;
+            }
+            h::redirect('/');
+            exit;
+        }
+
+        // La identidad se reconstruye siempre desde la base con el id de la
+        // sesión. La cookie lsd_r ya no se usa como fuente de autorización.
+        $data = user::getUserById((int) $_SESSION['id']);
+        if ((int) ($data['rows'] ?? 0) !== 1 || (int) ($data['data']['estado'] ?? 0) !== 1) {
+            session_unset();
+            session_destroy();
+            if ($esAjax) {
+                http_response_code(401);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(array('error' => true, 'msg' => 'La sesión ya no es válida. Iniciá sesión nuevamente.'));
+                exit;
+            }
+            h::redirect('/');
+            exit;
+        }
 
         $permisos = user::getPermisos($data['data']["idrol"]);
-        $permisosJson = json_decode($permisos['data']['permisos'], true);
-        if ($data['rows'] == 1) {
-            $info = admin::infoSucursal();
-            $info = $info['data'];
-            $data = $data['data'];
-            $_SESSION["id"] = $data["idusuario"];
-            $_SESSION["usuario"] = $data["usuario"];
-            $_SESSION["nombre"] = $data["nombre"];
-            $_SESSION["rolname"] = $data["rolname"];
-            $_SESSION["idrol"] = $data["idrol"];
-            $_SESSION["info"] = $info;
-            $_SESSION["permisos"] = $permisosJson;
-            //print_r($_SESSION);
-        }
+        $permisosJson = json_decode($permisos['data']['permisos'] ?? '[]', true);
+        $info = admin::infoSucursal();
+        $info = $info['data'] ?? array();
+        $usuario = $data['data'];
+        $_SESSION["id"] = $usuario["idusuario"];
+        $_SESSION["usuario"] = $usuario["usuario"];
+        $_SESSION["nombre"] = $usuario["nombre"];
+        $_SESSION["rolname"] = $usuario["rolname"];
+        $_SESSION["idrol"] = $usuario["idrol"];
+        $_SESSION["info"] = $info;
+        $_SESSION["permisos"] = is_array($permisosJson) ? $permisosJson : array();
+
         return ["return" => true, "send_json_error" => false, "send_msg" => false, "msg" => ""];
     }
 }

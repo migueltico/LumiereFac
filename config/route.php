@@ -42,6 +42,11 @@ class route
         $stringArrayFunction = route::get_function($func);
         /**concatenamos el string de la ruta del middleware y la variable con el controller para generar la ruta */
         $stringFunction = "controllers\\" . $stringArrayFunction['controller'];
+        if (!class_exists($stringFunction) || !method_exists($stringFunction, $stringArrayFunction['function'])) {
+            http_response_code(404);
+            echo 'Ruta no encontrada.';
+            return;
+        }
         /**Instanciamos un nuevo objeto con la ruta que creeamos anteriormente */
         $function = new $stringFunction;
         /**Mandamos a llamar a la funcion del middleware  y la cual retornara True o False y lo asignara a la variable return */

@@ -20,6 +20,18 @@ class inventarioController extends view
 
 {
 
+  private function tienePermisoInventario($permiso)
+  {
+    return !empty($_SESSION['permisos'][$permiso]);
+  }
+
+  private function denegarPermisoInventario()
+  {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(array('error' => 'ER_PERMISO', 'msg' => 'No tenés permiso para realizar esta acción.'));
+  }
+
   private function paginaInventario()
   {
     return max(1, (int) ($_POST['page'] ?? $_POST['pagination'] ?? 1));
@@ -317,9 +329,13 @@ class inventarioController extends view
 
   public function updateStock($var)
   {
+    if (!$this->tienePermisoInventario('stock_agregar')) {
+      $this->denegarPermisoInventario();
+      return;
+    }
     $data = array(
-      ':id' => $_POST['id'],
-      ':stock' => $_POST['stock'],
+      ':id' => (int) ($_POST['id'] ?? 0),
+      ':stock' => (int) ($_POST['stock'] ?? 0),
     );
     $stock = product::updateStock($data);
     $datos = json_encode($data);
@@ -333,9 +349,13 @@ class inventarioController extends view
   }
   public function updateMinStock($var)
   {
+    if (!$this->tienePermisoInventario('stock_agregar')) {
+      $this->denegarPermisoInventario();
+      return;
+    }
     $data = array(
-      ':id' => $_POST['id'],
-      ':MinStock' => $_POST['MinStock'],
+      ':id' => (int) ($_POST['id'] ?? 0),
+      ':MinStock' => (int) ($_POST['MinStock'] ?? 0),
     );
     $stock = product::updateMinStock($data);
     $datos = json_encode($data);

@@ -399,10 +399,20 @@ function SetNewUserPassword() {
 	})
 		.then((resp) => resp.json())
 		.then((resp) => {
-			if ((resp.error = "00000")) {
+			if (resp.error === "00000") {
 				location.href = "/";
+				return;
 			}
-			//console.log(resp);
+			Swal.fire({
+				position: "top",
+				title: "No se pudo actualizar la contraseña",
+				text: resp.msg || "El enlace venció o no es válido.",
+				icon: "error",
+				confirmButtonText: "OK",
+			});
+		})
+		.catch(() => {
+			Swal.fire("Error", "No se pudo actualizar la contraseña.", "error");
 		});
 }
 

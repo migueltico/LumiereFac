@@ -328,10 +328,16 @@ class facturacionController extends view
     }
     public function reprintFact()
     {
-        $fac = $_POST['fac'];
+        $fac = (int) ($_POST['fac'] ?? 0);
         $result = fac::getFacToRePrint($fac);
+        if ($fac <= 0 || empty($result['header']['data'][0])) {
+            http_response_code(404);
+            header('Content-Type: text/html; charset=utf-8');
+            echo '<div class="sec-empty">La factura no existe o no se puede reimprimir.</div>';
+            return;
+        }
         $header = $result['header']['data'][0];
-        $rows = $result['rows']['data'];
+        $rows = $result['rows']['data'] ?? array();
         $cantidadArticulos = 0;
         $cantidadArticulos = 0;
         foreach ($rows as $row) {
@@ -553,7 +559,26 @@ class facturacionController extends view
     }
     public function changeStateFac()
     {
-        $id[':consecutivo'] = (int) $_POST['id'];
+        if (empty($_SESSION['permisos']['fac_pend_cancelar']) && stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') === false) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'FAC_PERMISO', 'msg' => 'No tenés permiso para habilitar facturas pendientes.'));
+            return;
+        }
+        $id = array(':consecutivo' => (int) ($_POST['id'] ?? 0));
+        $factura = fac::getPendingFacById($id[':consecutivo']);
+        if ((int) ($factura['rows'] ?? 0) !== 1) {
+            http_response_code(404);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'FAC_NO_EXISTE', 'msg' => 'La factura pendiente no existe.'));
+            return;
+        }
+        if ((int) $factura['data']['tipo'] !== 2 || (int) $factura['data']['estado'] !== 0 || (float) $factura['data']['pagado'] <= 0) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'FAC_ESTADO_INVALIDO', 'msg' => 'Solo se pueden habilitar facturas de envío pendientes que ya tengan pago.'));
+            return;
+        }
         $result = fac::changeStateFac($id);
         if (($result['error'] ?? '') === '00000') {
             cache::clear();
@@ -565,6 +590,9 @@ class facturacionController extends view
     {
         $data = json_decode(file_get_contents("php://input"), true);
         $result = fac::setDevolucion($data);
+        if (!empty($result['estado'])) {
+            cache::clear();
+        }
         header('Content-Type: application/json');
         echo json_encode($result);
     }
@@ -577,18 +605,62 @@ class facturacionController extends view
     }
     public function abrirCaja()
     {
-        $data[':userId'] = (int) $_POST['userId'];
-        $data[':monto'] = (float) $_POST['monto'];
-        $data[':id'] = (int) $_SESSION['id'];
-        $data[':fecha_init'] = $_POST['fecha'];
-        $result = fac::setAbrirCaja($data);
-        if ($result['error'] == "00000") {
-            admin::saveLog('Abrir', 'Caja', 'Se abrio la caja ' . $result['lastID'], json_encode($data), $_SESSION["id"]);
-        }else{
-            admin::saveLog('Error', 'Caja', 'Error al abrir la caja', json_encode($data), $_SESSION["id"]);
+        if (empty($_SESSION['permisos']['caja_crear_caja']) && stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') === false) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'FAC_CAJA_PERMISO', 'msg' => 'No tenés permiso para abrir cajas.'));
+            return;
         }
-        header('Content-Type: application/json');
-        echo json_encode($result);
+        $userId = (int) ($_POST['userId'] ?? 0);
+        $monto = (float) ($_POST['monto'] ?? 0);
+        $fecha = trim((string) ($_POST['fecha'] ?? ''));
+        $fechaValida = \DateTime::createFromFormat('Y-m-d', $fecha);
+        if ($userId <= 0 || $monto < 0 || !$fechaValida || $fechaValida->format('Y-m-d') !== $fecha) {
+            header('Content-Type: application/json');
+            echo json_encode(array('error' => 'FAC_CAJA_DATOS', 'msg' => 'Los datos de la caja no son válidos.'));
+            return;
+        }
+
+        $con = new conexion();
+        $txStarted = $con->beginTransaction();
+        try {
+            // Serializa la apertura por usuario para evitar dos cajas
+            // abiertas/pendientes el mismo día por una doble petición.
+            $usuarioLock = $con->SQR_ONEROW_PARAMS(
+                "SELECT idusuario FROM usuario WHERE idusuario = :id FOR UPDATE",
+                array(':id' => $userId)
+            );
+            if ((int) ($usuarioLock['rows'] ?? 0) !== 1) {
+                throw new \RuntimeException('El usuario seleccionado no existe.');
+            }
+            $existe = fac::cajaAbiertaUsuarioFecha($userId, $fecha);
+            if ((int) ($existe['rows'] ?? 0) > 0) {
+                throw new \RuntimeException('Ese usuario ya tiene una caja abierta o pendiente para esa fecha.');
+            }
+
+            $data[':userId'] = $userId;
+            $data[':monto'] = $monto;
+            $data[':id'] = (int) $_SESSION['id'];
+            $data[':fecha_init'] = $fecha;
+            $result = fac::setAbrirCaja($data);
+            if (!is_array($result) || ($result['error'] ?? '') !== '00000') {
+                throw new \RuntimeException('No se pudo abrir la caja.');
+            }
+            if ($txStarted) {
+                $con->commit();
+            }
+            cache::clear();
+            admin::saveLog('Abrir', 'Caja', 'Se abrio la caja ' . $result['lastID'], json_encode($data), $_SESSION["id"]);
+            header('Content-Type: application/json');
+            echo json_encode($result);
+        } catch (\Throwable $e) {
+            if ($txStarted) {
+                $con->rollBack();
+            }
+            admin::saveLog('Error', 'Caja', 'Error al abrir la caja: ' . $e->getMessage(), json_encode($_POST), $_SESSION["id"]);
+            header('Content-Type: application/json');
+            echo json_encode(array('error' => 'FAC_CAJA', 'msg' => $e->getMessage()));
+        }
     }
     public function cancelarCajaPendiente()
     {
@@ -622,15 +694,30 @@ class facturacionController extends view
 
     public function abrirCajaEstado()
     {
-        $data[':idcaja'] = (int) $_POST['idcaja'];
+        if (empty($_SESSION['permisos']['caja_crear_caja']) && stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') === false) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'FAC_CAJA_PERMISO', 'msg' => 'No tenés permiso para abrir cajas.'));
+            return;
+        }
+        $data[':idcaja'] = (int) ($_POST['idcaja'] ?? 0);
+        $cajaPendiente = fac::getCajaPendiente($data[':idcaja']);
+        if ((int) ($cajaPendiente['rows'] ?? 0) !== 1) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'FAC_CAJA_ESTADO', 'msg' => 'La caja ya no está pendiente de apertura.'));
+            return;
+        }
         $result = fac::abrirCajaEstado($data);
-        if ($result['error'] == "00000") {
-            admin::saveLog('Abrir', 'Caja', 'Se habilito la caja ' . $_POST['idcaja'], json_encode($data), $_SESSION["id"]);
+        if (($result['error'] ?? '') === "00000") {
+            $_SESSION['hasCaja'] = true;
+            $_SESSION['idcaja'] = (int) $data[':idcaja'];
+            cache::clear();
+            admin::saveLog('Abrir', 'Caja', 'Se habilito la caja ' . $data[':idcaja'], json_encode($data), $_SESSION["id"]);
         }else{
-            admin::saveLog('Error', 'Caja', 'Error al abrir la caja ' . $_POST['idcaja'], json_encode($data), $_SESSION["id"]);
+            admin::saveLog('Error', 'Caja', 'Error al abrir la caja ' . $data[':idcaja'], json_encode($data), $_SESSION["id"]);
         }
         header('Content-Type: application/json');
-        $_SESSION['hasCaja'] = true;
         echo json_encode($result);
     }
     public function obtenerEstadoCajaEstado()
@@ -647,6 +734,12 @@ class facturacionController extends view
     }
     public function updateTotalFacturadoCajas()
     {
+        if (empty($_SESSION['permisos']['caja_ver_total_facturado']) && stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') === false) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'No tenés permiso para recalcular los totales de caja.'));
+            return;
+        }
         $cajasIdArray = fac::getCajasIDUpdate();
         $cajasId = $cajasIdArray['data'];
         //$cajasId = ['idcaja' => 136];
@@ -667,23 +760,74 @@ class facturacionController extends view
     }
     public function cerrarcajafinal()
     {
-        $data[':efectivo'] = (float) $_POST['efectivo'];
-        $data[':tarjeta'] = (float)  $_POST['tarjeta'];
-        $data[':transferencia'] = (float) $_POST['transferencia'];
-        $data[':diferencia'] = (float) $_POST['diferencia'];
-        $data[':comentario'] = $_POST['comentario'];
-        $data[':total_facturado'] = $_POST['total_facturado'];
-        $data[':id'] = (int)  $_POST['id'];
-        $result = fac::cerrarCajafinal($data);
-
-        if ($result['error'] == "00000") {
-            cache::clear();
-            admin::saveLog('Cerrar', 'Caja', 'Se cerro la caja ' . $_POST['id'], json_encode($data), $_SESSION["id"]);
-        }else{
-            admin::saveLog('Error', 'Caja', 'Error al cerrar la caja ' . $_POST['id'], json_encode($data), $_SESSION["id"]);
+        $idCaja = (int) ($_POST['id'] ?? 0);
+        $efectivo = (float) ($_POST['efectivo'] ?? 0);
+        $tarjeta = (float) ($_POST['tarjeta'] ?? 0);
+        $transferencia = (float) ($_POST['transferencia'] ?? 0);
+        if ($idCaja <= 0 || $efectivo < 0 || $tarjeta < 0 || $transferencia < 0) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'FAC_CAJA_DATOS', 'msg' => 'Los montos de cierre no son válidos.'));
+            return;
         }
-        header('Content-Type: application/json');
-        echo json_encode($result);
+
+        $con = new conexion();
+        $txStarted = $con->beginTransaction();
+        try {
+            $cajaLock = $con->SQR_ONEROW_PARAMS(
+                "SELECT idcaja, idvendedor FROM cajas WHERE idcaja = :id AND estado IN (0, 1) FOR UPDATE",
+                array(':id' => $idCaja)
+            );
+            if ((int) ($cajaLock['rows'] ?? 0) !== 1) {
+                throw new \RuntimeException('La caja no existe o ya está cerrada.');
+            }
+            $esAdmin = stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') !== false;
+            $puedeCerrar = !empty($_SESSION['permisos']['caja_cerrar_caja']);
+            if (!$esAdmin && !$puedeCerrar && (int) $cajaLock['data']['idvendedor'] !== (int) $_SESSION['id']) {
+                throw new \RuntimeException('No tenés permiso para cerrar esta caja.');
+            }
+
+            // El sistema calcula el total esperado y la diferencia; no se
+            // confía en los valores ocultos que envía el formulario.
+            $estadoCaja = fac::obtenerEstadoCajaEstadoPagos(array(':idcaja' => $idCaja));
+            if (!isset($estadoCaja['efectivo'], $estadoCaja['tarjeta'], $estadoCaja['transferencia'])) {
+                throw new \RuntimeException('No se pudieron calcular los totales de la caja.');
+            }
+            $totalSistema = (float) $estadoCaja['efectivo'] + (float) $estadoCaja['tarjeta'] + (float) $estadoCaja['transferencia'];
+            $totalContado = $efectivo + $tarjeta + $transferencia;
+
+            $data[':efectivo'] = $efectivo;
+            $data[':tarjeta'] = $tarjeta;
+            $data[':transferencia'] = $transferencia;
+            $data[':diferencia'] = $totalContado - $totalSistema;
+            $data[':comentario'] = (string) ($_POST['comentario'] ?? '');
+            $data[':total_facturado'] = $totalSistema;
+            $data[':id'] = $idCaja;
+
+            $result = fac::cerrarCajafinal($data);
+            if (!is_array($result) || ($result['error'] ?? '') !== '00000') {
+                throw new \RuntimeException('No se pudo cerrar la caja.');
+            }
+            if ($txStarted) {
+                $con->commit();
+            }
+            cache::clear();
+            if ((int) ($_SESSION['idcaja'] ?? 0) === $idCaja) {
+                $_SESSION['hasCaja'] = false;
+                $_SESSION['idcaja'] = null;
+            }
+            admin::saveLog('Cerrar', 'Caja', 'Se cerro la caja ' . $idCaja, json_encode($data), $_SESSION["id"]);
+            header('Content-Type: application/json');
+            echo json_encode($result);
+        } catch (\Throwable $e) {
+            if ($txStarted) {
+                $con->rollBack();
+            }
+            admin::saveLog('Error', 'Caja', 'Error al cerrar la caja ' . $idCaja . ': ' . $e->getMessage(), json_encode($_POST), $_SESSION["id"]);
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'FAC_CAJA_CIERRE', 'msg' => $e->getMessage()));
+        }
     }
 
     public function searchProduct()
@@ -721,9 +865,33 @@ class facturacionController extends view
             return;
         }
 
+        $idcaja = (int) ($_SESSION['idcaja'] ?? 0);
+        $idusuario = (int) ($_SESSION['id'] ?? 0);
+        $cajaValida = $idcaja > 0
+            ? fac::cajaAbiertaUsuario($idcaja, $idusuario)
+            : array('rows' => 0);
+        if ((int) ($cajaValida['rows'] ?? 0) !== 1) {
+            $_SESSION['hasCaja'] = false;
+            $_SESSION['idcaja'] = null;
+            http_response_code(409);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array(
+                'error' => true,
+                'msg' => 'La caja ya no está abierta o no está asignada a tu usuario.'
+            ));
+            return;
+        }
+
         $con = new conexion();
         $txStarted = $con->beginTransaction();
+        $commitido = false;
         try {
+            // Segunda validación, ahora con lock: si otra pestaña cierra la
+            // caja, una de las dos operaciones espera a la otra.
+            $cajaBloqueada = fac::cajaAbiertaUsuario($idcaja, $idusuario, null, true);
+            if ((int) ($cajaBloqueada['rows'] ?? 0) !== 1) {
+                throw new \RuntimeException('La caja se cerró antes de confirmar la factura.');
+            }
             $result = $this->setFacHeader($data);
             if (!is_array($result) || isset($result['error'])) {
                 throw new \RuntimeException($result['msg'] ?? ($result['errorMsg'][2] ?? 'No se pudo generar la factura.'));
@@ -752,6 +920,10 @@ class facturacionController extends view
             if ($txStarted) {
                 $con->commit();
             }
+            $commitido = true;
+            // La factura nueva altera dashboard, cajas y apartados. No dejar
+            // esos listados cacheados con datos anteriores.
+            cache::clear();
 
             $data["data"] = admin::infoSucursal();
             $data["factura"] = (($result[1]['data']['fac'] ?? 0) > 0 ? $result[1]['data'] : "error");
@@ -764,13 +936,13 @@ class facturacionController extends view
                 echo view::renderElement('facturas/reciboApartado', $data);
             }
         } catch (\Throwable $e) {
-            if ($txStarted) {
+            if ($txStarted && !$commitido) {
                 $con->rollBack();
             }
             admin::saveLog(
                 'Error',
                 'Facturacion',
-                'Factura revertida: ' . $e->getMessage(),
+                ($commitido ? 'Factura guardada con error posterior: ' : 'Factura revertida: ') . $e->getMessage(),
                 json_encode($data),
                 (int) ($_SESSION['id'] ?? 0)
             );
@@ -778,7 +950,9 @@ class facturacionController extends view
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(array(
                 'error' => true,
-                'msg' => 'No se pudo generar la factura. La operación fue revertida.',
+                'msg' => $commitido
+                    ? 'La factura quedó guardada, pero no se pudo preparar la respuesta. Reintentá con el mismo intento.'
+                    : 'No se pudo generar la factura. La operación fue revertida.',
                 'detalle' => $e->getMessage()
             ));
         }
@@ -975,22 +1149,37 @@ class facturacionController extends view
         $NewData['methods'] = [];
 
 
-        $saldo = fac::getApartadoSaldoHasClientByFac((int)$_POST['idfactura']);
-        if ($saldo['rows'] == 1) {
-            $saldoTotal = (float) str_replace(",", "", $saldo['data'][0]['saldo']);
-            $abono = (float)$data[':abono'];
-            if ((float)$abono > (float)$saldoTotal) {
-                header('Content-Type: application/json');
-                echo json_encode(['error' => true, 'msg' => "El monto abonado excede el monto en saldo (Abono: $abono ,Saldo: $saldoTotal)"]);
-                exit;
-            }
-        }
-
-
-
+        $abonoSolicitado = (float) $data[':abono'];
         $con = new conexion();
         $txStarted = $con->beginTransaction();
+        $commitido = false;
         try {
+            if ((int) $data[':idfactura'] <= 0 || $abonoSolicitado <= 0) {
+                throw new \RuntimeException('El abono debe ser mayor a cero.');
+            }
+
+            // El lock serializa dos abonos simultáneos sobre el mismo apartado:
+            // el segundo vuelve a calcular el saldo después del primero.
+            $lock = $con->SQR_ONEROW_PARAMS(
+                "SELECT consecutivo FROM facturas WHERE consecutivo = :fac FOR UPDATE",
+                array(':fac' => (int) $data[':idfactura'])
+            );
+            if ((int) ($lock['rows'] ?? 0) !== 1) {
+                throw new \RuntimeException('La factura no existe.');
+            }
+
+            $saldo = fac::getApartadoSaldoHasClientByFac((int) $data[':idfactura']);
+            if ((int) ($saldo['rows'] ?? 0) !== 1) {
+                throw new \RuntimeException('La factura no es un apartado abierto con saldo pendiente.');
+            }
+            $saldoTotal = (float) str_replace(",", "", $saldo['data'][0]['saldo']);
+            if ($saldoTotal <= 0) {
+                throw new \RuntimeException('El apartado ya no tiene saldo pendiente.');
+            }
+            if ($abonoSolicitado > $saldoTotal) {
+                throw new \RuntimeException("El monto abonado excede el monto en saldo (Abono: $abonoSolicitado ,Saldo: $saldoTotal)");
+            }
+
             $apartados = fac::setAbonoRecibo($data, true);
             if (!is_array($apartados) || ($apartados['error'] ?? '') !== '00000') {
                 throw new \RuntimeException($apartados['msg'] ?? 'No se pudo registrar el abono.');
@@ -998,16 +1187,28 @@ class facturacionController extends view
             if ($txStarted) {
                 $con->commit();
             }
+            $commitido = true;
             cache::clear();
             admin::saveLog('Abono', 'Apartados', 'Se abono a la factura ' . $_POST['idfactura'], json_encode($data), $_SESSION["id"]);
         } catch (\Throwable $e) {
-            if ($txStarted) {
+            if ($txStarted && !$commitido) {
                 $con->rollBack();
             }
-            admin::saveLog('Error', 'Apartados', 'Abono revertido a la factura ' . $_POST['idfactura'] . ': ' . $e->getMessage(), json_encode($data), $_SESSION["id"]);
-            http_response_code(500);
+            admin::saveLog(
+                'Error',
+                'Apartados',
+                ($commitido ? 'Abono guardado con error posterior: ' : 'Abono revertido ') . $_POST['idfactura'] . ': ' . $e->getMessage(),
+                json_encode($data),
+                $_SESSION["id"]
+            );
+            http_response_code(422);
             header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(array('error' => true, 'msg' => 'No se pudo registrar el abono. La operación fue revertida.'));
+            echo json_encode(array(
+                'error' => true,
+                'msg' => $commitido
+                    ? 'El abono quedó guardado, pero no se pudo preparar la respuesta.'
+                    : $e->getMessage()
+            ));
             return;
         }
 

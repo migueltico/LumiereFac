@@ -134,7 +134,10 @@ class productModel
                 foreach ($productos as $producto) {
                     $codigo = $producto['codigo'];
                     $cantidad = $producto['cantidad'];
-                    $resultP = $con->SQNDNR("UPDATE producto SET stock = stock - $cantidad WHERE codigo = $codigo");
+                    $resultP = $con->SQ(
+                        "UPDATE producto SET stock = stock - :cantidad WHERE codigo = :codigo",
+                        array(':cantidad' => (int) $cantidad, ':codigo' => (string) $codigo)
+                    );
 
                     if ($resultP['error'] != "00000") {
                         $error["error"] = true;
@@ -202,14 +205,14 @@ class productModel
         $aceptado = $db  == $dbTraslado ? 1 : 2;
         $estado = $aceptado == 2 ? 3 : 4;
         $con = new conexion();
-        $result = $con->SQNDNR("UPDATE traslados SET aceptado = $aceptado, estado = $estado  WHERE uniqId='$id'");
+        $result = $con->SQ("UPDATE traslados SET aceptado = :aceptado, estado = :estado WHERE uniqId = :id", array(':aceptado' => $aceptado, ':estado' => $estado, ':id' => (string) $id));
         $data = [];
         $arrayArticulos = [];
         $data['dbNow'] = $result;
         if ($result['error'] == "00000") {
             if ($aceptado == 2) { // Esta en la DB de traslado
                 $con1 = new conexion($dbTraslado); // actualizamos en Origen
-                $result1 = $con1->SQNDNR("UPDATE traslados SET aceptado = $aceptado, estado = $estado WHERE uniqId='$id'");
+                $result1 = $con1->SQ("UPDATE traslados SET aceptado = :aceptado, estado = :estado WHERE uniqId = :id", array(':aceptado' => $aceptado, ':estado' => $estado, ':id' => (string) $id));
                 $data['dbOrigen'] =  $result1;
                 $data['dbTraslado'] =  null;
                 $err = self::returnArticulos($dbOrigen, $codigos);
@@ -227,7 +230,7 @@ class productModel
                 }
             } else {
                 $con1 = new conexion($dbOrigen); // actualizamos en traslado
-                $result1 = $con1->SQNDNR("UPDATE traslados SET aceptado = $aceptado, estado = $estado WHERE uniqId='$id'");
+                $result1 = $con1->SQ("UPDATE traslados SET aceptado = :aceptado, estado = :estado WHERE uniqId = :id", array(':aceptado' => $aceptado, ':estado' => $estado, ':id' => (string) $id));
                 $data['dbTraslado'] =  $result1;
                 $data['dbOrigen'] =  null;
                 $err = self::updateStockTraslado($dbTraslado, $codigos);
@@ -256,7 +259,7 @@ class productModel
             $codigo = (int) $articuloArr[0];
             $cantidad = (int) $articuloArr[1];
             $descripcion = $articuloArr[2];
-            $result = $con->SQNDNR("UPDATE producto SET stock = stock + $cantidad WHERE codigo= $codigo AND descripcion_short='$descripcion'");
+            $result = $con->SQ("UPDATE producto SET stock = stock + :cantidad WHERE codigo = :codigo AND descripcion_short = :descripcion", array(':cantidad' => $cantidad, ':codigo' => $codigo, ':descripcion' => $descripcion));
             if ($result['error'] != "00000") {
                 $error = true;
             }
@@ -271,7 +274,7 @@ class productModel
             $articuloArr = explode("@@", $articulo);
             $codigo = (int) $articuloArr[0];
             $cantidad = (int) $articuloArr[1];
-            $result = $con->SQNDNR("UPDATE producto SET stock = stock + $cantidad WHERE codigo= $codigo");
+            $result = $con->SQ("UPDATE producto SET stock = stock + :cantidad WHERE codigo = :codigo", array(':cantidad' => $cantidad, ':codigo' => $codigo));
             if ($result['error'] != "00000") {
                 $error = true;
             }
@@ -300,12 +303,12 @@ class productModel
         $aceptado = $db  == $dbTraslado ? 1 : 2;
         $estado = 3;
         $con = new conexion();
-        $result = $con->SQNDNR("UPDATE traslados SET aceptado = 0, estado = $estado  WHERE uniqId='$id'");
+        $result = $con->SQ("UPDATE traslados SET aceptado = 0, estado = :estado WHERE uniqId = :id", array(':estado' => $estado, ':id' => (string) $id));
         $data = [];
         $data['dbNow'] = $result;
         if ($result['error'] == "00000") {
             $con1 = new conexion($dbOrigen); // actualizamos en traslado
-            $result1 = $con1->SQNDNR("UPDATE traslados SET aceptado = 0, estado = $estado WHERE uniqId='$id'");
+            $result1 = $con1->SQ("UPDATE traslados SET aceptado = 0, estado = :estado WHERE uniqId = :id", array(':estado' => $estado, ':id' => (string) $id));
             $data['dbOrigen'] =  $result1;
             $data['dbTraslado'] =  null;
 
@@ -327,12 +330,12 @@ class productModel
         //Si pone 2 es por que somos la DB origen y el check es para aceptar una DEVOLUCION
         $db = $GLOBALS["DB_NAME"][$_SESSION['db']];
         $con = new conexion();
-        $result = $con->SQNDNR("DELETE FROM traslados WHERE uniqId='$id'");
+        $result = $con->SQ("DELETE FROM traslados WHERE uniqId = :id", array(':id' => (string) $id));
         $data = [];
         $data['dbNow'] = $result;
         if ($result['error'] == "00000") {
             $con1 = new conexion($dbTraslado); // actualizamos en traslado
-            $result1 = $con1->SQNDNR("DELETE FROM traslados WHERE uniqId='$id'");
+            $result1 = $con1->SQ("DELETE FROM traslados WHERE uniqId = :id", array(':id' => (string) $id));
             $data['dbTraslado'] =  $result1;
             $data['dbOrigen'] =  null;
             $err = self::returnArticulos($dbOrigen, $codigos);
@@ -353,7 +356,7 @@ class productModel
     public static function getTrasladobyId($id)
     {
         $con = new conexion();
-        $result = $con->SQR_ONEROW("SELECT * FROM traslados WHERE uniqId ='$id'");
+        $result = $con->SQR_ONEROW_PARAMS("SELECT * FROM traslados WHERE uniqId = :id", array(':id' => (string) $id));
         return $result;
     }
     /**
@@ -614,19 +617,19 @@ class productModel
         $stock = (int)$datos[':stock'];
         $setData = ':id,:stock';
 
-        //obtengo el stock actual
-        $sql = "SELECT stock FROM producto WHERE idproducto=$id;";
-        $stockNow = $con->SQR_ONEROW($sql);
-
-        //actializo la cantidad al nuevo stock
-        $stockNow = (int) $stockNow['data']['stock'];
-        $newStock = ($stockNow + $stock);
-        $result = $con->SQ("UPDATE producto AS p SET p.stock =:stock WHERE p.idproducto=:id;", array(':id' => $id, ":stock" => $newStock));
+        // Incremento atómico: evita perder actualizaciones si dos usuarios
+        // modifican el stock del mismo producto a la vez.
+        $result = $con->SQ(
+            "UPDATE producto SET stock = stock + :stock WHERE idproducto = :id",
+            array(':id' => $id, ":stock" => $stock)
+        );
 
         //vuelvo a consultar para comprobar
-        $sqlNewStock = "SELECT stock FROM producto WHERE idproducto=$id;";
-        $NowNewStock = $con->SQR_ONEROW($sqlNewStock);
-        $NowNewStock = $NowNewStock['data']['stock'];
+        $NowNewStock = $con->SQR_ONEROW_PARAMS(
+            "SELECT stock FROM producto WHERE idproducto = :id",
+            array(':id' => $id)
+        );
+        $NowNewStock = $NowNewStock['data']['stock'] ?? null;
         $result['newStock'] = $NowNewStock;
         return $result;
 
@@ -673,12 +676,19 @@ class productModel
 
     public static function getProductColumnDataByID($id, $column)
     {
-        $columnasPermitidas = array('precio_venta', 'stock', 'stock_minimo', 'estado', 'codigo', 'descripcion');
-        if (!in_array($column, $columnasPermitidas, true)) {
+        $columnasPermitidas = array('precio_venta', 'stock', 'stock_minimo', 'estado', 'codigo', 'descripcion', 'isNew');
+        $solicitadas = array_values(array_filter(array_map('trim', explode(',', (string) $column))));
+        if (empty($solicitadas)) {
             return array('rows' => 0, 'data' => null, 'estado' => false, 'error' => 'COLUMNA_INVALIDA');
         }
+        foreach ($solicitadas as $columna) {
+            if (!in_array($columna, $columnasPermitidas, true)) {
+                return array('rows' => 0, 'data' => null, 'estado' => false, 'error' => 'COLUMNA_INVALIDA');
+            }
+        }
         $con = new conexion();
-        $sql = "SELECT $column FROM producto WHERE idproducto = :id";
+        $sql = "SELECT " . implode(', ', $solicitadas) . " FROM producto WHERE idproducto = :id";
         return $con->SQR_ONEROW_PARAMS($sql, array(':id' => (int) $id));
     }
 }
+

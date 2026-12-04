@@ -15,9 +15,9 @@
         <p class="col-12 text-center colFac" style="font-size: 1.1rem;"><?= $info['direccion'] ?></p>
         <p class="col-12 text-center colFac" style="font-size: 1.1rem;"><?= $info['telefono'] ?></p>
     </div>
-    <div class="row col mt-2>
-        <p class=" col-12 text-left colFac" style="font-size: 1.1rem;">Cliente: <?= $nameCliente ?> </p>
-        <p class="col-12 text-left colFac" style="font-size: 1.1rem;">Cajero: <?= $nameVendedor ?> </p>
+    <div class="row col mt-2">
+        <p class=" col-12 text-left colFac" style="font-size: 1.1rem;">Cliente: <?= htmlspecialchars((string) $nameCliente, ENT_QUOTES, 'UTF-8') ?> </p>
+        <p class="col-12 text-left colFac" style="font-size: 1.1rem;">Cajero: <?= htmlspecialchars((string) $nameVendedor, ENT_QUOTES, 'UTF-8') ?> </p>
         <p class="col-12 text-left colFac" style="font-size: 1.1rem;">Tipo Doc: Tiquete </p>
         <p class="col-12 text-left colFac" style="font-size: 1.1rem;">Fac:&nbsp; <?= $factura['fac'] ?> &nbsp;&nbsp;&nbsp;&nbsp;<?= $hoy ?></p>
     </div>
@@ -49,7 +49,7 @@
                 <span class="text-center"><?= $item['cantidad'] ?></span>
             </div>
             <div class="colFac col-7">
-                <span class="text-left"><?= strtoupper($desc[0]) ?> (<?= strtoupper($item['talla']) ?>)</span>
+                <span class="text-left"><?= htmlspecialchars(strtoupper($desc[0]), ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars(strtoupper((string) $item['talla']), ENT_QUOTES, 'UTF-8') ?>)</span>
             </div>
             <div class="col-2 colFac ">
                 <?php if ($wasPayTarjeta && $GLOBALS["DB_NAME"][$_SESSION['db']] != 'maindb') :  ?>

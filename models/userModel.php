@@ -79,7 +79,10 @@ class userModel
     public static function getRolUserAndPermisos($id): array
     {
         $con = new conexion();
-        return $con->SQR_ONEROW("SELECT permisos, usuario FROM  usuario u INNER JOIN rol r ON r.idrol = u.rol WHERE u.idusuario = $id");
+        return $con->SQR_ONEROW_PARAMS(
+            "SELECT permisos, usuario FROM usuario u INNER JOIN rol r ON r.idrol = u.rol WHERE u.idusuario = :id",
+            array(':id' => (int) $id)
+        );
     }
 
 }

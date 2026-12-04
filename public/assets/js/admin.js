@@ -689,20 +689,20 @@ function SearchProductModalGeneral(toSearch, page) {
 			resp.data.map((el, i) => {
 				let url = el.image_url.split(',')
 				let producto = `    <div class="col-6 ">
-                                        <div class="card mb-3 generalSearch codeToAddInputSearchCard2" style="width: 100%;" data-marca="${el.marca}" data-estilo="${el.estilo}" data-codigo="${el.codigo}"  data-descripcion="${el.descripcion}"  data-descuento="${(el.descuento > 0 ?el.descuento:'N/A')}" data-precio="${el.precio_venta}">
+                                        <div class="card mb-3 generalSearch codeToAddInputSearchCard2" style="width: 100%;" data-marca="${escapeHtml(el.marca)}" data-estilo="${escapeHtml(el.estilo)}" data-codigo="${escapeHtml(el.codigo)}"  data-descripcion="${escapeHtml(el.descripcion)}"  data-descuento="${escapeHtml(el.descuento > 0 ? el.descuento : 'N/A')}" data-precio="${escapeHtml(el.precio_venta)}">
                                         <div class="row no-gutters">
                                             <div class="col-md-4 cardImgBody">
-                                            <img src="${(url[0]==""?"/public/assets/img/not-found.png":url[0])}" class="card-img" alt="...">
+                                            <img src="${(url[0]==""?"/public/assets/img/not-found.png":escapeHtml(url[0]))}" class="card-img" alt="...">
                                             </div>
                                             <div class="col-md-8">
                                             <div class="card-body">
-                                                <h6 class="card-title">${el.descripcion}</h6>
-                                                <p class="${el.precio_venta<1?"text-danger":""}">₡ ${el.precio_venta} |  Stock:${el.stock} </p>
-                                                <span class="icon_codeToAddInputSearch"><span class="codeToAddInputSearch2">${el.codigo}</span></span>
+                                                <h6 class="card-title">${escapeHtml(el.descripcion)}</h6>
+                                                <p class="${el.precio_venta<1?"text-danger":""}">₡ ${escapeHtml(el.precio_venta)} |  Stock:${escapeHtml(el.stock)} </p>
+                                                <span class="icon_codeToAddInputSearch"><span class="codeToAddInputSearch2">${escapeHtml(el.codigo)}</span></span>
                                                 </br>
-                                                <span class=""><small class="text-muted">${(el.iva > 0 ?"<strong>IVA: </strong>"+el.iva +"%": "")}${(el.descuento > 0 ?" | <strong>Descuento: </strong>"+el.descuento +"%": "")}</small></span>
+                                                <span class=""><small class="text-muted">${(el.iva > 0 ?"<strong>IVA: </strong>"+escapeHtml(el.iva) +"%": "")}${(el.descuento > 0 ?" | <strong>Descuento: </strong>"+escapeHtml(el.descuento) +"%": "")}</small></span>
                                                 </br>
-                                                <span class=""><small class="text-muted">Marca: ${el.marca} | Categoria: ${el.categoria} | Talla: ${el.talla}</small></span>
+                                                <span class=""><small class="text-muted">Marca: ${escapeHtml(el.marca)} | Categoria: ${escapeHtml(el.categoria)} | Talla: ${escapeHtml(el.talla)}</small></span>
                                                 <p class=""><small class="text-muted">Estado: ${(el.estado == 1?"Activo":"Inactivo")}</small></p>
                                             </div>
                                             </div>

@@ -22,49 +22,42 @@ class logsModel
     public static function getLogs($startDate = '', $endDate = '', $modulo = '', $accion = '', $usuario = '', $page = 1, $perPage = 20)
     {
         $less7Days = date('Y-m-d', strtotime('-7 days'));
-        $startDate = $startDate == '' ? $less7Days : $startDate;
-        $endDate = $endDate == '' ? date('Y-m-d') : $endDate;
-    
-        $con = new conexion();
+        $startDate = $startDate == '' ? $less7Days : (string) $startDate;
+        $endDate = $endDate == '' ? date('Y-m-d') : (string) $endDate;
+        $page = max(1, (int) $page);
+        $perPage = max(1, min(500, (int) $perPage));
         $limit = $perPage;
         $offset = ($page - 1) * $perPage;
-    
+
         $whereClauses = array();
-    
-        // Construir las cláusulas WHERE según los filtros
-        if (!empty($startDate)) {
-            $startDate .= ' 00:00:00'; // Agrega el inicio del día
-            $endDate .= ' 23:59:59';   // Agrega el final del día
-            $whereClauses[] = "creado_el BETWEEN '$startDate' AND '$endDate'";
+        $parametros = array();
+
+        $whereClauses[] = "l.creado_el BETWEEN :inicio AND :fin";
+        $parametros[':inicio'] = $startDate . ' 00:00:00';
+        $parametros[':fin'] = $endDate . ' 23:59:59';
+
+        if ($modulo !== '') {
+            $whereClauses[] = "l.modulo LIKE :modulo";
+            $parametros[':modulo'] = '%' . $modulo . '%';
         }
-    
-        if (!empty($modulo)) {
-            $whereClauses[] = "l.modulo LIKE '%$modulo%'";
+        if ($accion !== '') {
+            $whereClauses[] = "l.accion LIKE :accion";
+            $parametros[':accion'] = '%' . $accion . '%';
         }
-    
-        if (!empty($accion)) {
-            $whereClauses[] = "l.accion LIKE '%$accion%'";
+        if ($usuario !== '') {
+            $whereClauses[] = "l.idusuario LIKE :usuario";
+            $parametros[':usuario'] = '%' . $usuario . '%';
         }
-    
-        if (!empty($usuario)) {
-            $whereClauses[] = "l.idusuario LIKE '%$usuario%'";
-        }
-    
-        $whereClause = implode(" AND ", $whereClauses);
-    
+
         $consulta = "SELECT l.*, u.nombre
             FROM log l
             INNER JOIN usuario u ON l.idusuario = u.idusuario
-            " . (!empty($whereClause) ? "WHERE $whereClause" : "") . "
+            WHERE " . implode(' AND ', $whereClauses) . "
             ORDER BY l.creado_el DESC
             LIMIT $limit OFFSET $offset";
-    
-        $result = $con->SQND($consulta);
-    
-        return $result;
-    }
-    
 
+        return (new conexion())->SQND_PARAMS($consulta, $parametros);
+    }
     public static function getActionsAndModulesFilters()
     {
         $con = new conexion();
@@ -88,3 +81,4 @@ class logsModel
     
     
 }
+

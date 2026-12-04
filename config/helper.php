@@ -10,9 +10,10 @@ class helper
 {
   public static function redirect($url = null)
   {
-
-    header("Location:" . $url);
-    // header("Location:". $_SERVER['SERVER_NAME'].$url);
+    if (!headers_sent()) {
+      header("Location: " . $url);
+    }
+    exit;
   }
   public static function cleanUrl($url)
   {

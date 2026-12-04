@@ -20,8 +20,9 @@ class loginController extends view
     }
     public function logout($var)
     {
+        $_SESSION = array();
         session_destroy();
-        setcookie("lsd_r", "", time() - 10);
+        setcookie("lsd_r", "", time() - 3600, "/", "", false, true);
         help::redirect("/");
     }
     public function getPermisos($var)
@@ -33,10 +34,20 @@ class loginController extends view
     }
     public function changePasswordUser($var)
     {
+        if (empty($_SESSION['id']) || empty($_SESSION['permisos']['usuarios_editar'])) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('estado' => false, 'error' => 'No tenés permiso para cambiar contraseñas.'));
+            return;
+        }
         try {
             $get =(Object)$var['params'];
-        
-            $response = user::changePasswordUser($get->user,$this->generarEncriptacion("123"), $get->db);
+            $db = (string) ($get->db ?? '');
+            if (!isset($GLOBALS['DB_NAME'][$db])) {
+                echo json_encode(array('estado' => false, 'error' => 'Base de datos inválida.'));
+                return;
+            }
+            $response = user::changePasswordUser($get->user,$this->generarEncriptacion("123"), $db);
             //respose= {"rows":1,"data":false,"estado":true,"error":"00000","errorMsg":["00000",null,null]}
             if($response['estado'] && $response['error'] == 00000){
                 $this->render("forcedChangePassword",array("user"=>$get->user,"pass"=>"123"));
@@ -62,6 +73,10 @@ class loginController extends view
             //code...
 
             if (!empty($post["db"]) && !empty($post["usuario"]) && !empty($post["pass"])) {
+                if (!isset($GLOBALS["DB_NAME"][$post["db"]])) {
+                    echo json_encode(array("estado" => false, "error" => "La base de datos seleccionada no es válida."));
+                    return;
+                }
                 $_SESSION["db"] = $post["db"];
                 if ($post["db"] == 'TestDB') {
                     $GLOBALS["env_test"] = true;
@@ -74,19 +89,22 @@ class loginController extends view
                 }
                 if ($data['rows'] == 1 && $estado) {
                     $permisos = user::getPermisos($data['data']["idrol"]);
-                    $permisosJson = json_decode($permisos['data']['permisos'], true);
+                    $permisosJson = json_decode($permisos['data']['permisos'] ?? '[]', true);
                     $info = admin::infoSucursal();
-                    $info = $info['data'];
+                    $info = $info['data'] ?? array();
                     $data = $data['data'];
+                    session_regenerate_id(true);
                     $_SESSION["id"] = $data["idusuario"];
                     $_SESSION["usuario"] = $data["usuario"];
                     $_SESSION["nombre"] = $data["nombre"];
                     $_SESSION["rolname"] = $data["rolname"];
                     $_SESSION["idrol"] = $data["idrol"];
                     $_SESSION["info"] = $info;
-                    $_SESSION["permisos"] = $permisosJson;
-                    $data = $data["idusuario"] . ";" . $data["usuario"] . ";" . $data["nombre"] . ";" . $data["idrol"] . ";" . $post["db"];
-                    setcookie("lsd_r", $data, strtotime('+1 days'));
+                    $_SESSION["permisos"] = is_array($permisosJson) ? $permisosJson : array();
+                    // La identidad queda únicamente en la sesión del servidor.
+                    // La cookie lsd_r contenía usuario/rol en claro y permitía
+                    // falsificar sesiones; ya no se emite.
+                    setcookie("lsd_r", "", time() - 3600, "/", "", false, true);
                     //return json_encode(array("estado" => 200, "session" => $_SESSION));
                     //help::redirect("/dashboard");
 
