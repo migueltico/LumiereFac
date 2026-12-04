@@ -9,6 +9,7 @@ use models\usuariosModel as user;
 use models\adminModel as admin;
 use models\clientesModel as cliente;
 use models\facturacionModel as fac;
+use config\conexion;
 //Funciones de ayuda
 use config\helper as help;
 use config\cache;
@@ -713,17 +714,73 @@ class facturacionController extends view
     public function getFact()
     {
         $data = json_decode(file_get_contents("php://input"), true);
-        $result = $this->setFacHeader($data);
-        $data["data"] = admin::infoSucursal();
-        $data["factura"] =  ($result[1]['data']['fac'] > 0 ? $result[1]['data'] : "error");
-        // die();
-        if ($result[0] == 0) {
-            if ($data['sendFac']) {
-                echo view::renderElement('facturas/facturaVenta', $data);
+        if (!is_array($data)) {
+            http_response_code(400);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'Datos de factura inválidos.'));
+            return;
+        }
+
+        $con = new conexion();
+        $txStarted = $con->beginTransaction();
+        try {
+            $result = $this->setFacHeader($data);
+            if (!is_array($result) || isset($result['error'])) {
+                throw new \RuntimeException($result['msg'] ?? ($result['errorMsg'][2] ?? 'No se pudo generar la factura.'));
             }
-        } else if ($result[0] == 1) {
-            $data['idrecibo'] = $result[2]['idrecibo'];
-            echo view::renderElement('facturas/reciboApartado', $data);
+
+            if ((int) $result[0] === 0) {
+                $factura = $result[1] ?? null;
+                if (!is_array($factura) || ($factura['error'] ?? '') !== '00000') {
+                    throw new \RuntimeException($factura['msg'] ?? 'No se pudo guardar la factura.');
+                }
+            } elseif ((int) $result[0] === 1) {
+                $factura = $result[1] ?? null;
+                $abono = $result[2] ?? null;
+                if (!is_array($factura) || ($factura['error'] ?? '') !== '00000') {
+                    throw new \RuntimeException($factura['msg'] ?? 'No se pudo guardar el apartado.');
+                }
+                if (!is_array($abono) || (isset($abono['error']) && $abono['error'] !== '00000')) {
+                    throw new \RuntimeException($abono['msg'] ?? 'No se pudo guardar el primer abono del apartado.');
+                }
+            } else {
+                throw new \RuntimeException('Respuesta de facturación inválida.');
+            }
+
+            // La factura, sus detalles, el stock, el saldo y el recibo de
+            // apartado se confirman como una sola operación.
+            if ($txStarted) {
+                $con->commit();
+            }
+
+            $data["data"] = admin::infoSucursal();
+            $data["factura"] = (($result[1]['data']['fac'] ?? 0) > 0 ? $result[1]['data'] : "error");
+            if ((int) $result[0] === 0) {
+                if (!empty($data['sendFac'])) {
+                    echo view::renderElement('facturas/facturaVenta', $data);
+                }
+            } else {
+                $data['idrecibo'] = $result[2]['idrecibo'];
+                echo view::renderElement('facturas/reciboApartado', $data);
+            }
+        } catch (\Throwable $e) {
+            if ($txStarted) {
+                $con->rollBack();
+            }
+            admin::saveLog(
+                'Error',
+                'Facturacion',
+                'Factura revertida: ' . $e->getMessage(),
+                json_encode($data),
+                (int) ($_SESSION['id'] ?? 0)
+            );
+            http_response_code(500);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array(
+                'error' => true,
+                'msg' => 'No se pudo generar la factura. La operación fue revertida.',
+                'detalle' => $e->getMessage()
+            ));
         }
     }
     public function setFacHeader($datos)
@@ -931,13 +988,27 @@ class facturacionController extends view
 
 
 
-        $apartados =  fac::setAbonoRecibo($data, true);
-
-        if ($apartados['error'] == '00000') {
+        $con = new conexion();
+        $txStarted = $con->beginTransaction();
+        try {
+            $apartados = fac::setAbonoRecibo($data, true);
+            if (!is_array($apartados) || ($apartados['error'] ?? '') !== '00000') {
+                throw new \RuntimeException($apartados['msg'] ?? 'No se pudo registrar el abono.');
+            }
+            if ($txStarted) {
+                $con->commit();
+            }
             cache::clear();
             admin::saveLog('Abono', 'Apartados', 'Se abono a la factura ' . $_POST['idfactura'], json_encode($data), $_SESSION["id"]);
-        } else {
-            admin::saveLog('Error', 'Apartados', 'Error al abonar a la factura ' . $_POST['idfactura'], json_encode($data), $_SESSION["id"]);
+        } catch (\Throwable $e) {
+            if ($txStarted) {
+                $con->rollBack();
+            }
+            admin::saveLog('Error', 'Apartados', 'Abono revertido a la factura ' . $_POST['idfactura'] . ': ' . $e->getMessage(), json_encode($data), $_SESSION["id"]);
+            http_response_code(500);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'No se pudo registrar el abono. La operación fue revertida.'));
+            return;
         }
 
 

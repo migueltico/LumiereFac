@@ -16,139 +16,187 @@ class facturacionModel
      * @param string $pass
      * @return void
      */
+    private static function sentenciaOk($resultado)
+    {
+        return is_array($resultado) && isset($resultado['error']) && $resultado['error'] === '00000';
+    }
+
     public static function setFacHeader($data, $items)
     {
-
         $con = new conexion();
-        $requestId = isset($data[':request_id']) ? trim((string) $data[':request_id']) : '';
+        $txStarted = $con->beginTransaction();
+        try {
+            $requestId = isset($data[':request_id']) ? trim((string) $data[':request_id']) : '';
 
-        // La columna request_id es aditiva. Si la migración todavía no se ha
-        // aplicado, el sistema sigue funcionando sin idempotencia.
-        static $tieneRequestId = null;
-        if ($tieneRequestId === null) {
-            $columna = $con->SQR_ONEROW("SHOW COLUMNS FROM facturas LIKE 'request_id'");
-            $tieneRequestId = ($columna['rows'] > 0);
-        }
-
-        // Si este intento ya se registró (reintento, doble click o timeout),
-        // devolver la factura existente en lugar de insertar otra.
-        if ($tieneRequestId && $requestId !== '') {
-            $existente = $con->SQR_ONEROW("SELECT consecutivo FROM facturas WHERE request_id = '$requestId' LIMIT 1");
-            if ($existente['rows'] > 0) {
-                return array(
-                    'error' => '00000',
-                    'errorMsg' => array('00000', null, null),
-                    'rows' => 1,
-                    'estado' => true,
-                    'duplicada' => true,
-                    'data' => array('fac' => (int) $existente['data']['consecutivo'])
-                );
+            // La columna request_id es aditiva. Si la migración todavía no se ha
+            // aplicado, el sistema sigue funcionando sin idempotencia.
+            static $tieneRequestId = null;
+            if ($tieneRequestId === null) {
+                $columna = $con->SQR_ONEROW("SHOW COLUMNS FROM facturas LIKE 'request_id'");
+                $tieneRequestId = ($columna['rows'] > 0);
             }
-        }
 
-        $conse = $con->SQR_ONEROW("SELECT * FROM consecutivos WHERE idconsecutivos = 1");
-        $consecutivo = ((int) $conse['data']['fac']) + 1;
-        $data[':consecutivo'] = $consecutivo;
-        $newSaldo = $data[':new_saldo'];
-        $hasSaldo = $data[':hasSaldo'];
-        $saldo_ref = $data[':saldo_ref']; //no borrar
-        $saldo = $data[':saldo']; //no borrar
-        $idusuario = $data[':idusuario']; //no borrar
-        unset($data[':new_saldo']);
-        unset($data[':hasSaldo']);
-        $data[':formatDate'] = date("Y-m-d");
-
-        // Si la columna aún no existe, no enviar un parámetro que el SQL no usa.
-        if (!$tieneRequestId) {
-            unset($data[':request_id']);
-        }
-
-        $columnaRequest = $tieneRequestId ? ", request_id" : "";
-        $valorRequest = $tieneRequestId ? ", :request_id" : "";
-
-        $headerSql = "
-        INSERT INTO facturas 
-        (consecutivo,idcaja,idusuario,idcliente,impuesto,descuento,total,tipo,efectivo,tarjeta,transferencia,banco_transferencia,
-        referencia_transferencia,monto_transferencia,numero_tarjeta,monto_tarjeta,monto_efectivo,monto_envio,estado,comentario,multipago_String,multipago,multipago_total,formatDate, saldo, saldo_ref$columnaRequest) 
-        VALUE (:consecutivo, :idcaja, :idusuario, :idcliente, :impuesto, :descuento, :total, :tipo, :efectivo, :tarjeta, :transferencia, :banco_transferencia, :referencia_transferencia, :monto_transferencia, :numero_tarjeta, 
-        :monto_tarjeta, :monto_efectivo, :monto_envio, :estado, :comentario, :multipago_string, :multipago, :multipago_total, :formatDate, :saldo, :saldo_ref$valorRequest);";
-        $result = $con->SQ($headerSql, $data);
-
-        // Si dos peticiones con el mismo token llegaron a la vez, la clave
-        // única de request_id hace fallar una; se devuelve la ya creada.
-        if ($result['error'] != '00000' && $tieneRequestId && $requestId !== '') {
-            $existente = $con->SQR_ONEROW("SELECT consecutivo FROM facturas WHERE request_id = '$requestId' LIMIT 1");
-            if ($existente['rows'] > 0) {
-                return array(
-                    'error' => '00000',
-                    'errorMsg' => array('00000', null, null),
-                    'rows' => 1,
-                    'estado' => true,
-                    'duplicada' => true,
-                    'data' => array('fac' => (int) $existente['data']['consecutivo'])
+            // Si este intento ya se registró, devolver la factura existente.
+            if ($tieneRequestId && $requestId !== '') {
+                $existente = $con->SQR_ONEROW_PARAMS(
+                    "SELECT consecutivo FROM facturas WHERE request_id = :requestId LIMIT 1",
+                    array(':requestId' => $requestId)
                 );
-            }
-        }
-
-        if ($result['error'] == '00000') {
-            $insert = $con->SQ("UPDATE consecutivos SET fac = :consecutivo", array(':consecutivo' => (int) $consecutivo));
-            if ($hasSaldo) {
-                $con1 = new conexion();
-                $sqlTransaccion = "INSERT INTO transacciones_saldos (fac, ref, saldoUsado, saldoPendiente, idusuario) VALUE ($consecutivo, $saldo_ref, $saldo, $newSaldo, $idusuario) ";
-                $transaccion = $con1->SQNDNR($sqlTransaccion);
-                if ($transaccion['error'] == '00000') {
-                    $newDetalles = $con->SQNDNR("UPDATE devoluciones SET  Saldo = $newSaldo WHERE fac =$saldo_ref");
+                if ($existente['rows'] > 0) {
+                    if ($txStarted) $con->commit();
+                    return array(
+                        'error' => '00000',
+                        'errorMsg' => array('00000', null, null),
+                        'rows' => 1,
+                        'estado' => true,
+                        'duplicada' => true,
+                        'data' => array('fac' => (int) $existente['data']['consecutivo'])
+                    );
                 }
             }
-            $con2 = new conexion();
-            //$result2 = $con2->SQR_ONEROW('SELECT * FROM consecutivos WHERE idconsecutivos = 1');
-            $itemsSql = [];
+
+            // Bloquea el consecutivo mientras esta factura se está creando.
+            // Sin esto, dos cajas pueden leer el mismo número.
+            $conse = $con->SQR_ONEROW("SELECT * FROM consecutivos WHERE idconsecutivos = 1 FOR UPDATE");
+            if (empty($conse['data']) || !isset($conse['data']['fac'])) {
+                throw new \RuntimeException('No se pudo obtener el consecutivo de facturación.');
+            }
+            $consecutivo = ((int) $conse['data']['fac']) + 1;
+            $data[':consecutivo'] = $consecutivo;
+
+            $newSaldo = $data[':new_saldo'] ?? 0;
+            $hasSaldo = !empty($data[':hasSaldo']);
+            $saldo_ref = $data[':saldo_ref'] ?? 0;
+            $saldo = $data[':saldo'] ?? 0;
+            $idusuario = $data[':idusuario'] ?? (int) $_SESSION['id'];
+            unset($data[':new_saldo'], $data[':hasSaldo']);
+            $data[':formatDate'] = date("Y-m-d");
+
+            if (!$tieneRequestId) {
+                unset($data[':request_id']);
+            }
+
+            $columnaRequest = $tieneRequestId ? ", request_id" : "";
+            $valorRequest = $tieneRequestId ? ", :request_id" : "";
+
+            $headerSql = "
+            INSERT INTO facturas
+            (consecutivo,idcaja,idusuario,idcliente,impuesto,descuento,total,tipo,efectivo,tarjeta,transferencia,banco_transferencia,
+            referencia_transferencia,monto_transferencia,numero_tarjeta,monto_tarjeta,monto_efectivo,monto_envio,estado,comentario,multipago_String,multipago,multipago_total,formatDate, saldo, saldo_ref$columnaRequest)
+            VALUE (:consecutivo, :idcaja, :idusuario, :idcliente, :impuesto, :descuento, :total, :tipo, :efectivo, :tarjeta, :transferencia, :banco_transferencia, :referencia_transferencia, :monto_transferencia, :numero_tarjeta,
+            :monto_tarjeta, :monto_efectivo, :monto_envio, :estado, :comentario, :multipago_string, :multipago, :multipago_total, :formatDate, :saldo, :saldo_ref$valorRequest);";
+            $result = $con->SQ($headerSql, $data);
+
+            if (!self::sentenciaOk($result)) {
+                // Si otra petición ganó la carrera del mismo token, se
+                // devuelve la factura que ya quedó registrada.
+                if ($tieneRequestId && $requestId !== '') {
+                    $existente = $con->SQR_ONEROW_PARAMS(
+                        "SELECT consecutivo FROM facturas WHERE request_id = :requestId LIMIT 1",
+                        array(':requestId' => $requestId)
+                    );
+                    if ($existente['rows'] > 0) {
+                        if ($txStarted) $con->commit();
+                        return array(
+                            'error' => '00000',
+                            'errorMsg' => array('00000', null, null),
+                            'rows' => 1,
+                            'estado' => true,
+                            'duplicada' => true,
+                            'data' => array('fac' => (int) $existente['data']['consecutivo'])
+                        );
+                    }
+                }
+                throw new \RuntimeException('No se pudo insertar el encabezado de la factura.');
+            }
+
+            $updateConsecutivo = $con->SQ(
+                "UPDATE consecutivos SET fac = :consecutivo",
+                array(':consecutivo' => (int) $consecutivo)
+            );
+            if (!self::sentenciaOk($updateConsecutivo)) {
+                throw new \RuntimeException('No se pudo actualizar el consecutivo de facturación.');
+            }
+
+            if ($hasSaldo) {
+                $sqlTransaccion = "INSERT INTO transacciones_saldos (fac, ref, saldoUsado, saldoPendiente, idusuario) VALUES (:fac, :ref, :saldoUsado, :saldoPendiente, :idusuario)";
+                $transaccion = $con->SQ($sqlTransaccion, array(
+                    ':fac' => $consecutivo,
+                    ':ref' => $saldo_ref,
+                    ':saldoUsado' => $saldo,
+                    ':saldoPendiente' => $newSaldo,
+                    ':idusuario' => $idusuario
+                ));
+                if (!self::sentenciaOk($transaccion)) {
+                    throw new \RuntimeException('No se pudo registrar el saldo utilizado.');
+                }
+                $newDetalles = $con->SQ(
+                    "UPDATE devoluciones SET Saldo = :saldo WHERE fac = :fac",
+                    array(':saldo' => $newSaldo, ':fac' => $saldo_ref)
+                );
+                if (!self::sentenciaOk($newDetalles)) {
+                    throw new \RuntimeException('No se pudo actualizar el saldo de la devolución.');
+                }
+            }
+
+            if (empty($items['items']) || !is_array($items['items'])) {
+                throw new \RuntimeException('La factura no tiene productos.');
+            }
 
             foreach ($items['items'] as $item) {
-                array_push($itemsSql, array(
-                    ":idfactura" => $consecutivo,
-                    ":idproducto" => (int) $item['id'],
-                    ":cantidad" => (int) $item['cantidad'],
-                    ":precio" => (float) str_replace(",", "", $item['precio']),
-                    ":descuento" => (int) (rtrim($item['descuento'], "%")),
-                    ":iva" => (int) $item['iva'],
-                    ":total" => (float) str_replace(",", "", $item['total_iva']),
-                    ":fecha" => date("Y-m-d")
-                ));
-            }
-            $isOk = true;
-            foreach ($itemsSql as $detail) {
+                $idproducto = (int) ($item['id'] ?? 0);
+                $cantidad = (int) ($item['cantidad'] ?? 0);
+                if ($idproducto <= 0 || $cantidad <= 0) {
+                    throw new \RuntimeException('Hay un producto inválido en la factura.');
+                }
                 $insert = $con->SQ(
                     "INSERT INTO detalle_factura (idfactura, idproducto, cantidad, precio, descuento, iva, total, fecha)
                     VALUE (:idfactura, :idproducto, :cantidad, :precio, :descuento, :iva, :total, :fecha)",
-                    $detail
+                    array(
+                        ':idfactura' => $consecutivo,
+                        ':idproducto' => $idproducto,
+                        ':cantidad' => $cantidad,
+                        ':precio' => (float) str_replace(",", "", (string) ($item['precio'] ?? 0)),
+                        ':descuento' => (int) rtrim((string) ($item['descuento'] ?? 0), "%"),
+                        ':iva' => (int) ($item['iva'] ?? 0),
+                        ':total' => (float) str_replace(",", "", (string) ($item['total_iva'] ?? 0)),
+                        ':fecha' => date("Y-m-d")
+                    )
                 );
-                $codigo = $detail[':idproducto'];
-                $cantidad = (int) $detail[':cantidad'];
-                $stock = $con->SQR_ONEROW("SELECT stock FROM producto WHERE idproducto = $codigo");
-                $stockNow = (int) $stock['data']['stock'];
-                $newSotck = $stockNow - $cantidad;
-                $UpdateStock = $con->SQ("UPDATE producto SET stock = :newSotck WHERE idproducto = $codigo", array(":newSotck" => $newSotck));
+                if (!self::sentenciaOk($insert)) {
+                    throw new \RuntimeException('No se pudo insertar el detalle de la factura.');
+                }
 
-                if ($insert['error'] != '00000') $isOk = false;
-                if ($stock['error'] != '00000') $isOk = false;
-                if ($UpdateStock['error'] != '00000') $isOk = false;
+                // Descuento atómico del stock para evitar pérdidas por concurrencia.
+                $updateStock = $con->SQ(
+                    "UPDATE producto SET stock = stock - :cantidad WHERE idproducto = :idproducto",
+                    array(':cantidad' => $cantidad, ':idproducto' => $idproducto)
+                );
+                if (!self::sentenciaOk($updateStock)) {
+                    throw new \RuntimeException('No se pudo actualizar el stock del producto ' . $idproducto . '.');
+                }
             }
-            if ($isOk) {
-                $insert = $con->SQ("UPDATE consecutivos SET fac = :consecutivo", array(':consecutivo' => (int) $consecutivo));
-                $result['data']['fac'] = $consecutivo;
-                return  $result;
-            } else {
-                $delete = $con->SQ("DELETE *   FROM facturas WHERE consecutivo=:consecutivo", array(":consecutivo" => $consecutivo));
-                return  $result;
+
+            $result['data']['fac'] = $consecutivo;
+            if ($txStarted) {
+                $con->commit();
             }
-        } else {
-            echo '<pre>';
-            print_r($result);
-            echo '</pre>';
-            return  $result;
+            return $result;
+        } catch (\Throwable $e) {
+            if ($txStarted) {
+                $con->rollBack();
+            }
+            return array(
+                'error' => 'FAC0002',
+                'errorMsg' => array('FAC0002', null, $e->getMessage()),
+                'rows' => 0,
+                'estado' => false,
+                'data' => array('fac' => 0),
+                'msg' => 'No se pudo generar la factura. La operación fue revertida: ' . $e->getMessage()
+            );
         }
     }
+
     public static function getReciboByFactura($fac)
     {
         $con = new conexion();
@@ -158,57 +206,92 @@ class facturacionModel
 
     public static function setAbonoRecibo($data, $abono)
     {
-
         $con = new conexion();
-        if (!$abono) {
-            unset($data[':idusuario']);
-            unset($data[':idcliente']);
-            unset($data[':impuesto']);
-            unset($data[':descuento']);
-            unset($data[':total']);
-            unset($data[':tipo']);
-            unset($data[':estado']);
-            unset($data[':comentario']);
-            unset($data[':idcaja']);
-            unset($data[':monto_envio']);
-            unset($data[':saldo_ref']);
-            unset($data[':new_saldo']);
-            unset($data[':hasSaldo']);
-            unset($data[':saldo']);
-            $data[':idusuario'] = $_SESSION['id'];
-        }
-        $data[':fechaFormat'] = date("Y-m-d");
-        $data[':idcaja'] = $_SESSION['idcaja'];
-        $recibo = $con->SQ(
-            "INSERT INTO recibos (idfactura, abono, efectivo, fechaFormat, tarjeta, transferencia, monto_transferencia, monto_tarjeta, monto_efectivo,
-            numero_tarjeta,banco_transferencia, referencia_transferencia, idusuario, idcaja, multipago_string, multipago, multipago_total) 
-            VALUES (:idfactura, :abono, :efectivo, :fechaFormat, :tarjeta, :transferencia, :monto_transferencia, :monto_tarjeta, :monto_efectivo,:numero_tarjeta,:banco_transferencia,
-             :referencia_transferencia, :idusuario, :idcaja, :multipago_string, :multipago, :multipago_total)",
-            $data
-        );
-        if ($recibo['error'] == '00000') {
-            $id = $_SESSION['id'];
-            $idfactura = $data[':idfactura'];
-            $sql = "SELECT MAX(r.idrecibo)  AS idrecibo,
-                    (SELECT SUM(sr.abono) FROM recibos AS sr WHERE sr.idfactura =$idfactura GROUP BY sr.idfactura) AS AbonoTotal,
-                    (SELECT f.total FROM facturas AS f WHERE f.consecutivo =$idfactura) AS total, 
-                    (SELECT DATE_FORMAT(DATE_ADD(f1.fecha, INTERVAL 31 DAY),'%d-%m-%Y') FROM facturas AS f1 WHERE f1.consecutivo =$idfactura) AS fecha_final,
-                    (SELECT DATE_FORMAT(DATE_ADD(f2.fecha, INTERVAL 31 DAY),'%d-%m-%Y') AS fecha_final FROM facturas AS f2 WHERE f2.consecutivo =$idfactura)
-                    FROM recibos AS r WHERE r.idfactura =$idfactura";
+        $txStarted = $con->beginTransaction();
+        try {
+            if (!$abono) {
+                unset($data[':idusuario']);
+                unset($data[':idcliente']);
+                unset($data[':impuesto']);
+                unset($data[':descuento']);
+                unset($data[':total']);
+                unset($data[':tipo']);
+                unset($data[':estado']);
+                unset($data[':comentario']);
+                unset($data[':idcaja']);
+                unset($data[':monto_envio']);
+                unset($data[':saldo_ref']);
+                unset($data[':new_saldo']);
+                unset($data[':hasSaldo']);
+                unset($data[':saldo']);
+                $data[':idusuario'] = $_SESSION['id'];
+            }
+            $data[':fechaFormat'] = date("Y-m-d");
+            $data[':idcaja'] = $_SESSION['idcaja'];
 
-            $idrecibo = $con->SQR_ONEROW("SELECT MAX(r.idrecibo) AS idrecibo FROM recibos AS r WHERE r.idusuario=$id");
-            $extraData = $con->SQR_ONEROW($sql);
+            $recibo = $con->SQ(
+                "INSERT INTO recibos (idfactura, abono, efectivo, fechaFormat, tarjeta, transferencia, monto_transferencia, monto_tarjeta, monto_efectivo,
+                numero_tarjeta,banco_transferencia, referencia_transferencia, idusuario, idcaja, multipago_string, multipago, multipago_total)
+                VALUES (:idfactura, :abono, :efectivo, :fechaFormat, :tarjeta, :transferencia, :monto_transferencia, :monto_tarjeta, :monto_efectivo,:numero_tarjeta,:banco_transferencia,
+                 :referencia_transferencia, :idusuario, :idcaja, :multipago_string, :multipago, :multipago_total)",
+                $data
+            );
+            if (!self::sentenciaOk($recibo)) {
+                throw new \RuntimeException('No se pudo insertar el recibo del abono.');
+            }
+
+            $id = $_SESSION['id'];
+            $idfactura = (int) $data[':idfactura'];
+            $sql = "SELECT MAX(r.idrecibo) AS idrecibo,
+                    (SELECT SUM(sr.abono) FROM recibos AS sr WHERE sr.idfactura = :idfacturaGrupo GROUP BY sr.idfactura) AS AbonoTotal,
+                    (SELECT f.total FROM facturas AS f WHERE f.consecutivo = :idfacturaTotal) AS total,
+                    (SELECT DATE_FORMAT(DATE_ADD(f1.fecha, INTERVAL 31 DAY),'%d-%m-%Y') FROM facturas AS f1 WHERE f1.consecutivo = :idfacturaFecha) AS fecha_final
+                    FROM recibos AS r WHERE r.idfactura = :idfacturaRecibo";
+            $parametrosRecibo = array(
+                ':idfacturaGrupo' => $idfactura,
+                ':idfacturaTotal' => $idfactura,
+                ':idfacturaFecha' => $idfactura,
+                ':idfacturaRecibo' => $idfactura
+            );
+
+            $idrecibo = $con->SQR_ONEROW_PARAMS(
+                "SELECT MAX(r.idrecibo) AS idrecibo FROM recibos AS r WHERE r.idusuario = :id",
+                array(':id' => $id)
+            );
+            $extraData = $con->SQR_ONEROW_PARAMS($sql, $parametrosRecibo);
+            if ($idrecibo['rows'] == 0 || $extraData['rows'] == 0) {
+                throw new \RuntimeException('No se pudo consultar el recibo generado.');
+            }
 
             $recibo['idrecibo'] = $idrecibo['data']['idrecibo'];
             $recibo['AbonoTotal'] = $extraData['data']['AbonoTotal'];
             $recibo['total'] = $extraData['data']['total'];
             $recibo['fecha_final'] = $extraData['data']['fecha_final'];
+
             if ($recibo['AbonoTotal'] == $recibo['total']) {
-                $extraData = $con->SQ('UPDATE facturas SET estado =1 WHERE consecutivo =:idfactura', array(":idfactura" => $idfactura));
+                $actualizacion = $con->SQ(
+                    'UPDATE facturas SET estado = 1 WHERE consecutivo = :idfactura',
+                    array(":idfactura" => $idfactura)
+                );
+                if (!self::sentenciaOk($actualizacion)) {
+                    throw new \RuntimeException('No se pudo actualizar el estado del apartado.');
+                }
             }
+
+            if ($txStarted) $con->commit();
+            return $recibo;
+        } catch (\Throwable $e) {
+            if ($txStarted) $con->rollBack();
+            return array(
+                'error' => 'ABONO0001',
+                'errorMsg' => array('ABONO0001', null, $e->getMessage()),
+                'estado' => false,
+                'rows' => 0,
+                'msg' => 'No se pudo registrar el abono. La operación fue revertida.'
+            );
         }
-        return $recibo;
     }
+
     public static function getFacturaForDevolution($fac)
     {
 
@@ -275,91 +358,91 @@ class facturacionModel
         if (!$date || $fac <= 0) {
             return array("estado" => false, "saveLogData" => array(), "error" => "Datos de devolución inválidos");
         }
+        if (empty($data['items']) || !is_array($data['items'])) {
+            return array("estado" => false, "saveLogData" => array(), "error" => "La devolución no tiene productos.");
+        }
+
         $fechaMax = $date->format('Y-m-d');
         $iduser = (int) $_SESSION['id'];
         $total = (float) ($data['total'] ?? 0);
         $con = new conexion();
-        $ok = true;
-        $saveLogs = [];
+        $txStarted = $con->beginTransaction();
+        try {
+            $result = $con->SQR_ONEROW_PARAMS("SELECT * FROM devoluciones WHERE fac = :fac", array(':fac' => $fac));
 
-        $result = $con->SQR_ONEROW_PARAMS("SELECT * FROM devoluciones WHERE fac = :fac", array(':fac' => $fac));
-
-        if ($result['rows'] == 0) {
-            $newDevolucion = $con->SQ(
-                "INSERT INTO devoluciones (fac, fechaMaxReclamo, idUsuario, total, Saldo)
-                 VALUES (:fac, :fechaMax, :idUsuario, :total, :saldo)",
-                array(':fac' => $fac, ':fechaMax' => $fechaMax, ':idUsuario' => $iduser, ':total' => $total, ':saldo' => $total)
-            );
-            if ($newDevolucion['error'] == '00000') {
-                $saveLogs['newDevolucion'] = admin::saveLog("Insertar", "Facturacion", "se genera una devolucion a la factura #$fac", json_encode($data), $_SESSION['id']);
-            }
-            if ($newDevolucion['error'] == '00000') {
-                $result = $con->SQR_ONEROW_PARAMS("SELECT idDevolucion FROM devoluciones WHERE fac = :fac", array(':fac' => $fac));
-                $idDevolucion = (int) ($result['data']['idDevolucion'] ?? 0);
-                foreach ($data['items'] as $row) {
-                    $idproducto = (int) ($row['idproducto'] ?? 0);
-                    $cant = (int) ($row['cant'] ?? 0);
-                    $monto = (float) ($row['total'] ?? 0);
-                    $newDetalles = $con->SQ(
-                        "INSERT INTO detalles_devoluciones (idDevolucion, idProducto, cantidad, monto)
-                         VALUES (:idDevolucion, :idProducto, :cantidad, :monto)",
-                        array(':idDevolucion' => $idDevolucion, ':idProducto' => $idproducto, ':cantidad' => $cant, ':monto' => $monto)
-                    );
-                    if ($newDetalles['error'] != '00000') {
-                        $ok = false;
-                    } else {
-                        $stockNow = $con->SQR_ONEROW_PARAMS("SELECT stock FROM producto WHERE idproducto = :id", array(':id' => $idproducto));
-                        $newStock = (int) ($stockNow['data']['stock'] ?? 0) + $cant;
-                        $updateProduct = $con->SQ(
-                            "UPDATE producto SET stock = :stock WHERE idproducto = :id",
-                            array(':stock' => $newStock, ':id' => $idproducto)
-                        );
-                        if ($updateProduct['error'] != '00000') {
-                            $ok = false;
-                        } else {
-                            $saveLogs['updateProduct'] = admin::saveLog("Actualizar", "Facturacion", "Actualizacion de stock por devolucion ID: $idproducto  cantidad: $cant", json_encode(array("idDevolucion" => $idDevolucion, "idproducto" => $idproducto, "cantidad" => $cant, "total" => $monto)), $_SESSION['id']);
-                        }
-                    }
+            if ($result['rows'] == 0) {
+                $newDevolucion = $con->SQ(
+                    "INSERT INTO devoluciones (fac, fechaMaxReclamo, idUsuario, total, Saldo)
+                     VALUES (:fac, :fechaMax, :idUsuario, :total, :saldo)",
+                    array(':fac' => $fac, ':fechaMax' => $fechaMax, ':idUsuario' => $iduser, ':total' => $total, ':saldo' => $total)
+                );
+                if (!self::sentenciaOk($newDevolucion)) {
+                    throw new \RuntimeException('No se pudo crear el encabezado de la devolución.');
                 }
+                $idDevolucion = (int) $con->con->lastInsertId();
+            } else {
+                $idDevolucion = (int) $result['data']['idDevolucion'];
             }
-        } elseif ($result['rows'] == 1) {
-            $saldo = (float) $result['data']['Saldo'];
-            $NowTotal = (float) $result['data']['total'];
-            $newSaldo = $saldo + $total;
-            $newTotal = $NowTotal + $total;
-            $idDevolucion = (int) $result['data']['idDevolucion'];
+
+            $montoTotal = 0.0;
             foreach ($data['items'] as $row) {
                 $idproducto = (int) ($row['idproducto'] ?? 0);
                 $cant = (int) ($row['cant'] ?? 0);
                 $monto = (float) ($row['total'] ?? 0);
+                if ($idproducto <= 0 || $cant <= 0) {
+                    throw new \RuntimeException('Hay un producto o cantidad inválida en la devolución.');
+                }
                 $newDetalles = $con->SQ(
                     "INSERT INTO detalles_devoluciones (idDevolucion, idProducto, cantidad, monto)
                      VALUES (:idDevolucion, :idProducto, :cantidad, :monto)",
                     array(':idDevolucion' => $idDevolucion, ':idProducto' => $idproducto, ':cantidad' => $cant, ':monto' => $monto)
                 );
-                if ($newDetalles['error'] != '00000') {
-                    $ok = false;
-                } else {
-                    $stockNow = $con->SQR_ONEROW_PARAMS("SELECT stock FROM producto WHERE idproducto = :id", array(':id' => $idproducto));
-                    $newStock = (int) ($stockNow['data']['stock'] ?? 0) + $cant;
-                    $updateProduct = $con->SQ(
-                        "UPDATE producto SET stock = :stock WHERE idproducto = :id",
-                        array(':stock' => $newStock, ':id' => $idproducto)
-                    );
-                    if ($updateProduct['error'] != '00000') {
-                        $ok = false;
-                    }
+                if (!self::sentenciaOk($newDetalles)) {
+                    throw new \RuntimeException('No se pudo insertar el detalle de la devolución.');
                 }
+                $updateProduct = $con->SQ(
+                    "UPDATE producto SET stock = stock + :cantidad WHERE idproducto = :id",
+                    array(':cantidad' => $cant, ':id' => $idproducto)
+                );
+                if (!self::sentenciaOk($updateProduct)) {
+                    throw new \RuntimeException('No se pudo devolver el stock del producto ' . $idproducto . '.');
+                }
+                $montoTotal += $monto;
             }
-            if ($ok) {
-                $con->SQ(
+
+            if ($result['rows'] > 0) {
+                $newSaldo = (float) $result['data']['Saldo'] + $total;
+                $newTotal = (float) $result['data']['total'] + $total;
+                $actualizacion = $con->SQ(
                     "UPDATE devoluciones SET total = :total, Saldo = :saldo WHERE fac = :fac",
                     array(':total' => $newTotal, ':saldo' => $newSaldo, ':fac' => $fac)
                 );
+                if (!self::sentenciaOk($actualizacion)) {
+                    throw new \RuntimeException('No se pudo actualizar el saldo de la devolución.');
+                }
             }
+
+            $saveLogs = array();
+            $saveLogs['newDevolucion'] = admin::saveLog(
+                "Insertar",
+                "Facturacion",
+                "se genera una devolucion a la factura #$fac",
+                json_encode($data),
+                $_SESSION['id']
+            );
+
+            if ($txStarted) $con->commit();
+            return array("estado" => true, "saveLogData" => $saveLogs, "idDevolucion" => $idDevolucion);
+        } catch (\Throwable $e) {
+            if ($txStarted) $con->rollBack();
+            return array(
+                "estado" => false,
+                "saveLogData" => array(),
+                "error" => "No se pudo aplicar la devolución. La operación fue revertida: " . $e->getMessage()
+            );
         }
-        return array("estado" => $ok, "saveLogData" => $saveLogs);
     }
+
     public static function saldoDevoluciones($fac)
     {
 
@@ -940,3 +1023,6 @@ class facturacionModel
         return array('data' => $data, 'total' => $total);
     }
 }
+
+
+

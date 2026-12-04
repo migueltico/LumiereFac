@@ -28,25 +28,39 @@ class productModel
             $combosData[$dbName] = $comboArray;
         }
 
-        foreach ($dbs as $db) {
-            $datos[":categoria"] = (int) $combosData[$db][1];
-            $datos[":categoriaPrecio"] = (int) $combosData[$db][2];
-            $datos[":talla"] = (int) $combosData[$db][3];
-            $con = new conexion($db);
-            $mainProductOtherDbs = $con->SQ(
-                'INSERT INTO producto (descripcion,descripcion_short,marca,estilo,idcategoria,idtalla,codigo,iva,activado_iva,creado_por,modificado_por,image_url,estado,categoriaPrecio,isNew)
-    VALUES (:descripcion,:descripcion_short,:marca,:estilo,:categoria,:talla,:codigoBarras,:iva_valor,:iva,:idusuario,:idusuario,:urls,:estado,:categoriaPrecio, 1)',
-                $datos
-            );
-            if ($mainProductOtherDbs['error'] != '00000') {
-                $otherDbStatus = false;
-            }
-            array_push($otherDbResults, $mainProductOtherDbs);
+        $dbsUnicas = array_values(array_unique($dbs));
+        $mismaBase = count($dbsUnicas) === 1;
+        $txStarted = false;
+        if ($mismaBase) {
+            $conTx = new conexion($dbsUnicas[0]);
+            $txStarted = $conTx->beginTransaction();
         }
-        if ($otherDbStatus) {
+
+        try {
+            foreach ($dbs as $db) {
+                $datos[":categoria"] = (int) $combosData[$db][1];
+                $datos[":categoriaPrecio"] = (int) $combosData[$db][2];
+                $datos[":talla"] = (int) $combosData[$db][3];
+                $con = new conexion($db);
+                $mainProductOtherDbs = $con->SQ(
+                    'INSERT INTO producto (descripcion,descripcion_short,marca,estilo,idcategoria,idtalla,codigo,iva,activado_iva,creado_por,modificado_por,image_url,estado,categoriaPrecio,isNew)
+        VALUES (:descripcion,:descripcion_short,:marca,:estilo,:categoria,:talla,:codigoBarras,:iva_valor,:iva,:idusuario,:idusuario,:urls,:estado,:categoriaPrecio, 1)',
+                    $datos
+                );
+                if (!is_array($mainProductOtherDbs) || ($mainProductOtherDbs['error'] ?? '') !== '00000') {
+                    throw new \RuntimeException('No se pudo insertar el producto en ' . $db . '.');
+                }
+                array_push($otherDbResults, $mainProductOtherDbs);
+            }
+            if ($txStarted) {
+                $conTx->commit();
+            }
             return array("data" => null, "error" => 0, "otherdb" => $otherDbResults, "msg" => "Registros ingresados correctamente", $otherDbResults);
-        } else {
-            return array("data" => null, "error" => 1, "otherdb" => $otherDbResults,   "errorData" => $otherDbResults, "msg" => "Error al Registras los datos");
+        } catch (\Throwable $e) {
+            if ($txStarted) {
+                $conTx->rollBack();
+            }
+            return array("data" => null, "error" => 1, "otherdb" => $otherDbResults, "errorData" => $otherDbResults, "msg" => "Error al registrar los datos: " . $e->getMessage());
         }
     }
 

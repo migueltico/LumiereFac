@@ -10,8 +10,24 @@ class conexion
 
 	public $con;
 	private $statement;
+	private static $activeConnection = null;
+	private static $activeDatabase = null;
+	private $databaseName = null;
+
 	public function __construct($db = null)
 	{
+		$dbName = ($db === null ? $GLOBALS["DB_NAME"][$_SESSION['db']] : $db);
+		$this->databaseName = $dbName;
+
+		// Todas las instancias creadas mientras hay una transacción activa
+		// comparten la misma conexión PDO. De esta forma un flujo compuesto
+		// por varios modelos (factura, detalle, stock, recibos) puede hacer
+		// commit o rollback como una sola unidad.
+		if (self::$activeConnection !== null && self::$activeDatabase === $dbName) {
+			$this->con = self::$activeConnection;
+			return;
+		}
+
 		try {
 			if ($db == null) {
 				$dbNow = $GLOBALS["DB_NAME"][$_SESSION['db']];
@@ -44,6 +60,73 @@ class conexion
 			exit;
 		}
 	}
+	/**
+	 * Inicia una transacción y la marca como compartida por este request.
+	 * Devuelve false cuando ya existe una transacción activa (por ejemplo,
+	 * un modelo llamado desde un controlador que ya abrió la transacción).
+	 */
+	public function beginTransaction()
+	{
+		try {
+			if (!$this->con || $this->con->inTransaction()) {
+				return false;
+			}
+			$ok = $this->con->beginTransaction();
+			if ($ok) {
+				self::$activeConnection = $this->con;
+				self::$activeDatabase = $this->databaseName;
+			}
+			return $ok;
+		} catch (\Throwable $e) {
+			return false;
+		}
+	}
+
+	public function commit()
+	{
+		try {
+			if (!$this->con || !$this->con->inTransaction()) {
+				return false;
+			}
+			$ok = $this->con->commit();
+			if (self::$activeConnection === $this->con) {
+				self::$activeConnection = null;
+				self::$activeDatabase = null;
+			}
+			return $ok;
+		} catch (\Throwable $e) {
+			$this->clearActiveTransaction();
+			return false;
+		}
+	}
+
+	public function rollBack()
+	{
+		try {
+			if (!$this->con || !$this->con->inTransaction()) {
+				$this->clearActiveTransaction();
+				return false;
+			}
+			$ok = $this->con->rollBack();
+			$this->clearActiveTransaction();
+			return $ok;
+		} catch (\Throwable $e) {
+			$this->clearActiveTransaction();
+			return false;
+		}
+	}
+
+	public function inTransaction()
+	{
+		return $this->con instanceof \PDO && $this->con->inTransaction();
+	}
+
+	private function clearActiveTransaction()
+	{
+		self::$activeConnection = null;
+		self::$activeDatabase = null;
+	}
+
 	function disconnect()
 	{
 		// $this->statement->closeCursor();

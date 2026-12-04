@@ -432,6 +432,18 @@ function aplicarDevolucion() {
 	})
 		.then((resp) => resp.json())
 		.then((resp) => {
+			if (!resp || resp.estado !== true || resp.error) {
+				Swal.fire({
+					position: "top",
+					title: "No se pudo aplicar la devolución",
+					text: (resp && resp.error) || "La operación fue revertida.",
+					icon: "error",
+					confirmButtonText: "OK",
+				});
+				return;
+			}
+			// Solo se refresca la factura cuando el servidor confirmó la
+			// transacción; si falló, no se muestra un saldo que no existe.
 			getFacData(fac);
 			Swal.fire({
 				position: "top",
@@ -441,7 +453,15 @@ function aplicarDevolucion() {
 				timer: 3000,
 				timerProgressBar: true,
 			});
-			//console.log(resp)
+		})
+		.catch(() => {
+			Swal.fire({
+				position: "top",
+				title: "No se pudo aplicar la devolución",
+				text: "No se confirmó la operación. Revisá la conexión e intentá de nuevo.",
+				icon: "error",
+				confirmButtonText: "OK",
+			});
 		});
 }
 
@@ -1638,8 +1658,15 @@ function printFact(datos) {
 				headers: headers,
 				body: JSON.stringify(datos),
 			})
-				.then((resp) => {
-					if (!resp.ok) throw new Error("HTTP " + resp.status);
+				.then(async (resp) => {
+					if (!resp.ok) {
+						let detalle = "";
+						try {
+							const cuerpo = await resp.json();
+							detalle = cuerpo && (cuerpo.detalle || cuerpo.msg) ? (cuerpo.detalle || cuerpo.msg) : "";
+						} catch (error) { }
+						throw new Error(detalle || ("HTTP " + resp.status));
+					}
 					return resp.text();
 				})
 				.then((resp) => {
@@ -1676,7 +1703,9 @@ function printFact(datos) {
 					Swal.fire({
 						position: "top",
 						title: "No se pudo generar la factura",
-						text: "No se confirmó la factura. Revisa la conexión e intenta de nuevo.",
+						text: error && error.message
+							? `La factura fue revertida: ${error.message}`
+							: "No se confirmó la factura. Revisa la conexión e intenta de nuevo.",
 						icon: "error",
 						confirmButtonText: "OK",
 					});
@@ -3240,7 +3269,18 @@ function setAbono() {
 		method: "POST",
 		body: formData,
 	})
-		.then((resp) => resp.text())
+		.then(async (resp) => {
+			const texto = await resp.text();
+			if (!resp.ok) {
+				let mensaje = "No se pudo registrar el abono.";
+				try {
+					const cuerpo = JSON.parse(texto);
+					mensaje = cuerpo.msg || mensaje;
+				} catch (error) { }
+				throw new Error(mensaje);
+			}
+			return texto;
+		})
 		.then((resp) => {
 			if (resp.includes("hoja")) {
 				let h = resp;
@@ -3252,18 +3292,37 @@ function setAbono() {
 				d.remove();
 				resetFactScreen();
 			} else {
-				let obj = JSON.parse(resp);
-				if (obj.error) {
+				try {
+					let obj = JSON.parse(resp);
+					if (obj.error) {
+						Swal.fire({
+							position: "top",
+							title: `${obj.msg}`,
+							icon: "error",
+							confirmButtonText: "OK",
+							timer: 2500,
+							timerProgressBar: true,
+						});
+					}
+				} catch (error) {
 					Swal.fire({
 						position: "top",
-						title: `${obj.msg}`,
+						title: "No se pudo registrar el abono",
+						text: "La operación no fue confirmada.",
 						icon: "error",
 						confirmButtonText: "OK",
-						timer: 2500,
-						timerProgressBar: true,
 					});
 				}
 			}
+		})
+		.catch((error) => {
+			Swal.fire({
+				position: "top",
+				title: "No se pudo registrar el abono",
+				text: error.message || "La operación fue revertida.",
+				icon: "error",
+				confirmButtonText: "OK",
+			});
 		});
 }
 

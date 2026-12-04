@@ -53,23 +53,28 @@ class adminModel
     public static function aplicarDescuentoEnLote($datos)
     {
         $con = new conexion();
-        $codigos = explode(",", $datos[':codigos']);
-        $iddescuento =  $datos[':iddescuento'];
-        $ok = true;
-        foreach ($codigos as $codigo) {
-            $codigo = (int) $codigo;
-            $result = $con->SQ(
-                "UPDATE producto SET iddescuento = :iddescuento WHERE codigo = :codigo",
-                array(':iddescuento' => (int) $iddescuento, ':codigo' => $codigo)
-            );
-            if ($result['error'] !== '00000') {
-                $ok = false;
+        $txStarted = $con->beginTransaction();
+        try {
+            $codigos = explode(",", $datos[':codigos']);
+            $iddescuento = $datos[':iddescuento'];
+            foreach ($codigos as $codigo) {
+                $result = $con->SQ(
+                    "UPDATE producto SET iddescuento = :iddescuento WHERE codigo = :codigo",
+                    array(':iddescuento' => (int) $iddescuento, ':codigo' => (int) $codigo)
+                );
+                if (!is_array($result) || ($result['error'] ?? '') !== '00000') {
+                    throw new \RuntimeException('No se pudo actualizar uno de los productos.');
+                }
             }
-        }
-        if ($ok) {
+            if ($txStarted) {
+                $con->commit();
+            }
             return ["error" => '00000'];
-        } else {
-            return ["error" => 'fatal'];
+        } catch (\Throwable $e) {
+            if ($txStarted) {
+                $con->rollBack();
+            }
+            return ["error" => 'fatal', "msg" => $e->getMessage()];
         }
     }
     public static function getGeneralInfo()

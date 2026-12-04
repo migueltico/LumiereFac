@@ -5,6 +5,7 @@ namespace controllers;
 use config\view;
 // manda a llamar al controlador de conexiones a bases de datos
 use models\adminModel as admin;
+use config\conexion;
 //Funciones de ayuda
 use config\helper as help;
 // la clase debe llamarse igual que el controlador respetando mayusculas
@@ -180,17 +181,32 @@ class adminController extends view
             ":unica" => isset($_POST['unica']) ? 1 : 0,
             ":productos" => $_POST['productos']
         );
-        $productos = admin::addoferta($data);
-        $productosUpdateOfertaID = $productos;
-        if ($productos['id'] > 0) {
-            $id = $productos['id'];
+        $con = new conexion();
+        $txStarted = $con->beginTransaction();
+        try {
+            $productos = admin::addoferta($data);
+            if (!is_array($productos) || ($productos['error'] ?? '') !== '00000' || (int) ($productos['id'] ?? 0) <= 0) {
+                throw new \RuntimeException('No se pudo crear la oferta.');
+            }
+            $id = (int) $productos['id'];
             $listProducts = explode(',', $_POST['productos']);
             $productosUpdateOfertaID = admin::updateOfertaID($id, $listProducts);
-        } else {
-            $productosUpdateOfertaID = ['error' => 'error al crear la oferta', 'Data' => $productos];
+            if (($productosUpdateOfertaID['error'] ?? '') !== '00000') {
+                throw new \RuntimeException('No se pudieron asociar los productos a la oferta.');
+            }
+            if ($txStarted) {
+                $con->commit();
+            }
+            header('Content-Type: application/json');
+            echo json_encode($productosUpdateOfertaID);
+        } catch (\Throwable $e) {
+            if ($txStarted) {
+                $con->rollBack();
+            }
+            http_response_code(500);
+            header('Content-Type: application/json');
+            echo json_encode(array('error' => 'error al crear la oferta', 'msg' => $e->getMessage()));
         }
-        header('Content-Type: application/json');
-        echo json_encode($productosUpdateOfertaID);
     }
     public function updateOferta($var)
     {
