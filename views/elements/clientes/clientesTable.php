@@ -43,3 +43,6 @@
         </tbody>
     </table>
 </div>
+<div class="paginacion-clientes">
+    <?php include __DIR__ . '/../shared/paginacion.php'; ?>
+</div>

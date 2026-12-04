@@ -5,10 +5,17 @@ $generator = new Picqer\Barcode\BarcodeGeneratorSVG();
 $maxpage = @$paginationInfo['paginacion']['paginas'];
 ?>
 <div class="table-responsive">
-  <div class="urlPagination" data-url="/inventario/refresh/producttable">
-    <?php include(self::block('pagination')) ?>
+  <div class="urlPagination" data-url="/inventario/refresh/producttable"></div>
+  <div class="inventario-paginacion-barra">
+    <span>Total de productos: <strong><?= (int) ($paginationInfo['cantidad'] ?? 0) ?></strong></span>
+    <label>Mostrar
+      <select class="form-control form-control-sm porPaginaInventario">
+        <?php foreach (array(20, 50, 100) as $n) : ?>
+          <option value="<?= $n ?>" <?= (int) ($porPagina ?? 20) === $n ? 'selected' : '' ?>><?= $n ?> por página</option>
+        <?php endforeach; ?>
+      </select>
+    </label>
   </div>
-  <p>Total de productos: <?= $paginationInfo['cantidad'] ?></p>
   <table class="table sort" id="sortable">
     <thead>
       <tr>
@@ -88,6 +95,6 @@ $maxpage = @$paginationInfo['paginacion']['paginas'];
     </tbody>
   </table>
 </div>
-<div class="urlPagination" data-url="/inventario/refresh/producttable">
-  <?php include(self::block('pagination')) ?>
+<div class="paginacion-inventario">
+  <?php include __DIR__ . '/../shared/paginacion.php'; ?>
 </div>

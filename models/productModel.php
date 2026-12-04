@@ -445,11 +445,11 @@ class productModel
      *
      * @return void
      */
-    public static function searchProduct($data, $nowPage, $estado)
+    public static function searchProduct($data, $nowPage, $estado, $porPagina = 100)
     {
         try {
 
-            $cantToshow = 100;
+            $cantToshow = in_array((int) $porPagina, array(20, 50, 100), true) ? (int) $porPagina : 20;
             $data = trim($data);
             $con = new conexion();
             $busqueda = '%' . $data . '%';
@@ -466,9 +466,9 @@ class productModel
             $init = (int) $paginacion['InitLimit'];
             $result = self::searchCodeProductWithState($busqueda, $init, $cantToshow, $estado);
             if ($result['error'] == '00000'  &&  $result['rows'] > 0) {
-                return array("data" =>  $result['data'], "rows" => $result['rows'], "cantidad" => $totalRows, "nowPage" => $nowPage, "paginacion" => $paginacion, "nextpage" => (int) $nowPage + 1, "previouspage" => (int) $nowPage - 1, "error" => 0, "msg" => "Se encontro resultado");
+                return array("data" =>  $result['data'], "rows" => $result['rows'], "cantidad" => $totalRows, "total" => $totalRows, "nowPage" => (int) $nowPage, "porPagina" => $cantToshow, "paginacion" => $paginacion, "nextpage" => (int) $nowPage + 1, "previouspage" => (int) $nowPage - 1, "error" => 0, "msg" => "Se encontro resultado");
             } else if ($result['error'] !== '00000' || $result['data'] == false) {
-                return array("data" =>  $result['data'], "rows" => $result['rows'], "cantidad" => $totalRows, "nowPage" => $nowPage, "paginacion" => 0, "error" => 1,   "errorData" => $result, "msg" => "No se encontro el Producto disponible o no existe");
+                return array("data" =>  $result['data'], "rows" => $result['rows'], "cantidad" => $totalRows, "total" => $totalRows, "nowPage" => (int) $nowPage, "porPagina" => $cantToshow, "paginacion" => 0, "error" => 1,   "errorData" => $result, "msg" => "No se encontro el Producto disponible o no existe");
             }
         } catch (\Throwable $th) {
             return array(

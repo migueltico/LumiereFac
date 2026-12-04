@@ -19,15 +19,59 @@ class usuariosController extends view
 
 {
 
+    private function paginaActual()
+    {
+        return max(1, (int) ($_POST['page'] ?? 1));
+    }
+
+    private function porPagina()
+    {
+        $valor = (int) ($_POST['porPagina'] ?? 20);
+        return in_array($valor, array(20, 50, 100), true) ? $valor : 20;
+    }
+
+    private function datosPaginacion($total, $pagina, $porPagina)
+    {
+        return array(
+            'total' => max(0, (int) $total),
+            'pagina' => max(1, (int) $pagina),
+            'porPagina' => max(1, (int) $porPagina),
+        );
+    }
+
+    private function listadoUsuarios()
+    {
+        $pagina = $this->paginaActual();
+        $porPagina = $this->porPagina();
+        $busqueda = trim((string) ($_POST['busqueda'] ?? ''));
+        $users = users::getUsersPaginados($pagina, $porPagina, $busqueda);
+        return array($users, $pagina, $porPagina, $busqueda);
+    }
+
     public function index($var)
     {
         $icon = help::icon();
-        $users = users::getUsers();
+        list($users, $pagina, $porPagina, $busqueda) = $this->listadoUsuarios();
         $rols = rols::getRols();
         $data["icons"] =  $icon['icons'];
         $data["users"] =  $users['data'];
         $data["rols"] =  $rols['data'];
+        $data["porPagina"] = $porPagina;
+        $data["busquedaUsuarios"] = $busqueda;
+        $data["paginacion"] = $this->datosPaginacion($users['total'], $pagina, $porPagina);
         echo view::renderElement('usuarios/usuarios', $data);
+    }
+
+    public function tabla($var)
+    {
+        $icon = help::icon();
+        list($users, $pagina, $porPagina, $busqueda) = $this->listadoUsuarios();
+        $data["icons"] =  $icon['icons'];
+        $data["users"] =  $users['data'];
+        $data["porPagina"] = $porPagina;
+        $data["busquedaUsuarios"] = $busqueda;
+        $data["paginacion"] = $this->datosPaginacion($users['total'], $pagina, $porPagina);
+        echo view::renderElement('usuarios/usuariosTable', $data);
     }
     public function setUser($var)
     {

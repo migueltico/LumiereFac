@@ -128,6 +128,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     //+++++++++++ USUARIOS +++++++++++//
     route::group('usuarios', function () {
         route::post('/', 'usuariosController@index');
+        route::post('/tabla', 'usuariosController@tabla');
         route::post('/setUser', 'usuariosController@setUser');
         route::post('/getUserById', 'usuariosController@getUserById');
         route::post('/editUser', 'usuariosController@editUser');

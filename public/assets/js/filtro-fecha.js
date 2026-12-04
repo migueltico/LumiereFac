@@ -23,6 +23,23 @@
 		const d = String(date.getDate()).padStart(2, "0");
 		return `${y}-${m}-${d}`;
 	};
+	// Fecha de hoy en Costa Rica, independientemente de la zona del navegador.
+	const hoyCostaRica = () => {
+		try {
+			const partes = new Intl.DateTimeFormat("en-US", {
+				timeZone: "America/Costa_Rica",
+				year: "numeric",
+				month: "2-digit",
+				day: "2-digit",
+			}).formatToParts(new Date());
+			const valores = {};
+			partes.forEach((parte) => { if (parte.type !== "literal") valores[parte.type] = parte.value; });
+			if (valores.year && valores.month && valores.day) {
+				return `${valores.year}-${valores.month}-${valores.day}`;
+			}
+		} catch (error) { }
+		return iso(new Date());
+	};
 	const parseIso = (value) => {
 		const parts = String(value || "").split("-").map(Number);
 		if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
@@ -98,6 +115,7 @@
 							</label>
 						</div>
 						<div class="ff-presets">
+							<button type="button" class="btn btn-outline-secondary btn-sm" data-ff-preset="hoy">Hoy</button>
 							<button type="button" class="btn btn-outline-secondary btn-sm" data-ff-preset="mes-actual">Este mes</button>
 							<button type="button" class="btn btn-outline-secondary btn-sm" data-ff-preset="mes-anterior">Mes anterior</button>
 						</div>
@@ -190,10 +208,8 @@
 			if (!this.el.month || !this.el.month.value) return;
 			const [year, month] = this.el.month.value.split("-").map(Number);
 			if (this.el.monthName) this.el.monthName.textContent = monthName(year, month - 1);
-			const inicio = `${year}-${String(month).padStart(2, "0")}-01`;
-			const fin = `${year}-${String(month).padStart(2, "0")}-${lastDay(year, month - 1)}`;
-			this.el.start.value = inicio;
-			this.el.end.value = fin;
+			// No tocar los inputs de rango: el modo "mes" calcula sus fechas
+			// en getRange(). Si se escriben aquí, el modo rango pierde el día.
 		}
 
 		moveMonth(delta) {
@@ -207,19 +223,24 @@
 		}
 
 		applyPreset(tipo) {
-			const hoy = new Date();
-			hoy.setHours(0, 0, 0, 0);
+			const hoyIso = hoyCostaRica();
+			const [year, month] = hoyIso.split("-").map(Number);
 			let inicio;
 			let fin;
-			if (tipo === "mes-actual") {
-				inicio = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-				fin = hoy;
+			if (tipo === "hoy") {
+				inicio = hoyIso;
+				fin = hoyIso;
+			} else if (tipo === "mes-actual") {
+				inicio = `${year}-${String(month).padStart(2, "0")}-01`;
+				fin = hoyIso;
 			} else {
-				inicio = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
-				fin = new Date(hoy.getFullYear(), hoy.getMonth(), 0);
+				const mesAnterior = month === 1 ? 12 : month - 1;
+				const anioAnterior = month === 1 ? year - 1 : year;
+				inicio = `${anioAnterior}-${String(mesAnterior).padStart(2, "0")}-01`;
+				fin = `${anioAnterior}-${String(mesAnterior).padStart(2, "0")}-${lastDay(anioAnterior, mesAnterior - 1)}`;
 			}
 			this.setMode("rango");
-			this.setRange(iso(inicio), iso(fin));
+			this.setRange(inicio, fin);
 			this.limpiarAviso();
 		}
 

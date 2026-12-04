@@ -235,6 +235,15 @@ $('#bodyContent').on("click", ".devolucionTrasladoBtn", async function (e) {
 
 })
 //Pagination Inventario
+$('#bodyContent').on("click", ".paginacion-inventario .pagina-btn", function (e) {
+    const page = this.dataset.page;
+    const search = document.getElementsByClassName('inputSearchPagination')[0]?.value || "";
+    if (page) loadTable(null, page, search);
+})
+$('#bodyContent').on("change", ".porPaginaInventario", function () {
+    const search = document.getElementsByClassName('inputSearchPagination')[0]?.value || "";
+    loadTable(null, 1, search);
+})
 $('#bodyContent').on("click", ".paginationInventario", function (e) {
     let page = this.dataset.page
     let search = document.getElementsByClassName('inputSearchPagination')[0].value
@@ -257,6 +266,7 @@ $('#bodyContent').on("keypress", "#productSearch", function (e) {
         let formData = new FormData()
         formData.append("toSearch", toSearch)
         formData.append('estado', (estado.checked ? 0 : 1))
+        formData.append('porPagina', (document.querySelector('.porPaginaInventario') || {}).value || '20')
         // formData.append('pagination', pagination)
         fetch("/inventario/search", {
             method: "POST",
@@ -311,6 +321,7 @@ $('#bodyContent').on("keypress", "#productSearchStockInventario", function (e) {
         //console.log(toSearch);
         let formData = new FormData()
         formData.append('estado', (estado.checked ? 0 : 1))
+        formData.append('porPagina', (document.querySelector('.porPaginaInventario') || {}).value || '20')
         formData.append("toSearch", toSearch)
         fetch("/inventario/search/stock", {
             method: "POST",
@@ -399,6 +410,7 @@ function refreshStock() {
     let estado = document.getElementById('checkestado')
     let formData = new FormData()
     formData.append('estado', (estado.checked ? 0 : 1))
+        formData.append('porPagina', (document.querySelector('.porPaginaInventario') || {}).value || '20')
     formData.append('toSearch', toSearch.value)
     $(".loadTable").html('')
     $(".loadTable").append(img)
@@ -699,6 +711,7 @@ function loadTable(e, pagination, search = "") {
     let estado = document.getElementById('checkestado')
     //console.log(url);
     formData.append('estado', (estado.checked ? 0 : 1))
+        formData.append('porPagina', (document.querySelector('.porPaginaInventario') || {}).value || '20')
     formData.append('pagination', pagination)
     formData.append('toSearch', search)
     //console.log("To search: " + search);
@@ -1258,3 +1271,5 @@ function disableProduct(id, estado, e) {
 //     const file = new File([blob], 'dot.png', blob)
 //     //console.log(file)
 // })
+
+

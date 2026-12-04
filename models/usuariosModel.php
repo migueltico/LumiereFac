@@ -15,6 +15,30 @@ class usuariosModel
         $con = new conexion();
         return $con->SQND("SELECT *, r.rol as roles FROM usuario as u INNER JOIN rol as r ON u.rol = r.idrol;");
     }
+
+    public static function getUsersPaginados($pagina = 1, $porPagina = 20, $busqueda = '')
+    {
+        $con = new conexion();
+        $porPagina = in_array((int) $porPagina, array(20, 50, 100), true) ? (int) $porPagina : 20;
+        $pagina = max(1, (int) $pagina);
+        $offset = ($pagina - 1) * $porPagina;
+        $busqueda = trim((string) $busqueda);
+        $where = " WHERE u.estado <> 3";
+        $params = array();
+        if ($busqueda !== '') {
+            $where .= " AND (u.nombre LIKE :busqueda OR u.usuario LIKE :busqueda OR u.email LIKE :busqueda OR u.telefono LIKE :busqueda)";
+            $params[':busqueda'] = '%' . $busqueda . '%';
+        }
+        $cuenta = $con->SQR_ONEROW_PARAMS(
+            "SELECT COUNT(*) total FROM usuario u INNER JOIN rol r ON u.rol = r.idrol" . $where,
+            $params
+        );
+        $total = (int) ($cuenta['data']['total'] ?? 0);
+        $sql = "SELECT u.*, r.rol as roles FROM usuario u INNER JOIN rol r ON u.rol = r.idrol"
+            . $where . " ORDER BY u.idusuario DESC LIMIT " . (int) $porPagina . " OFFSET " . (int) $offset;
+        $data = $con->SQND_PARAMS($sql, $params);
+        return array('data' => $data['data'], 'total' => $total, 'pagina' => $pagina, 'porPagina' => $porPagina);
+    }
     /**
      * UObtiene el usuario para crear contrasena nueva
      *

@@ -20,6 +20,26 @@ class inventarioController extends view
 
 {
 
+  private function paginaInventario()
+  {
+    return max(1, (int) ($_POST['page'] ?? $_POST['pagination'] ?? 1));
+  }
+
+  private function porPaginaInventario()
+  {
+    $valor = (int) ($_POST['porPagina'] ?? 20);
+    return in_array($valor, array(20, 50, 100), true) ? $valor : 20;
+  }
+
+  private function datosPaginacionInventario($result, $pagina, $porPagina)
+  {
+    return array(
+      'total' => (int) ($result['cantidad'] ?? 0),
+      'pagina' => max(1, (int) $pagina),
+      'porPagina' => max(1, (int) $porPagina),
+    );
+  }
+
   public function index($var)
   {
     $dbs = $GLOBALS['DB_NAME'];
@@ -32,13 +52,15 @@ class inventarioController extends view
     //$categorias = product::getCategory();
     $tallas = product::getTallas($dbs);
     // $products = product::getProducts();
-    $products = product::searchProduct("", 1, 1);
+    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct("", $paginaInv, 1, $porPaginaInv);
     $descuentos = product::getDescuentos();
     $data["products"] = $products['data'];
     $data["ofertas"] = $ofertas['data'];
     $paginationInfo =  $products;
     unset($paginationInfo['data']);
     $data["paginationInfo"] = $paginationInfo;
+    $data["paginacion"] = $this->datosPaginacionInventario($products, $paginaInv ?? 1, $porPaginaInv ?? 20);
+    $data["porPagina"] = $porPaginaInv ?? 20;
     $data["descuentos"] = $descuentos['data'];
     if (!isset($categorias['data'])) {
       $data["categorias"] = $categorias;
@@ -219,11 +241,13 @@ class inventarioController extends view
   public function addstock($var)
   {
     $icon = help::icon();
-    $products = product::searchProduct('', 1, 1);
+    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct('', $paginaInv, 1, $porPaginaInv);
     $data["products"] = $products['data'];
     $paginationInfo =  $products;
     unset($paginationInfo['data']);
     $data["paginationInfo"] = $paginationInfo;
+    $data["paginacion"] = $this->datosPaginacionInventario($products, $paginaInv ?? 1, $porPaginaInv ?? 20);
+    $data["porPagina"] = $porPaginaInv ?? 20;
     $data["icons"] =  $icon['icons'];
     //echo view::renderElement('inventario/productosTableStock', $data);
     echo view::renderElement('inventario/addstock', $data);
@@ -328,11 +352,13 @@ class inventarioController extends view
     $toSearch = $_POST['toSearch'];
     $estado = $_POST['estado'];
     $icon = help::icon();
-    $products = product::searchProduct($toSearch, 1, $estado);
+    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct($toSearch, $paginaInv, $estado, $porPaginaInv);
     $data["products"] = $products['data'];
     $paginationInfo =  $products;
     unset($paginationInfo['data']);
     $data["paginationInfo"] = $paginationInfo;
+    $data["paginacion"] = $this->datosPaginacionInventario($products, $paginaInv ?? 1, $porPaginaInv ?? 20);
+    $data["porPagina"] = $porPaginaInv ?? 20;
     $data["icons"] =  $icon['icons'];
     echo view::renderElement('inventario/productosTableStock', $data);
   }
@@ -352,13 +378,15 @@ class inventarioController extends view
     $icon = help::icon();
     $categorias = product::getCategory();
     $tallas = product::getTallas();
-    $products = product::searchProduct('', (isset($_POST['pagination']) ? $_POST['pagination'] : 1), $estado);
+    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct('', $paginaInv, $estado, $porPaginaInv);
     $cat_precios = admin::getCategoriaPrecios();
     $descuentos = product::getDescuentos();
     $data["products"] = $products['data'];
     $paginationInfo =  $products;
     unset($paginationInfo['data']);
     $data["paginationInfo"] = $paginationInfo;
+    $data["paginacion"] = $this->datosPaginacionInventario($products, $paginaInv ?? 1, $porPaginaInv ?? 20);
+    $data["porPagina"] = $porPaginaInv ?? 20;
     $data["descuentos"] = $descuentos['data'];
     $data["cat_precios"] = $cat_precios['data'];
     $data["categorias"] = $categorias['data'];
@@ -379,7 +407,7 @@ class inventarioController extends view
     $toSearch = $_POST['toSearch'];
     $estado = $_POST['estado'];
     $icon = help::icon();
-    $products = product::searchProduct($toSearch, (isset($_POST['pagination']) ? $_POST['pagination'] : 1), (isset($estado) ? $estado : 1));
+    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct($toSearch, $paginaInv, (isset($estado) ? $estado : 1), $porPaginaInv);
     $categorias = product::getCategory();
     $tallas = product::getTallas();
     $cat_precios = admin::getCategoriaPrecios();
@@ -388,6 +416,8 @@ class inventarioController extends view
     $paginationInfo =  $products;
     unset($paginationInfo['data']);
     $data["paginationInfo"] = $paginationInfo;
+    $data["paginacion"] = $this->datosPaginacionInventario($products, $paginaInv ?? 1, $porPaginaInv ?? 20);
+    $data["porPagina"] = $porPaginaInv ?? 20;
     $data["descuentos"] = $descuentos['data'];
     $data["cat_precios"] = $cat_precios['data'];
     $data["categorias"] = $categorias['data'];
@@ -401,10 +431,12 @@ class inventarioController extends view
     $toSearch = $_POST['toSearch'];
     $estado = $_POST['estado'];
     $icon = help::icon();
-    $products = product::searchProduct($toSearch, (isset($_POST['pagination']) ? $_POST['pagination'] : 1), $estado);
+    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct($toSearch, $paginaInv, $estado, $porPaginaInv);
     $paginationInfo =  $products;
     unset($paginationInfo['data']);
     $data["paginationInfo"] = $paginationInfo;
+    $data["paginacion"] = $this->datosPaginacionInventario($products, $paginaInv ?? 1, $porPaginaInv ?? 20);
+    $data["porPagina"] = $porPaginaInv ?? 20;
     $data["products"] = $products['data'];
     $data["icons"] =  $icon['icons'];
     echo view::renderElement('inventario/productosTableStock', $data);
@@ -543,3 +575,5 @@ class inventarioController extends view
     echo json_encode($result);
   }
 }
+
+

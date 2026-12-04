@@ -15,6 +15,26 @@ class clientesModel
         $con = new conexion();
         return $con->SQND("SELECT * FROM cliente");
     }
+
+    public static function getClientesPaginados($pagina = 1, $porPagina = 20, $busqueda = '')
+    {
+        $con = new conexion();
+        $porPagina = in_array((int) $porPagina, array(20, 50, 100), true) ? (int) $porPagina : 20;
+        $pagina = max(1, (int) $pagina);
+        $offset = ($pagina - 1) * $porPagina;
+        $busqueda = trim((string) $busqueda);
+        $where = '';
+        $params = array();
+        if ($busqueda !== '') {
+            $where = " WHERE (nombre LIKE :busqueda OR cedula LIKE :busqueda OR telefono LIKE :busqueda OR email LIKE :busqueda)";
+            $params[':busqueda'] = '%' . $busqueda . '%';
+        }
+        $cuenta = $con->SQR_ONEROW_PARAMS("SELECT COUNT(*) total FROM cliente" . $where, $params);
+        $total = (int) ($cuenta['data']['total'] ?? 0);
+        $sql = "SELECT * FROM cliente" . $where . " ORDER BY idcliente DESC LIMIT " . (int) $porPagina . " OFFSET " . (int) $offset;
+        $data = $con->SQND_PARAMS($sql, $params);
+        return array('data' => $data['data'], 'total' => $total, 'pagina' => $pagina, 'porPagina' => $porPagina);
+    }
     /**
      * Obtiene el cliente
      */

@@ -152,16 +152,40 @@ $("#bodyContent").on("click", "#clientes_edit_btnAddCliente", function (e) {
         })
         .catch(error => console.log(error))
 })
-$("#bodyContent").on("click", "#clientes_RefreshClientes", refreshClients)
+$("#bodyContent").on("click", "#clientes_RefreshClientes", function () {
+    refreshClients(1);
+})
+$("#bodyContent").on("click", "#clientes_Buscar", function () {
+    refreshClients(1);
+})
+$("#bodyContent").on("keypress", "#clientes_Search", function (event) {
+    if (event.charCode === 13) {
+        event.preventDefault();
+        refreshClients(1);
+    }
+})
+$("#bodyContent").on("change", "#clientesPorPagina", function () {
+    refreshClients(1);
+})
+$("#bodyContent").on("click", "#clientesTablaWrap .pagina-btn", function () {
+    const pagina = parseInt(this.dataset.page, 10) || 1;
+    refreshClients(pagina);
+})
 
-function refreshClients() {
+function refreshClients(pagina = 1) {
     let img = ` <div class = "loading"><img src ="/public/assets/img/loading.gif" ></div>`;
-    $(".loadTable").html('')
-    $(".loadTable").append(img)
-    fetch("clientes/refreshClients", {
-            method: "POST"
+    const contenedor = document.getElementById("clientesTablaWrap") || document.querySelector(".loadTable");
+    if (!contenedor) return;
+    $(contenedor).html(img);
+    const formData = new FormData();
+    formData.append("page", String(pagina));
+    formData.append("porPagina", document.getElementById("clientesPorPagina")?.value || "20");
+    formData.append("busqueda", document.getElementById("clientes_Search")?.value || "");
+    fetch("/clientes/refreshClients", {
+            method: "POST",
+            body: formData
         }).then(resp => resp.text())
         .then(resp => {
-            $(".loadTable").html(resp)
+            $(contenedor).html(resp);
         })
 }

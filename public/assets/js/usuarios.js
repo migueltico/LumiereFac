@@ -405,3 +405,43 @@ function SetNewUserPassword() {
 			//console.log(resp);
 		});
 }
+
+function cargarUsuarios(pagina = 1) {
+    const contenedor = document.getElementById("usuariosTablaWrap");
+    if (!contenedor) return;
+    contenedor.innerHTML = '<div class="loading"><img src="/public/assets/img/loading.gif" alt="Cargando"></div>';
+    const formData = new FormData();
+    formData.append("page", String(pagina));
+    formData.append("porPagina", document.getElementById("usuariosPorPagina")?.value || "20");
+    formData.append("busqueda", document.getElementById("usuarios_Search")?.value || "");
+    fetch("/usuarios/tabla", {
+        method: "POST",
+        body: formData,
+    })
+        .then((resp) => resp.text())
+        .then((html) => {
+            contenedor.innerHTML = html;
+        })
+        .catch(() => {
+            contenedor.innerHTML = '<div class="sec-empty">No se pudo cargar el listado de usuarios.</div>';
+        });
+}
+
+$("#bodyContent").on("click", "#usuario_RefreshUsuario", function () {
+    cargarUsuarios(1);
+});
+$("#bodyContent").on("click", "#usuarios_Buscar", function () {
+    cargarUsuarios(1);
+});
+$("#bodyContent").on("keypress", "#usuarios_Search", function (event) {
+    if (event.charCode === 13) {
+        event.preventDefault();
+        cargarUsuarios(1);
+    }
+});
+$("#bodyContent").on("change", "#usuariosPorPagina", function () {
+    cargarUsuarios(1);
+});
+$("#bodyContent").on("click", "#usuariosTablaWrap .pagina-btn", function () {
+    cargarUsuarios(parseInt(this.dataset.page, 10) || 1);
+});

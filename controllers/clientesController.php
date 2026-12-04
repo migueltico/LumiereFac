@@ -19,12 +19,38 @@ class clientesController extends view
 
 {
 
+    private function paginaActual()
+    {
+        return max(1, (int) ($_POST['page'] ?? 1));
+    }
+
+    private function porPagina()
+    {
+        $valor = (int) ($_POST['porPagina'] ?? 20);
+        return in_array($valor, array(20, 50, 100), true) ? $valor : 20;
+    }
+
+    private function datosPaginacion($total, $pagina, $porPagina)
+    {
+        return array(
+            'total' => max(0, (int) $total),
+            'pagina' => max(1, (int) $pagina),
+            'porPagina' => max(1, (int) $porPagina),
+        );
+    }
+
     public function index()
     {
         $icon = help::icon();
-        $clientes = cliente::getClientes();
+        $pagina = $this->paginaActual();
+        $porPagina = $this->porPagina();
+        $busqueda = trim((string) ($_POST['busqueda'] ?? ''));
+        $clientes = cliente::getClientesPaginados($pagina, $porPagina, $busqueda);
         $data["icons"] =  $icon['icons'];
         $data["clientes"] =  $clientes['data'];
+        $data["porPagina"] = $porPagina;
+        $data["busquedaClientes"] = $busqueda;
+        $data["paginacion"] = $this->datosPaginacion($clientes['total'], $pagina, $porPagina);
         echo view::renderElement('clientes/clientes', $data);
     }
     public function getClienteById()
@@ -76,9 +102,15 @@ class clientesController extends view
     public function refreshClients()
     {
         $icon = help::icon();
-        $clientes = cliente::getClientes();
+        $pagina = $this->paginaActual();
+        $porPagina = $this->porPagina();
+        $busqueda = trim((string) ($_POST['busqueda'] ?? ''));
+        $clientes = cliente::getClientesPaginados($pagina, $porPagina, $busqueda);
         $data["icons"] =  $icon['icons'];
         $data["clientes"] =  $clientes['data'];
+        $data["porPagina"] = $porPagina;
+        $data["busquedaClientes"] = $busqueda;
+        $data["paginacion"] = $this->datosPaginacion($clientes['total'], $pagina, $porPagina);
         echo view::renderElement('clientes/clientesTable', $data);
     }
     public function searchClient()

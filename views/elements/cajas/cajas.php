@@ -581,8 +581,8 @@
 
                 <div class="cajas-filtro-panel">
                     <div id="cajasFiltroFecha"
-                         data-start="<?= htmlspecialchars($cajasRangoInicio ?? date('Y-m-d', strtotime('-1 month')), ENT_QUOTES, 'UTF-8') ?>"
-                         data-end="<?= htmlspecialchars($cajasRangoFin ?? date('Y-m-d'), ENT_QUOTES, 'UTF-8') ?>"></div>
+                         data-start="<?= htmlspecialchars($cajasRangoInicio ?? (new DateTime('now', new DateTimeZone('America/Costa_Rica')))->format('Y-m-d'), ENT_QUOTES, 'UTF-8') ?>"
+                         data-end="<?= htmlspecialchars($cajasRangoFin ?? (new DateTime('now', new DateTimeZone('America/Costa_Rica')))->format('Y-m-d'), ENT_QUOTES, 'UTF-8') ?>"></div>
 
                     <div class="cajas-filtros-secundarios">
                         <div class="cajas-usuario-filtro">

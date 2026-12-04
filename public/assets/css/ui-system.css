@@ -1561,3 +1561,37 @@ hr {
         }
     }
 }
+
+@media screen {
+    .inventario-paginacion-barra {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: .6rem;
+        margin: .5rem 0 .75rem;
+        padding: .5rem .65rem;
+        background: #f8fbfd;
+        border: 1px solid #e2eaf2;
+        border-radius: .5rem;
+        color: #607588;
+        font-size: .8rem;
+    }
+    .inventario-paginacion-barra label {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        margin: 0;
+        color: #718395;
+        font-size: .67rem;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+    }
+    .inventario-paginacion-barra select {
+        width: auto;
+        min-width: 125px;
+    }
+    .paginacion-inventario {
+        margin-top: .2rem;
+    }
+}
