@@ -56,8 +56,9 @@ class conexion
 				);
 			}
 		} catch (\PDOException $e) {
-			echo 'Error al conectarse con la base de datos: ' . $e->getMessage();
-			exit;
+			// No imprimir credenciales ni terminar el proceso: quien llama
+			// puede revertir/compensar y el manejador global responde 500.
+			throw new \RuntimeException('No se pudo conectar con la base de datos.', 0, $e);
 		}
 	}
 	/**

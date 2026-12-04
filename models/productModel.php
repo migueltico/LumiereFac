@@ -124,57 +124,86 @@ class productModel
         (uniqId, tiendaOrigen, tiendaTraslado, dbOrigen, dbTraslado, productos, comentario, idUserOrigen, aceptado, estado) 
         VALUES(:uniqId, :tiendaOrigen, :tiendaTraslado, :dbOrigen, :dbTraslado, :productos, :comentarios, :idUserOrigen, :aceptado, :estado )";
         try {
-            //code...
-
             $con = new conexion();
-            $result = $con->SPCALLNR($sql, $data);
-            $error = [];
-            $productoModificado = [];
-            if ($result['error'] == "00000") {
-                foreach ($productos as $producto) {
-                    $codigo = (string) ($producto['codigo'] ?? '');
-                    $cantidad = (int) ($producto['cantidad'] ?? 0);
-                    if ($codigo === '' || $cantidad <= 0) {
-                        return array('error' => 'TRASLADO_DATOS', 'dbTraslate' => 'FAIL');
-                    }
-                    $resultP = $con->SQ(
-                        "UPDATE producto SET stock = stock - :cantidad WHERE codigo = :codigo",
-                        array(':cantidad' => $cantidad, ':codigo' => $codigo)
-                    );
+            $uniqId = (string) $data[':uniqId'];
+            $productoModificado = array();
 
-                    if ($resultP['error'] != "00000") {
-                        $error["error"] = true;
-                        $error[$producto['descripcion']] = $resultP['error'];
-                    } else {
-                        $error["error"] = false;
-                        $error[$producto['descripcion']] = true;
-                        $productoModificado[$producto['descripcion']] = $cantidad;
-                    }
+            // Validar todo antes de tocar stock. Un traslado no puede dejar
+            // cantidades inválidas ni stock negativo en la tienda origen.
+            if (!is_array($productos) || empty($productos)) {
+                return array('error' => true, 'dbTraslate' => 'FAIL', 'msg' => 'El traslado no tiene productos.', 'data' => array('id' => $uniqId));
+            }
+            foreach ($productos as $producto) {
+                $codigo = (string) ($producto['codigo'] ?? '');
+                $cantidad = (int) ($producto['cantidad'] ?? 0);
+                if ($codigo === '' || $cantidad <= 0) {
+                    return array('error' => true, 'dbTraslate' => 'FAIL', 'msg' => 'Hay un producto inválido en el traslado.', 'data' => array('id' => $uniqId));
+                }
+                $stock = $con->SQR_ONEROW_PARAMS(
+                    "SELECT stock FROM producto WHERE codigo = :codigo LIMIT 1",
+                    array(':codigo' => $codigo)
+                );
+                if ((int) ($stock['rows'] ?? 0) !== 1 || (int) $stock['data']['stock'] < $cantidad) {
+                    return array('error' => true, 'dbTraslate' => 'FAIL', 'msg' => 'Stock insuficiente para el producto ' . $codigo . '.', 'data' => array('id' => $uniqId));
                 }
             }
 
-            if (!$error["error"]) {
-                $con2 = new conexion($dbTraslado);
-                $sql2 = "INSERT INTO traslados 
-        (uniqId, tiendaOrigen, tiendaTraslado, dbOrigen, dbTraslado, productos, comentario, idUserOrigen, aceptado, estado) 
-        VALUES(:uniqId, :tiendaOrigen, :tiendaTraslado, :dbOrigen, :dbTraslado, :productos, :comentarios, :idUserOrigen, :aceptado, :estado )";
-                $result2 = $con2->SPCALLNR($sql, $data);
+            $result = $con->SPCALLNR($sql, $data);
+            if (($result['error'] ?? '') != '00000') {
+                return array('error' => true, 'dbTraslate' => 'FAIL', 'msg' => 'No se pudo crear el traslado en origen.', 'data' => array('id' => $uniqId));
             }
-            if ($result2['error'] != "00000") {
-                $error['dbTraslate'] = "FAIL";
-            } else {
-                $error['dbTraslate'] = "SUCCESS";
-                admin::saveLog(
-                    "Traslado",
-                    "Inventario",
-                    "Se actualizo la cantida del producto(s) por razones de Traslado",
-                    json_encode(["productos" => $productoModificado, "Tienda" => $tiendaTraslado]),
-                    $_SESSION['id']
+
+            foreach ($productos as $producto) {
+                $codigo = (string) $producto['codigo'];
+                $cantidad = (int) $producto['cantidad'];
+                $resultP = $con->SQ(
+                    "UPDATE producto SET stock = stock - :cantidad WHERE codigo = :codigo AND stock >= :cantidad",
+                    array(':cantidad' => $cantidad, ':codigo' => $codigo)
                 );
+                if (($resultP['error'] ?? '') != '00000') {
+                    // Compensar lo ya descontado y borrar el encabezado.
+                    foreach ($productoModificado as $modificado) {
+                        $con->SQ(
+                            "UPDATE producto SET stock = stock + :cantidad WHERE codigo = :codigo",
+                            array(':cantidad' => (int) $modificado['cantidad'], ':codigo' => (string) $modificado['codigo'])
+                        );
+                    }
+                    $con->SQ("DELETE FROM traslados WHERE uniqId = :id", array(':id' => $uniqId));
+                    return array('error' => true, 'dbTraslate' => 'FAIL', 'msg' => 'No se pudo descontar el stock en origen.', 'data' => array('id' => $uniqId));
+                }
+                $productoModificado[] = array('codigo' => $codigo, 'cantidad' => $cantidad, 'descripcion' => (string) ($producto['descripcion'] ?? ''));
             }
-            return $error;
+
+            try {
+                $con2 = new conexion($dbTraslado);
+                $result2 = $con2->SPCALLNR($sql, $data);
+            } catch (\Throwable $th) {
+                $result2 = array('error' => 'DB_DESTINO', 'msg' => $th->getMessage());
+            }
+
+            if (($result2['error'] ?? '') != '00000') {
+                // La base destino falló: devolver todo el stock en origen y
+                // eliminar el encabezado que había quedado creado.
+                foreach ($productoModificado as $modificado) {
+                    $con->SQ(
+                        "UPDATE producto SET stock = stock + :cantidad WHERE codigo = :codigo",
+                        array(':cantidad' => (int) $modificado['cantidad'], ':codigo' => (string) $modificado['codigo'])
+                    );
+                }
+                $con->SQ("DELETE FROM traslados WHERE uniqId = :id", array(':id' => $uniqId));
+                return array('error' => true, 'dbTraslate' => 'FAIL', 'msg' => 'La tienda destino no respondió. No se descontó stock.', 'data' => array('id' => $uniqId));
+            }
+
+            admin::saveLog(
+                "Traslado",
+                "Inventario",
+                "Se actualizó la cantidad del producto(s) por razones de Traslado",
+                json_encode(array("productos" => $productoModificado, "Tienda" => $tiendaTraslado)),
+                $_SESSION['id']
+            );
+            return array('error' => false, 'dbTraslate' => 'SUCCESS', 'data' => array('id' => $uniqId));
         } catch (\Throwable $th) {
-            return ["error" => $th->getMessage(), "data" => array($dbOrigen, $tiendaTraslado, $productos, $comentarios, $dbTraslado)];
+            return array('error' => true, 'dbTraslate' => 'FAIL', 'msg' => $th->getMessage(), 'data' => array('id' => (string) ($data[':uniqId'] ?? '')));
         }
     }
 
