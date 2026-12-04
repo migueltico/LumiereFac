@@ -132,3 +132,28 @@ php tools/test_hacienda_core.php
 ```
 
 Verifica claves, consecutivos, XML de FE/TE/NC/ND, referencias y cifrado de secretos. No usa certificado ni envía a Hacienda.
+
+## Prueba con certificado nuevo
+
+Se probó el certificado nuevo del sandbox (persona física, vigente) con sus
+credenciales ATV correspondientes. Hacienda ya reconoce al emisor y la firma.
+Durante la prueba se corrigieron estos puntos del XML:
+
+- Orden de `Identificacion` / `NombreComercial` en emisor y receptor.
+- `Telefono` como estructura con `CodigoPais` y `NumTelefono`.
+- Nodos `Impuesto` obligatorios incluso en líneas exentas.
+- Nombres XSD `TotalServNoSujeto`, `TotalMercNoSujeta`, `TotalNoSujeto`.
+- Clasificación de líneas gravadas/exentas por monto de impuesto, no por la
+  existencia del nodo.
+- Referencia y códigos de NC (`01`) y ND (`04`).
+
+La validación llegó hasta los datos registrales del emisor:
+
+> Los datos suministrados en provincia, cantón y distrito del emisor no
+> concuerdan con la información registrada en la Dirección General de
+> Tributación.
+
+La actividad económica registrada del contribuyente de prueba es `6201.0`
+(consultada en la API pública de Hacienda). Falta cargar la ubicación fiscal
+exacta del emisor (provincia, cantón, distrito y otras señas) para completar
+la aceptación. El XML ya no falla por firma, identidad, esquema ni totales.

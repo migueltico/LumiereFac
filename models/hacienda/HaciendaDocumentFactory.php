@@ -103,17 +103,22 @@ class HaciendaDocumentFactory
     private function emisor(array $f)
     {
         $cedula = preg_replace('/\D+/', '', (string) ($f['cedula_juridica'] ?? ''));
-        return array(
-            'nombre' => $this->texto($f['razon_social'] ?: $f['nombre_local'] ?: 'Lumiere', 100, 5),
-            'nombreComercial' => $f['nombre_local'] ?: null,
-            'identificacion' => array('tipo' => strlen($cedula) === 9 ? '01' : '02', 'numero' => $cedula),
-            'ubicacion' => array(
+        $otrasSenas = trim((string) ($this->config['otras_senas'] ?: ($f['emisor_direccion'] ?? '')));
+        $ubicacion = null;
+        if ($otrasSenas !== '') {
+            $ubicacion = array(
                 'provincia' => $this->config['provincia'] ?: '1',
                 'canton' => $this->config['canton'] ?: '01',
                 'distrito' => $this->config['distrito'] ?: '01',
                 'barrio' => $this->config['barrio'] ?: null,
-                'otrasSenas' => $this->config['otras_senas'] ?: ($f['emisor_direccion'] ?: 'Sin dirección registrada'),
-            ),
+                'otrasSenas' => $otrasSenas,
+            );
+        }
+        return array(
+            'nombre' => $this->texto($f['razon_social'] ?: $f['nombre_local'] ?: 'Lumiere', 100, 5),
+            'nombreComercial' => $f['nombre_local'] ?: null,
+            'identificacion' => array('tipo' => strlen($cedula) === 9 ? '01' : '02', 'numero' => $cedula),
+            'ubicacion' => $ubicacion,
             'telefono' => preg_replace('/\D+/', '', (string) ($f['emisor_telefono'] ?? '')),
             'correoElectronico' => $this->email($f['correo_info'] ?: $f['correo_venta'] ?: ''),
         );
@@ -166,7 +171,7 @@ class HaciendaDocumentFactory
                 'descuentos' => $descuento > 0 ? array(array('montoDescuento' => $descuento, 'codigoDescuento' => '99', 'naturalezaDescuento' => 'Descuento')) : array(),
                 'subTotal' => $subtotal,
                 'baseImponible' => $subtotal,
-                'impuestos' => $iva > 0 ? array(array('codigo' => '01', 'codigoTarifa' => '08', 'tarifa' => 13, 'montoImpuesto' => $impuesto)) : array(),
+                'impuestos' => array(array('codigo' => '01', 'codigoTarifa' => $iva > 0 ? '08' : '01', 'tarifa' => $iva > 0 ? 13 : 0, 'montoImpuesto' => $impuesto)),
                 'impuestoAsumidoEmisorFabrica' => 0,
                 'impuestoNeto' => $impuesto,
                 'montoTotalLinea' => round($subtotal + $impuesto, 2),
@@ -214,7 +219,7 @@ class HaciendaDocumentFactory
                 'montoTotal' => $monto,
                 'subTotal' => $monto,
                 'baseImponible' => $monto,
-                'impuestos' => $impuestoLinea > 0 ? array(array('codigo' => '01', 'codigoTarifa' => '08', 'tarifa' => $tarifaIva, 'montoImpuesto' => $impuestoLinea)) : array(),
+                'impuestos' => array(array('codigo' => '01', 'codigoTarifa' => $impuestoLinea > 0 ? '08' : '01', 'tarifa' => $impuestoLinea > 0 ? $tarifaIva : 0, 'montoImpuesto' => $impuestoLinea)),
                 'impuestoAsumidoEmisorFabrica' => 0,
                 'impuestoNeto' => $impuestoLinea,
                 'montoTotalLinea' => round($monto + $impuestoLinea, 2),
@@ -235,8 +240,11 @@ class HaciendaDocumentFactory
             $totalVenta += $l['montoTotal'];
             $totalNeto += $l['subTotal'];
             foreach ($l['descuentos'] as $d) $totalDescuento += $d['montoDescuento'];
-            foreach ($l['impuestos'] as $i) $totalImpuesto += $i['montoImpuesto'];
-            if (!empty($l['impuestos'])) $gravado += $l['subTotal']; else $exento += $l['subTotal'];
+            $impuestoLinea = 0.0;
+            foreach ($l['impuestos'] as $i) $impuestoLinea += $i['montoImpuesto'];
+            $totalImpuesto += $impuestoLinea;
+            // Una línea con tarifa 0 no es gravada aunque lleve el nodo Impuesto.
+            if ($impuestoLinea > 0) $gravado += $l['subTotal']; else $exento += $l['subTotal'];
         }
         $envio = (float) ($factura['monto_envio'] ?? 0);
         $total = round($totalNeto + $totalImpuesto + $envio, 2);
@@ -250,8 +258,11 @@ class HaciendaDocumentFactory
             'tipoCambio' => 1,
             'totalServGravados' => 0,
             'totalServExentos' => 0,
+            'totalServNoSuj' => 0,
+            'totalNoSuj' => 0,
             'totalMercanciasGravadas' => $gravado,
             'totalMercanciasExentas' => $exento,
+            'totalMercanciasNoSuj' => 0,
             'totalGravado' => $gravado,
             'totalExento' => $exento,
             'totalVenta' => $totalVenta,

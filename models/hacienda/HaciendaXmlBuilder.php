@@ -49,13 +49,13 @@ class HaciendaXmlBuilder
     {
         return '<Emisor>'
             . $this->tag('Nombre', $e['nombre'])
-            . (!empty($e['nombreComercial']) ? $this->tag('NombreComercial', $e['nombreComercial']) : '')
             . '<Identificacion>'
             . $this->tag('Tipo', $e['identificacion']['tipo'])
             . $this->tag('Numero', $e['identificacion']['numero'])
             . '</Identificacion>'
+            . (!empty($e['nombreComercial']) ? $this->tag('NombreComercial', $e['nombreComercial']) : '')
             . $this->buildUbicacion($e['ubicacion'] ?? null)
-            . (!empty($e['telefono']) ? $this->tag('Telefono', $e['telefono']) : '')
+            . $this->buildTelefono($e['telefono'] ?? '')
             . (!empty($e['correoElectronico']) ? $this->tag('CorreoElectronico', $e['correoElectronico']) : '')
             . '</Emisor>';
     }
@@ -64,15 +64,23 @@ class HaciendaXmlBuilder
     {
         return '<Receptor>'
             . $this->tag('Nombre', $r['nombre'])
-            . (!empty($r['nombreComercial']) ? $this->tag('NombreComercial', $r['nombreComercial']) : '')
             . '<Identificacion>'
             . $this->tag('Tipo', $r['identificacion']['tipo'])
             . $this->tag('Numero', $r['identificacion']['numero'])
             . '</Identificacion>'
+            . (!empty($r['nombreComercial']) ? $this->tag('NombreComercial', $r['nombreComercial']) : '')
             . $this->buildUbicacion($r['ubicacion'] ?? null)
-            . (!empty($r['telefono']) ? $this->tag('Telefono', $r['telefono']) : '')
+            . $this->buildTelefono($r['telefono'] ?? '')
             . (!empty($r['correoElectronico']) ? $this->tag('CorreoElectronico', $r['correoElectronico']) : '')
             . '</Receptor>';
+    }
+
+    private function buildTelefono($telefono)
+    {
+        $digitos = preg_replace('/\D+/', '', (string) $telefono);
+        if ($digitos === '') return '';
+        $pais = strlen($digitos) > 8 ? '506' : '506';
+        return '<Telefono>' . $this->tag('CodigoPais', $pais) . $this->tag('NumTelefono', substr($digitos, -20)) . '</Telefono>';
     }
 
     private function buildUbicacion($ubicacion)
@@ -141,13 +149,13 @@ class HaciendaXmlBuilder
         foreach (array(
             'TotalServGravados' => 'totalServGravados',
             'TotalServExentos' => 'totalServExentos',
-            'TotalServNoSuj' => 'totalServNoSuj',
+            'TotalServNoSujeto' => 'totalServNoSuj',
             'TotalMercanciasGravadas' => 'totalMercanciasGravadas',
             'TotalMercanciasExentas' => 'totalMercanciasExentas',
-            'TotalMercanciasNoSuj' => 'totalMercanciasNoSuj',
+            'TotalMercNoSujeta' => 'totalMercanciasNoSuj',
             'TotalGravado' => 'totalGravado',
             'TotalExento' => 'totalExento',
-            'TotalNoSuj' => 'totalNoSuj',
+            'TotalNoSujeto' => 'totalNoSuj',
         ) as $tag => $key) {
             if (array_key_exists($key, $r)) $xml .= $this->tag($tag, $this->fmt($r[$key]));
         }
