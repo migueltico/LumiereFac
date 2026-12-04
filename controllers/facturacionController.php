@@ -126,13 +126,16 @@ class facturacionController extends view
     }
     /**
      * Valida el rango de fechas del historial de cajas.
-     * Por defecto abre el día actual de Costa Rica. Máximo 2 años por consulta.
+     * Por defecto abre el mes actual de Costa Rica. Máximo 2 años por consulta.
      */
     private function rangoCajas($inicioRaw, $finRaw)
     {
         // El corte de cajas se maneja en la zona horaria de Costa Rica,
         // sin depender de la zona configurada en el servidor.
-        $hoy = (new \DateTime('now', new \DateTimeZone('America/Costa_Rica')))->format('Y-m-d');
+        $hoyObj = new \DateTime('now', new \DateTimeZone('America/Costa_Rica'));
+        $hoy = $hoyObj->format('Y-m-d');
+        $inicioMes = $hoyObj->format('Y-m-01');
+        $finMes = $hoyObj->format('Y-m-t');
         $inicio = trim((string) $inicioRaw);
         $fin = trim((string) $finRaw);
         $error = '';
@@ -143,11 +146,11 @@ class facturacionController extends view
             return $d && $d->format('Y-m-d') === $fecha;
         };
 
-        if ($inicio === '') $inicio = $hoy;
-        if ($fin === '') $fin = $hoy;
+        if ($inicio === '') $inicio = $inicioMes;
+        if ($fin === '') $fin = $finMes;
 
         if (!$validaFecha($inicio) || !$validaFecha($fin)) {
-            return array('start' => $hoy, 'end' => $hoy, 'error' => 'Las fechas no son válidas.');
+            return array('start' => $inicioMes, 'end' => $finMes, 'error' => 'Las fechas no son válidas.');
         }
         if ($inicio > $fin) {
             return array('start' => $inicio, 'end' => $fin, 'error' => 'La fecha inicial no puede ser mayor que la final.');
