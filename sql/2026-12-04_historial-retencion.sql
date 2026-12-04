@@ -90,3 +90,7 @@ BEGIN
     GROUP BY DATE(creado_el), COALESCE(accion, ''), COALESCE(modulo, '');
 END//
 DELIMITER ;
+
+-- La tabla en línea se mantiene comprimida porque `datos` es texto JSON.
+-- Si MySQL rechaza esta opción, se puede omitir: el archivado funciona igual.
+ALTER TABLE log ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8;
