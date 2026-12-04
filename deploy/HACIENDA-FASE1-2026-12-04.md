@@ -81,3 +81,25 @@ exceder los 128 MB de PHP.
 5. Definir si se usará factura o tiquete según el tipo de cliente.
 6. Activar el worker solo después de validar aceptación.
 7. No desplegar a producción sin aprobación.
+
+## Certificado del repo de referencia
+
+Se buscaron todos los `.p12` disponibles en `C:\Proyectos\Xynap` (fuera de
+`node_modules`). Hay tres copias del mismo archivo:
+
+- `invoice-service/certificates/certificado.p12`
+- `Xynap core Factura electronica/API/certificates/certificado.p12`
+- `xynap-appointments-qa/apps/invoice-service/certificates/certificado.p12`
+
+Las tres tienen el mismo SHA-256 y corresponden a la persona física
+`CPF-02-0641-0175` / `KEYLIN MARINA ESQUIVEL CASTRILLO`, no a
+`LUMIERECOMPAGNIE SRL`. Además, Hacienda staging responde que ese certificado
+está **revocado**.
+
+Conclusión:
+
+- El certificado del repo sirvió para validar que el firmador PHP y el envío
+  funcionan.
+- No sirve para emitir facturas de Lumiere: pertenece a otro contribuyente.
+- Para completar una aceptación real de Lumiere hace falta un certificado de
+  pruebas emitido a nombre de Lumiere (`3-102-809405`).
