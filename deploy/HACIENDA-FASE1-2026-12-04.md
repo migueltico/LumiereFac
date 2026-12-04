@@ -66,6 +66,9 @@ La pantalla tiene:
   nada.
 - **Asignar sugeridos**: asigna los códigos a productos que no tengan CABYS.
 
+En la copia local quedaron asignados los **14.760 productos** (incluyendo inactivos);
+22 sin categoría se resolvieron por descripción y corrección manual.
+
 La asignación es revisable. No se ejecutó masivamente en las pruebas para no
 modificar los 4.532 productos de la copia local sin revisión.
 
@@ -169,6 +172,43 @@ Para miles de productos se usan asignación por categoría, sugerencias masivas
 y revisión de excepciones; no se escriben uno por uno. La importación CSV
 masiva queda como siguiente mejora.
 
+## Correo y PDF
+
+El módulo ya tiene configuración SMTP y envío de comprobantes:
+
+- Servidor, puerto y seguridad TLS/SSL.
+- Usuario y contraseña cifrada.
+- Remitente y nombre visible (Lumiere).
+- Reply-To.
+- Correo de prueba.
+- Adjuntar XML.
+- Adjuntar PDF.
+- Enviar automáticamente al aceptar Hacienda.
+
+El envío no se puede habilitar sin un test exitoso. Si se cambia el servidor, el
+usuario, el remitente o la contraseña, la validación se reinicia.
+
+El PDF se genera con Dompdf a partir de la factura y se adjunta solo si está
+configurado. El correo se puede enviar manualmente desde cada documento o de
+forma automática al pasar a aceptado. Los documentos con envío fallido guardan
+el error para reintentar.
+
+La configuración local se probó contra SMTP2GO con un correo real. Las
+credenciales no están en el repositorio.
+
+## Guía integrada
+
+En la pantalla de Hacienda hay un botón **Guía** que abre
+`/hacienda/guia` con:
+
+- Modos de operación.
+- Orden de configuración.
+- Consecutivos y conflictos por facturación externa.
+- CABYS.
+- Correo y PDF.
+- Errores frecuentes.
+- Reglas de oro.
+
 ## Cómo se usa
 
 1. Facturación → Hacienda.
@@ -248,15 +288,28 @@ actividad `6201.0` y la dirección registrada.
 - Los datos temporales de la prueba se restauraron y se eliminaron.
 - No se tocó producción.
 
+## Estado local después de las últimas pruebas
+
+- **CABYS:** 14.760 de 14.760 productos con código asignado en la copia local.
+- **Catálogo CABYS:** 28 códigos reales, ampliable con validación de Hacienda.
+- **Correo:** configuración SMTP2GO guardada, test real exitoso y validación activa.
+- **Envío automático:** disponible y apagado por defecto; se activa en la pantalla.
+- **Adjuntos:** XML y PDF opcionales; probados con un correo real.
+- **PDF:** generado con Dompdf y descargable desde el documento.
+- **Guía:** disponible en `/hacienda/guia`.
+- **Secretos:** la contraseña SMTP está cifrada en la base; no está en el repositorio.
+- **Producción:** intacta; no se desplegó nada.
+
 ## Pendientes antes de producción
 
-1. Cargar el CABYS real de cada producto; el código genérico es solo para pruebas.
-2. Emitir el certificado de producción del emisor real; el certificado actual es personal de sandbox.
+1. Revisar los CABYS asignados y que el IVA de cada producto coincida con el CABYS.
+2. Cargar los datos y el certificado de producción del emisor real.
 3. Probar con una factura real de Lumiere, no con datos temporalmente ajustados.
 4. Definir cuándo se emite factura y cuándo tiquete según el cliente.
-5. Activar el worker y el envío automático después de validar en producción.
-6. Agregar PDF/QR y envío por correo como siguientes mejoras.
-7. No desplegar a producción sin aprobación.
+5. Definir el consecutivo inicial de producción y activar el worker.
+6. Implementar QR en el PDF si se requiere para la entrega al cliente.
+7. Verificar SPF/DKIM/DMARC del remitente antes de envíos masivos.
+8. No desplegar a producción sin aprobación explícita.
 
 ## Automatización de notas
 

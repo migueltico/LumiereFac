@@ -17,9 +17,12 @@ foreach ($certificados as $cert) {
             <h3 class="mb-1"><i class="bi bi-receipt-cutoff"></i> Facturación electrónica</h3>
             <p class="text-muted mb-0">Hacienda CR v4.4 · ambiente de <?= (($config['ambiente'] ?? 'staging') === 'production') ? 'producción' : 'pruebas' ?> · envío manual.</p>
         </div>
+        <div class="d-flex align-items-center">
+            <a class="btn btn-sm btn-outline-secondary mr-2" href="/hacienda/guia"><i class="bi bi-question-circle"></i> Guía</a>
         <span class="badge <?= !empty($config['habilitado']) ? 'badge-success' : 'badge-secondary' ?>">
-            <?= !empty($config['habilitado']) ? 'Habilitado' : 'Deshabilitado' ?>
-        </span>
+                <?= !empty($config['habilitado']) ? 'Habilitado' : 'Deshabilitado' ?>
+            </span>
+        </div>
     </div>
 
     <div class="alert alert-warning small">
@@ -176,6 +179,44 @@ foreach ($certificados as $cert) {
                     </form>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+            <div><strong>Correo al cliente</strong> <small class="text-muted">SMTP con remitente propio. El envío automático queda apagado hasta validar.</small></div>
+            <div>
+                <span class="badge <?= !empty($config['email_validado']) ? 'badge-success' : 'badge-secondary' ?>"><?= !empty($config['email_validado']) ? 'Validado' : 'Sin validar' ?></span>
+                <span class="badge <?= !empty($config['email_habilitado']) ? 'badge-success' : 'badge-secondary' ?>"><?= !empty($config['email_habilitado']) ? 'Habilitado' : 'Deshabilitado' ?></span>
+            </div>
+        </div>
+        <div class="card-body">
+            <form id="hdaEmailForm">
+                <div class="form-row">
+                    <div class="form-group col-md-3"><label>Servidor SMTP</label><input class="form-control form-control-sm" name="email_host" value="<?= htmlspecialchars($config['email_host'] ?? 'mail.smtp2go.com', ENT_QUOTES, 'UTF-8') ?>" placeholder="mail.smtp2go.com"></div>
+                    <div class="form-group col-md-1"><label>Puerto</label><input class="form-control form-control-sm" name="email_port" value="<?= htmlspecialchars((string) ($config['email_port'] ?? 587), ENT_QUOTES, 'UTF-8') ?>"></div>
+                    <div class="form-group col-md-2"><label>Seguridad</label><select class="form-control form-control-sm" name="email_security"><option value="tls" <?= (($config['email_security'] ?? 'tls') === 'tls') ? 'selected' : '' ?>>TLS / STARTTLS</option><option value="ssl" <?= (($config['email_security'] ?? '') === 'ssl') ? 'selected' : '' ?>>SSL</option><option value="none" <?= (($config['email_security'] ?? '') === 'none') ? 'selected' : '' ?>>Sin cifrado</option></select></div>
+                    <div class="form-group col-md-3"><label>Usuario SMTP</label><input class="form-control form-control-sm" name="email_usuario" value="<?= htmlspecialchars($config['email_usuario'] ?? '', ENT_QUOTES, 'UTF-8') ?>" autocomplete="off"></div>
+                    <div class="form-group col-md-3"><label>Contraseña SMTP</label><input type="password" class="form-control form-control-sm" name="email_password" placeholder="<?= !empty($config['email_password_encrypted']) ? 'Dejar vacío para conservar' : 'Contraseña SMTP' ?>" autocomplete="new-password"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-md-3"><label>Remitente (correo)</label><input class="form-control form-control-sm" name="email_from" value="<?= htmlspecialchars($config['email_from'] ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="facturas@tudominio.com"></div>
+                    <div class="form-group col-md-3"><label>Nombre visible</label><input class="form-control form-control-sm" name="email_from_name" value="<?= htmlspecialchars($config['email_from_name'] ?? 'Lumiere', ENT_QUOTES, 'UTF-8') ?>"></div>
+                    <div class="form-group col-md-3"><label>Reply-To</label><input class="form-control form-control-sm" name="email_reply_to" value="<?= htmlspecialchars($config['email_reply_to'] ?? '', ENT_QUOTES, 'UTF-8') ?>"></div>
+                    <div class="form-group col-md-3"><label>Correo de prueba</label><input class="form-control form-control-sm" name="email_test_to" value="<?= htmlspecialchars($config['email_test_to'] ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="tu-correo@gmail.com"></div>
+                </div>
+                <div class="form-row align-items-center">
+                    <div class="form-group col-md-3"><div class="custom-control custom-checkbox"><input type="checkbox" class="custom-control-input" id="hdaEmailXml" name="email_adjuntar_xml" <?= !empty($config['email_adjuntar_xml']) ? 'checked' : '' ?>><label class="custom-control-label" for="hdaEmailXml">Adjuntar XML</label></div></div>
+                    <div class="form-group col-md-3"><div class="custom-control custom-checkbox"><input type="checkbox" class="custom-control-input" id="hdaEmailPdf" name="email_adjuntar_pdf" <?= !empty($config['email_adjuntar_pdf']) ? 'checked' : '' ?>><label class="custom-control-label" for="hdaEmailPdf">Adjuntar PDF</label></div></div>
+                    <div class="form-group col-md-3"><div class="custom-control custom-checkbox"><input type="checkbox" class="custom-control-input" id="hdaEmailAuto" name="email_automatico" <?= !empty($config['email_automatico']) ? 'checked' : '' ?>><label class="custom-control-label" for="hdaEmailAuto">Enviar automáticamente al aceptar</label></div></div>
+                    <div class="form-group col-md-6 text-right">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="hdaEmailGuardar"><i class="bi bi-save"></i> Guardar correo</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="hdaEmailProbar"><i class="bi bi-envelope-check"></i> Testear correo</button>
+                        <button type="button" class="btn btn-sm btn-outline-success" id="hdaEmailHabilitar" data-habilitado="<?= !empty($config['email_habilitado']) ? 1 : 0 ?>"><i class="bi bi-toggle-on"></i> <?= !empty($config['email_habilitado']) ? 'Deshabilitar' : 'Habilitar' ?> envío</button>
+                    </div>
+                </div>
+            </form>
+            <small class="text-muted">Para SMTP2GO: servidor <code>mail.smtp2go.com</code>, puerto 587 con TLS. El remitente debe ser de un dominio verificado en el proveedor. El nombre visible puede ser “Lumiere”.</small>
         </div>
     </div>
 
@@ -380,6 +421,10 @@ foreach ($certificados as $cert) {
                                 <?php endif; ?>
                                 <?php if (!empty($doc['respuesta_xml'])) : ?>
                                     <a class="btn btn-sm btn-outline-info" href="/hacienda/descargar?idfe=<?= (int) $doc['idfe'] ?>&archivo=respuesta" title="Respuesta de Hacienda"><i class="bi bi-reply"></i></a>
+                                <?php endif; ?>
+                                <?php if (in_array($doc['tipo'], array('FE', 'TE'), true) && !empty($doc['xml_firmado'])) : ?>
+                                    <a class="btn btn-sm btn-outline-secondary" href="/hacienda/pdfDocumento?idfe=<?= (int) $doc['idfe'] ?>" title="Descargar PDF"><i class="bi bi-file-earmark-pdf"></i></a>
+                                    <button class="btn btn-sm btn-outline-success hdaEnviarEmail" data-id="<?= (int) $doc['idfe'] ?>" data-correo="<?= htmlspecialchars((string) ($doc['cliente_email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" title="Enviar por correo"><i class="bi bi-envelope"></i></button>
                                 <?php endif; ?>
                                 <?php if (in_array($doc['estado'], array('firmado', 'error', 'enviado'), true)) : ?>
                                     <button class="btn btn-sm btn-outline-primary hdaEnviar" data-id="<?= (int) $doc['idfe'] ?>"><i class="bi bi-send"></i> Enviar</button>

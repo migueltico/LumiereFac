@@ -280,5 +280,78 @@
         } else if (confirm("¿Asignar CABYS por categoría?")) ejecutar();
     });
 
+    function emailFormData() {
+        return new FormData(document.getElementById("hdaEmailForm"));
+    }
+
+    $(document).on("click", "#hdaEmailGuardar", function () {
+        const boton = this;
+        boton.disabled = true;
+        post("/hacienda/guardarEmail", emailFormData())
+            .then(function (r) {
+                if (!r.ok || !r.json.estado) throw new Error(r.json.error || "No se pudo guardar el correo.");
+                aviso("Correo", "Configuración guardada. Ahora testeá el correo.", "success");
+                recargar();
+            })
+            .catch(function (e) { aviso("Correo", e.message, "error"); })
+            .finally(function () { boton.disabled = false; });
+    });
+
+    $(document).on("click", "#hdaEmailProbar", function () {
+        const boton = this;
+        const form = new FormData(document.getElementById("hdaEmailForm"));
+        const destino = (form.get("email_test_to") || "").trim();
+        if (!destino) { aviso("Correo", "Completá el correo de prueba.", "warning"); return; }
+        boton.disabled = true;
+        post("/hacienda/guardarEmail", form)
+            .then(function (r) {
+                if (!r.ok || !r.json.estado) throw new Error(r.json.error || "No se pudo guardar la configuración.");
+                const fd = new FormData();
+                fd.append("email_test_to", destino);
+                return post("/hacienda/probarEmail", fd);
+            })
+            .then(function (r) {
+                if (!r.ok || !r.json.estado) throw new Error(r.json.error || "No se pudo enviar la prueba.");
+                aviso("Correo", "Prueba enviada. Revisá la bandeja del destinatario.", "success");
+                recargar();
+            })
+            .catch(function (e) { aviso("Correo", e.message, "error"); })
+            .finally(function () { boton.disabled = false; });
+    });
+
+    $(document).on("click", "#hdaEmailHabilitar", function () {
+        const boton = this;
+        const fd = new FormData();
+        fd.append("habilitado", boton.dataset.habilitado === "1" ? "0" : "1");
+        post("/hacienda/habilitarEmail", fd)
+            .then(function (r) {
+                if (!r.ok || !r.json.estado) throw new Error(r.json.error || "No se pudo habilitar.");
+                aviso("Correo", boton.dataset.habilitado === "1" ? "Correo deshabilitado." : "Correo habilitado.", "success");
+                recargar();
+            })
+            .catch(function (e) { aviso("Correo", e.message, "error"); })
+            .finally(function () { boton.disabled = false; });
+    });
+
+    $(document).on("click", ".hdaEnviarEmail", function () {
+        const boton = this;
+        const id = boton.dataset.id;
+        const sugerido = boton.dataset.correo || "";
+        const correo = prompt("Correo del destinatario:", sugerido);
+        if (correo === null) return;
+        if (!correo.trim()) { aviso("Correo", "Ingresá un destinatario.", "warning"); return; }
+        boton.disabled = true;
+        const fd = new FormData();
+        fd.append("idfe", id);
+        fd.append("correo", correo.trim());
+        post("/hacienda/enviarEmail", fd)
+            .then(function (r) {
+                if (!r.ok || !r.json.estado) throw new Error(r.json.error || "No se pudo enviar.");
+                aviso("Correo", "Correo enviado.", "success");
+            })
+            .catch(function (e) { aviso("Correo", e.message, "error"); })
+            .finally(function () { boton.disabled = false; });
+    });
+
     $(document).on("click", "#hdaRefrescar", function () { recargar(); });
 })(jQuery);

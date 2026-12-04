@@ -42,6 +42,12 @@ class haciendaController
         ));
     }
 
+    public function guia()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        echo view::renderElement('hacienda/guia', array());
+    }
+
     public function guardarConfig()
     {
         if (!$this->permitido()) { $this->denegar(); return; }
@@ -105,6 +111,77 @@ class haciendaController
         } catch (\Throwable $e) {
             http_response_code(422);
             echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function guardarEmail()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $res = (new HaciendaRepository())->saveEmailConfig($_POST, (int) ($_SESSION['id'] ?? 0));
+            if (empty($res['estado'])) throw new \RuntimeException($res['error'] ?? 'No se pudo guardar el correo.');
+            echo json_encode(array('estado' => true));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function probarEmail()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $destino = trim((string) ($_POST['email_test_to'] ?? ''));
+            $res = (new \models\hacienda\HaciendaMailService())->probar($destino);
+            if (empty($res['estado'])) throw new \RuntimeException($res['error'] ?? 'No se pudo enviar la prueba.');
+            echo json_encode(array('estado' => true, 'mensaje' => 'Correo de prueba enviado.'));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function habilitarEmail()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $res = (new HaciendaRepository())->setEmailHabilitado(!empty($_POST['habilitado']));
+            if (empty($res['estado'])) throw new \RuntimeException($res['error'] ?? 'No se pudo habilitar.');
+            echo json_encode(array('estado' => true));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function enviarEmail()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $res = (new \models\hacienda\HaciendaMailService())->enviarDocumento((int) ($_POST['idfe'] ?? 0), trim((string) ($_POST['correo'] ?? '')));
+            if (empty($res['estado'])) throw new \RuntimeException($res['error'] ?? 'No se pudo enviar.');
+            echo json_encode(array('estado' => true, 'mensaje' => 'Correo enviado.'));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function pdfDocumento()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        try {
+            $pdf = (new \models\hacienda\HaciendaPdf())->generar((int) ($_GET['idfe'] ?? 0));
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: attachment; filename="' . $pdf['filename'] . '"');
+            echo $pdf['pdf'];
+        } catch (\Throwable $e) {
+            http_response_code(404);
+            echo $e->getMessage();
         }
     }
 

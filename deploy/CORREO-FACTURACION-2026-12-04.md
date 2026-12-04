@@ -1,10 +1,11 @@
 # Correo para comprobantes electrónicos
 
-## Situación actual
+## Estado actual
 
-Lumiere todavía no tiene un emisor de correo configurado. Hacienda **no envía**
-los correos al cliente: el sistema que factura debe enviar el XML firmado (y
-eventualmente el PDF).
+Ya existe un módulo de correo SMTP en Lumiere. Hacienda **no envía** los correos
+al cliente: el sistema que factura envía el XML firmado y, opcionalmente, el PDF.
+
+La configuración local se validó con SMTP2GO y un correo real de prueba.
 
 ## Cómo lograr que llegue como “Lumiere” desde otro dominio
 
@@ -47,7 +48,7 @@ Recomendación práctica para Lumiere: **Brevo o Resend**, con un subdominio
 propio. Si ya tienen Google Workspace o Zoho, también se puede usar su SMTP,
 pero para facturación masiva conviene un proveedor transaccional.
 
-## Qué haría falta en el módulo
+## Lo que ya está implementado
 
 Agregar una sección **Correo** dentro de Hacienda:
 
@@ -61,6 +62,9 @@ Agregar una sección **Correo** dentro de Hacienda:
 - Adjuntar PDF cuando esté implementado.
 - Enviar automáticamente al aceptar Hacienda.
 - Reintentar y registrar el resultado del envío.
+
+La habilitación exige un test exitoso. Cambios de servidor, usuario, remitente
+o contraseña reinician la validación.
 
 ## Importante
 

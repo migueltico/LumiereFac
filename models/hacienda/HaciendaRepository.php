@@ -226,9 +226,10 @@ class HaciendaRepository
     public function documentos($limit = 100)
     {
         $limit = max(1, min(500, (int) $limit));
-        return $this->con->SQND("SELECT d.*, f.consecutivo AS factura_consecutivo, n.serie AS nota_serie, n.consecutivo AS nota_consecutivo
+        return $this->con->SQND("SELECT d.*, f.consecutivo AS factura_consecutivo, c.email AS cliente_email, n.serie AS nota_serie, n.consecutivo AS nota_consecutivo
             FROM fe_documentos d
             LEFT JOIN facturas f ON f.consecutivo = d.idfactura_ref
+            LEFT JOIN cliente c ON c.idcliente = f.idcliente
             LEFT JOIN notas_credito_debito n ON n.idnota = d.idnota_ref
             ORDER BY d.idfe DESC LIMIT " . $limit)['data'] ?? array();
     }
@@ -351,6 +352,65 @@ class HaciendaRepository
         );
     }
 
+    public function emailClienteDocumento($idfe)
+    {
+        $row = $this->con->SQR_ONEROW_PARAMS("SELECT c.email FROM fe_documentos d INNER JOIN facturas f ON f.consecutivo = d.idfactura_ref LEFT JOIN cliente c ON c.idcliente = f.idcliente WHERE d.idfe = :id", array(':id' => (int) $idfe));
+        return trim((string) ($row['data']['email'] ?? ''));
+    }
+
+    public function marcarEmailDocumento($idfe, $ok, $error = null)
+    {
+        return $this->con->SQ("UPDATE fe_documentos SET email_enviado=:ok, email_enviado_el=IF(:ok=1, NOW(), email_enviado_el), email_error=:error WHERE idfe=:id", array(':ok' => $ok ? 1 : 0, ':error' => $error ? substr($error, 0, 2000) : null, ':id' => (int) $idfe));
+    }
+
+    public function saveEmailConfig(array $data, $usuario = 0)
+    {
+        $actual = $this->config();
+        $password = $actual['email_password_encrypted'] ?? null;
+        $cambiaPassword = !empty($data['email_password']);
+        if ($cambiaPassword) $password = HaciendaCrypto::encrypt($data['email_password']);
+        $host = trim((string) ($data['email_host'] ?? ''));
+        $port = (int) ($data['email_port'] ?? 2525);
+        $security = in_array(($data['email_security'] ?? 'tls'), array('tls', 'ssl', 'none'), true) ? $data['email_security'] : 'tls';
+        $usuario = trim((string) ($data['email_usuario'] ?? ''));
+        $from = trim((string) ($data['email_from'] ?? ''));
+        $fromName = trim((string) ($data['email_from_name'] ?? ''));
+        $replyTo = trim((string) ($data['email_reply_to'] ?? ''));
+        $testTo = trim((string) ($data['email_test_to'] ?? ''));
+        if ($from !== '' && !filter_var($from, FILTER_VALIDATE_EMAIL)) return array('estado' => false, 'error' => 'El correo remitente no es válido.');
+        if ($testTo !== '' && !filter_var($testTo, FILTER_VALIDATE_EMAIL)) return array('estado' => false, 'error' => 'El correo de prueba no es válido.');
+        if ($replyTo !== '' && !filter_var($replyTo, FILTER_VALIDATE_EMAIL)) return array('estado' => false, 'error' => 'El Reply-To no es válido.');
+        $configCambio = ($host !== ($actual['email_host'] ?? '')) || ($port !== (int) ($actual['email_port'] ?? 2525)) || ($security !== ($actual['email_security'] ?? 'tls')) || ($usuario !== ($actual['email_usuario'] ?? '')) || ($from !== ($actual['email_from'] ?? '')) || $cambiaPassword;
+        $result = $this->con->SQ("UPDATE fe_config SET email_host=:host, email_port=:port, email_security=:security, email_usuario=:usuario,
+            email_password_encrypted=:password, email_from=:email_from, email_from_name=:email_from_name, email_reply_to=:reply_to,
+            email_test_to=:test_to, email_adjuntar_xml=:adj_xml, email_adjuntar_pdf=:adj_pdf, email_automatico=:automatico,
+            email_habilitado=IF(:cambio=1, 0, email_habilitado), email_validado=IF(:cambio=1, 0, email_validado)
+            WHERE idfeconfig=1", array(
+            ':host' => $host, ':port' => $port, ':security' => $security, ':usuario' => $usuario,
+            ':password' => $password, ':email_from' => $from, ':email_from_name' => $fromName,
+            ':reply_to' => $replyTo, ':test_to' => $testTo,
+            ':adj_xml' => !empty($data['email_adjuntar_xml']) ? 1 : 0,
+            ':adj_pdf' => !empty($data['email_adjuntar_pdf']) ? 1 : 0,
+            ':automatico' => !empty($data['email_automatico']) ? 1 : 0,
+            ':cambio' => $configCambio ? 1 : 0,
+        ));
+        if (($result['error'] ?? '00000') !== '00000') return array('estado' => false, 'error' => 'No se pudo guardar la configuración de correo.');
+        return array('estado' => true);
+    }
+
+    public function marcarEmailValidado($valor = true)
+    {
+        return $this->con->SQ("UPDATE fe_config SET email_validado=:v, email_validado_el=:fecha WHERE idfeconfig=1", array(':v' => $valor ? 1 : 0, ':fecha' => date('Y-m-d H:i:s')));
+    }
+
+    public function setEmailHabilitado($habilitado)
+    {
+        $config = $this->config();
+        if ($habilitado && empty($config['email_validado'])) return array('estado' => false, 'error' => 'Primero probá el correo y esperá el envío de prueba exitoso.');
+        $this->con->SQ("UPDATE fe_config SET email_habilitado=:v WHERE idfeconfig=1", array(':v' => $habilitado ? 1 : 0));
+        return array('estado' => true);
+    }
+
     public function consultarCabysHacienda($codigo)
     {
         $codigo = preg_replace('/\D+/', '', (string) $codigo);
@@ -450,6 +510,30 @@ class HaciendaRepository
         return null;
     }
 
+    private function mapeoCategoriaCabys($categoria)
+    {
+        $clave = strtolower(trim(preg_replace('/\s+/', ' ', $this->normalizar((string) $categoria))));
+        $mapa = array(
+            'enagua' => '2820306009900',
+            'shorts' => '2820305019900',
+            'body' => '2820899000100',
+            'wide leg' => '2820305019900',
+            'cargo pants' => '2820305019900',
+            'boyfriend' => '2820305019900',
+            'overall' => '2820307000000',
+            'bralette' => '2820899000100',
+            'brallette' => '2820899000100',
+            'jogger' => '2820305019900',
+            'cargo shorts' => '2820305019900',
+        );
+        if (!isset($mapa[$clave])) return null;
+        $codigo = $mapa[$clave];
+        foreach ($this->cabysSugeridos() as $item) {
+            if ($item['codigo'] === $codigo) return $item;
+        }
+        return array('codigo' => $codigo, 'descripcion' => 'Categoría ' . $categoria, 'categoria' => $clave, 'palabras_clave' => '');
+    }
+
     public function sugerenciasPorCategoria($aplicar = false)
     {
         $catalogo = $this->cabysSugeridos();
@@ -457,11 +541,12 @@ class HaciendaRepository
                 COUNT(p.idproducto) AS pendientes
             FROM categoria c
             INNER JOIN producto p ON p.idcategoria = c.idcategoria
-                AND (p.cabys IS NULL OR p.cabys = '') AND p.estado = 1
+                AND (p.cabys IS NULL OR p.cabys = '')
             GROUP BY c.idcategoria, c.descripcion ORDER BY c.descripcion ASC")['data'] ?? array();
         $resultado = array();
         foreach ($categorias as $cat) {
-            $sug = $this->sugerirCabys(array('descripcion' => $cat['categoria'], 'descripcion_short' => '', 'marca' => '', 'estilo' => ''), $catalogo);
+            $sug = $this->mapeoCategoriaCabys($cat['categoria']);
+            if (!$sug) $sug = $this->sugerirCabys(array('descripcion' => $cat['categoria'], 'descripcion_short' => '', 'marca' => '', 'estilo' => ''), $catalogo);
             if (!$sug) continue;
             $resultado[] = array(
                 'idcategoria' => (int) $cat['idcategoria'],
@@ -472,7 +557,7 @@ class HaciendaRepository
                 'descripcion_cabys' => $sug['descripcion'],
             );
             if ($aplicar) {
-                $this->con->SQ("UPDATE producto SET cabys = :cabys WHERE idcategoria = :cat AND (cabys IS NULL OR cabys = '') AND estado = 1", array(':cabys' => $sug['codigo'], ':cat' => (int) $cat['idcategoria']));
+                $this->con->SQ("UPDATE producto SET cabys = :cabys WHERE idcategoria = :cat AND (cabys IS NULL OR cabys = '')", array(':cabys' => $sug['codigo'], ':cat' => (int) $cat['idcategoria']));
             }
         }
         return $resultado;

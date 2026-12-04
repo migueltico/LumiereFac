@@ -154,7 +154,25 @@ class HaciendaService
             'http_status' => $resp['status'],
             'respuesta_xml' => $resp['mensaje'] ?: json_encode($resp['data']),
         ));
+        if ($estado === 'aceptado') $this->enviarEmailAceptado($idfe);
         return array('estado' => true, 'ind_estado' => $ind, 'mensaje' => $resp['mensaje'], 'respuesta' => $resp['data']);
+    }
+
+    private function enviarEmailAceptado($idfe)
+    {
+        try {
+            $config = $this->repo->config();
+            if (empty($config['email_automatico']) || empty($config['email_habilitado']) || empty($config['email_validado'])) return;
+            $doc = $this->repo->documento($idfe);
+            if (!$doc || !in_array($doc['tipo'], array('FE', 'TE'), true) || !empty($doc['email_enviado'])) return;
+            $to = $this->repo->emailClienteDocumento($idfe);
+            if ($to === '') { $this->repo->marcarEmailDocumento($idfe, false, 'El cliente no tiene correo registrado.'); return; }
+            $res = (new HaciendaMailService($this->repo))->enviarDocumento($idfe, $to);
+            if (empty($res['estado'])) $this->repo->marcarEmailDocumento($idfe, false, $res['error'] ?? 'No se pudo enviar.');
+            else $this->repo->marcarEmailDocumento($idfe, true);
+        } catch (\Throwable $e) {
+            $this->repo->marcarEmailDocumento($idfe, false, $e->getMessage());
+        }
     }
 
     private function firmarXml($xml)
