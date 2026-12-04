@@ -643,7 +643,7 @@ class facturacionModel
             );
 
             if ($txStarted) $con->commit();
-            return array("estado" => true, "saveLogData" => $saveLogs, "idDevolucion" => $idDevolucion);
+            return array("estado" => true, "saveLogData" => $saveLogs, "idDevolucion" => $idDevolucion, "total" => round($montoTotal, 2));
         } catch (\Throwable $e) {
             if ($txStarted) $con->rollBack();
             return array(

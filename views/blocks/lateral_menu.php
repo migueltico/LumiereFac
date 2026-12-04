@@ -86,6 +86,9 @@
                 <?php if (array_key_exists("reportes_modulo", $_SESSION['permisos'])) :  ?>
                     <li data-functionName="0" data-linkto="/reportes" class="dataLink"><span class="spanStyleMenu"></span><span>Reportes</span><span></span></li>
                 <?php endif; ?>
+                <?php if (array_key_exists("notas_modulo", $_SESSION['permisos']) || array_key_exists("fac_modulo", $_SESSION['permisos']) || array_key_exists("reportes_modulo", $_SESSION['permisos'])) :  ?>
+                    <li data-functionName="0" data-linkto="/notas" class="dataLink"><span class="spanStyleMenu"></span><span>Notas</span><span></span></li>
+                <?php endif; ?>
             </ul>
         </li>
         <li>
@@ -96,6 +99,9 @@
                 <?php endif; ?>
                 <?php if (array_key_exists("stock_modulo", $_SESSION['permisos'])) :  ?>
                     <li data-functionName="0" data-linkto="/inventario/addstock" class="dataLink"><span class="spanStyleMenu"></span><span>Stock y Precios</span><span></span></li>
+                <?php endif; ?>
+                <?php if (array_key_exists("inv_modulo", $_SESSION['permisos'])) :  ?>
+                    <li data-functionName="0" data-linkto="/inventario/compras" class="dataLink"><span class="spanStyleMenu"></span><span>Compras</span><span></span></li>
                 <?php endif; ?>
                 <?php if (array_key_exists("impr_modulo", $_SESSION['permisos'])) :  ?>
                     <li data-functionName="0" data-linkto="/inventario/impresion/etiquetas" class="dataLink"><span class="spanStyleMenu"></span><span>Impresion de etiquetas</span><span></span></li>

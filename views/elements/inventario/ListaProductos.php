@@ -8,6 +8,9 @@
     <?php endif;  ?>
     <a href="#" id="btnRefrescarProducto" class="btn btn-info btn-sm" data-toggle="tooltip" data-placement="bottom" title="Refrescar Productos">Refrescar</a>
     <a href="#" class="btn btn-success btn-sm ml-3" id="newTraslado" data-toggle="modal" data-target="#traslado_modal" data-toggle="tooltip" data-placement="bottom" title="Crear nuevo traslado"><?= $icons['shop'] ?> Traslado</a>
+    <?php if (array_key_exists("inv_crear", $_SESSION['permisos'])) : ?>
+      <a href="#" id="btnEntradaCompra" class="btn btn-primary btn-sm ml-2" title="Registrar entrada de inventario por compra"><i class="bi bi-box-arrow-in-down"></i> Entrada por compra</a>
+    <?php endif; ?>
 
     <label class="form-check-label ml-2" for="checkestado">
       Buscar Inactivos

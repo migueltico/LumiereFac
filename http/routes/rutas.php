@@ -89,6 +89,12 @@ route::middleware(['loginMiddleware@updateSession'], function () {
         route::post('/impresion/etiquetas', 'inventarioController@indexEtiquetas');
         route::post('/update/product/estado', 'inventarioController@disableProduct');
     });
+    //+++++++++++ COMPRAS / ENTRADAS DE INVENTARIO +++++++++++//
+    route::post('/inventario/compras', 'comprasController@index');
+    route::post('/inventario/compras/getCompras', 'comprasController@getCompras');
+    route::post('/inventario/compras/buscarProducto', 'comprasController@buscarProducto');
+    route::post('/inventario/compras/crear', 'comprasController@crear');
+    route::post('/inventario/compras/detalle', 'comprasController@detalle');
     //+++++++++++ FACTURACION +++++++++++//
     route::group('facturacion', function () {
         route::post('/facturar', 'facturacionController@index', ['cajasMiddleware@cajaAsignada']);
@@ -128,6 +134,14 @@ route::middleware(['loginMiddleware@updateSession'], function () {
         route::post('/searchFacByNumber', 'facturacionController@searchFacByNumber');
         route::post('/searchFacByNumberGeneral', 'facturacionController@searchFacByNumberGeneral');
     });
+    //+++++++++++ NOTAS DE CREDITO / DEBITO +++++++++++//
+    route::post('/notas', 'notasController@index');
+    route::post('/notas/getNotas', 'notasController@getNotas');
+    route::post('/notas/getFactura', 'notasController@getFactura');
+    route::post('/notas/crear', 'notasController@crear');
+    route::post('/notas/detalle', 'notasController@detalle');
+    route::post('/notas/anular', 'notasController@anular');
+    route::get('/notas/imprimir', 'notasController@imprimir');
     //+++++++++++ CLIENTES +++++++++++//
     route::group('clientes', function () {
         route::post('/lista', 'clientesController@index');

@@ -9,6 +9,7 @@ use models\usuariosModel as user;
 use models\adminModel as admin;
 use models\clientesModel as cliente;
 use models\facturacionModel as fac;
+use models\notasModel as notas;
 use config\conexion;
 //Funciones de ayuda
 use config\helper as help;
@@ -714,6 +715,22 @@ class facturacionController extends view
         $result = fac::setDevolucion($data);
         if (!empty($result['estado'])) {
             cache::clear();
+            // La devolución sigue siendo la operación principal. La nota es un
+            // documento de respaldo y no debe hacer fallar el flujo existente.
+            try {
+                $nota = notas::crearNotaDevolucion(
+                    (int) ($data['fac'] ?? 0),
+                    (int) ($result['idDevolucion'] ?? 0),
+                    (float) ($result['total'] ?? 0)
+                );
+                if (!empty($nota['estado'])) {
+                    $result['nota'] = $nota['data'];
+                } else {
+                    $result['nota_error'] = $nota['error'] ?? 'No se pudo generar la nota de crédito.';
+                }
+            } catch (\Throwable $e) {
+                $result['nota_error'] = 'No se pudo generar la nota de crédito.';
+            }
         }
         header('Content-Type: application/json');
         echo json_encode($result);

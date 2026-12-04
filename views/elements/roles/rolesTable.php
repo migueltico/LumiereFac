@@ -187,6 +187,20 @@
 
         <div class="col-sm-12 mb-3" style="max-width: 100%;">
             <div class="card" style="max-width: 100%;">
+                <div class="card-header"><strong style="font-size:1.2rem">Notas de crédito y débito</strong></div>
+                <div class="card-body row">
+                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Notas</strong>
+                        <div class="card p-3 textcolorhover">
+                            <label class="text-success" for="notas_modulo"><input type="checkbox" class="mr-2" name="notas_modulo" id="notas_modulo">Ver módulo</label>
+                            <label class="text-primary" for="notas_crear"><input type="checkbox" class="mr-2" name="notas_crear" id="notas_crear">Emitir y anular notas</label>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-12 mb-3" style="max-width: 100%;">
+            <div class="card" style="max-width: 100%;">
                 <div class="card-header"><strong style="font-size:1.2rem">Historial</strong></div>
                 <div class="card-body">
                     <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Historial de cambios</strong>

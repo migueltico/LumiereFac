@@ -3330,3 +3330,168 @@ hr {
 .historial-chip-archivo { background: #eef3f7; color: #6b7f90; font-weight: 600; }
 .historial-toggle-archivo { background: #f7fbfe; }
 .historial-detalle-meta .historial-chip-archivo { background: #eef3f7; }
+
+/* ------------------------------ Notas de crédito / débito ------------------------------ */
+.notas-hub { max-width: 1450px; margin: 0 auto; padding-bottom: 1rem; }
+.notas-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .85rem; }
+.notas-head h4 { margin: 0; color: #173f5f; font-size: 1.4rem; font-weight: 750; letter-spacing: -.02em; }
+.notas-head p { margin: .25rem 0 0; color: #6e8193; font-size: .84rem; }
+.notas-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin-bottom: .75rem; }
+.notas-stat { padding: .65rem .75rem; border: 1px solid #e1eaf2; border-radius: 10px; background: #fff; box-shadow: 0 3px 10px rgba(18,43,66,.035); }
+.notas-stat > span { display: block; color: #7b8fa1; font-size: .63rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.notas-stat > strong { display: block; margin-top: .1rem; color: #173f5f; font-size: 1.15rem; line-height: 1.2; }
+.notas-stat > small { color: #8a9aab; font-size: .66rem; }
+.notas-stat-credito > strong { color: #14765a; }
+.notas-stat-debito > strong { color: #9a5f0b; }
+.notas-filtros { padding: .7rem .8rem; margin-bottom: .75rem; border: 1px solid #e1eaf2; border-radius: 10px; background: #fff; box-shadow: 0 3px 10px rgba(18,43,66,.035); }
+.notas-fechas { display: flex; align-items: flex-end; gap: .45rem; flex-wrap: wrap; padding-bottom: .55rem; margin-bottom: .55rem; border-bottom: 1px dashed #e6eef4; }
+.notas-campo { display: flex; flex-direction: column; gap: .2rem; margin: 0; min-width: 0; }
+.notas-campo > span { color: #7b8fa1; font-size: .62rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+.notas-campo .form-control { height: 32px; font-size: .76rem; }
+.notas-campo input[type="date"] { width: 140px; }
+.notas-campo-buscar { flex: 1 1 200px; }
+.notas-campo-cantidad select { width: 82px; }
+.notas-hasta { padding-bottom: .38rem; color: #8a9aab; font-size: .7rem; }
+.notas-presets { display: flex; gap: .28rem; flex-wrap: wrap; }
+.notas-preset { padding: .22rem .48rem; border: 1px solid #dce8f1; border-radius: 999px; background: #fff; color: #527187; font-size: .66rem; font-weight: 650; cursor: pointer; }
+.notas-preset:hover { border-color: #a9cee4; background: #f1f9fd; color: #1f6c96; }
+.notas-filtros-grid { display: flex; align-items: flex-end; gap: .5rem; flex-wrap: wrap; }
+.notas-campo-full { width: 100%; }
+.notas-acciones { display: flex; gap: .35rem; margin-left: auto; }
+.notas-resultado-card { border: 1px solid #e1eaf2; border-radius: 10px; background: #fff; box-shadow: 0 3px 10px rgba(18,43,66,.035); overflow: hidden; }
+.notas-tabla { width: 100%; font-size: .78rem; }
+.notas-tabla thead th { padding: .62rem .65rem; border-top: 0; border-bottom: 1px solid #dce7ef; background: #f7fafc; color: #687d8f; font-size: .62rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.notas-tabla tbody td { padding: .58rem .65rem; border-color: #edf3f7; color: #355066; vertical-align: middle; }
+.notas-tabla tbody tr:hover { background: #fbfdff; }
+.notas-tabla tbody tr.nota-anulada td { color: #9aa9b5; background: #fcfdfe; }
+.notas-tabla tfoot td { border-top: 2px solid #cfdce7 !important; background: #f7fafc; }
+.notas-tabla .btn-link { padding: .1rem .3rem; font-size: .7rem; text-decoration: none; }
+.notas-pie { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .55rem .8rem; border-top: 1px solid #edf3f7; background: #fbfdff; color: #7b8fa1; font-size: .7rem; }
+.notas-pie strong { color: #527187; }
+.nota-tipo { display: inline-flex; padding: .12rem .42rem; border-radius: 999px; font-size: .65rem; font-weight: 750; white-space: nowrap; }
+.nota-tipo-credito { background: #eaf8f2; color: #14765a; }
+.nota-tipo-debito { background: #fff4e5; color: #9a5f0b; }
+.nota-estado { display: inline-flex; padding: .12rem .42rem; border-radius: 999px; font-size: .65rem; font-weight: 700; white-space: nowrap; }
+.nota-estado-emitida { background: #eef7fc; color: #1f6c96; }
+.nota-estado-anulada { background: #eef3f7; color: #7b8fa1; }
+.notas-vacio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-height: 170px; padding: 1.5rem; color: #8a9aab; text-align: center; font-size: .78rem; }
+.notas-vacio i { margin-bottom: .15rem; color: #b4cbd9; font-size: 1.5rem; }
+.notas-vacio strong { color: #527187; font-size: .84rem; }
+.notas-vacio span { font-size: .72rem; }
+.notas-cargando { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 140px; color: #7b8fa1; font-size: .78rem; }
+.nota-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; margin-bottom: .55rem; }
+.nota-form-grid-totales { grid-template-columns: 1fr 1fr 1fr; align-items: end; }
+.nota-factura-info { margin: .35rem 0 .65rem; padding: .6rem .7rem; border: 1px solid #dceaf3; border-radius: 8px; background: #f7fbfe; }
+.nota-factura-card { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem .7rem; }
+.nota-factura-card span { display: block; color: #8a9aab; font-size: .62rem; text-transform: uppercase; letter-spacing: .04em; }
+.nota-factura-card strong { display: block; margin-top: .1rem; color: #23445e; font-size: .78rem; }
+.nota-check { display: flex; align-items: center; gap: .35rem; height: 32px; color: #527187; font-size: .74rem; font-weight: 600; }
+.nota-check input { accent-color: #1f83c4; }
+.nota-desglose { display: flex; align-items: center; gap: .8rem; min-height: 28px; margin-bottom: .5rem; padding: .35rem .1rem; border-bottom: 1px dashed #e6eef4; color: #7b8fa1; font-size: .72rem; flex-wrap: wrap; }
+.nota-desglose strong { color: #173f5f; font-size: .8rem; }
+.nota-aviso { margin-top: .6rem; padding: .45rem .6rem; border-radius: 6px; background: #f6f9fc; color: #7b8fa1; font-size: .7rem; }
+.nota-detalle-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; padding-bottom: .7rem; border-bottom: 1px solid #edf3f7; }
+.nota-detalle-head h5 { margin: .22rem 0; color: #173f5f; font-size: 1.15rem; font-weight: 750; }
+.nota-detalle-meta { display: flex; gap: .55rem; flex-wrap: wrap; color: #7b8fa1; font-size: .7rem; }
+.nota-detalle-total { text-align: right; white-space: nowrap; }
+.nota-detalle-total > span:first-child { display: block; color: #8a9aab; font-size: .62rem; text-transform: uppercase; letter-spacing: .04em; }
+.nota-detalle-total > strong { display: block; margin: .1rem 0 .25rem; color: #173f5f; font-size: 1.4rem; }
+.nota-detalle-datos { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem .7rem; padding: .7rem 0; }
+.nota-detalle-datos span { display: block; color: #8a9aab; font-size: .62rem; text-transform: uppercase; letter-spacing: .04em; }
+.nota-detalle-datos strong { display: block; margin-top: .1rem; color: #355066; font-size: .76rem; overflow-wrap: anywhere; }
+.nota-detalle-tabla { margin-top: .2rem; border: 1px solid #edf3f7; border-radius: 6px; }
+.nota-detalle-resumen { width: 290px; max-width: 100%; margin: .7rem 0 0 auto; }
+.nota-detalle-resumen > div { display: flex; justify-content: space-between; gap: .8rem; padding: .2rem 0; color: #6e8193; font-size: .76rem; }
+.nota-detalle-resumen .nota-detalle-total-linea { margin-top: .2rem; padding-top: .35rem; border-top: 1px solid #dce7ef; color: #173f5f; font-size: .9rem; font-weight: 750; }
+@media (max-width: 1199.98px) {
+    .notas-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .notas-acciones { margin-left: 0; }
+    .nota-form-grid-totales { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 767.98px) {
+    .notas-head { flex-direction: column; }
+    .notas-stats, .nota-form-grid, .nota-form-grid-totales, .nota-detalle-datos, .nota-factura-card { grid-template-columns: 1fr; }
+    .notas-fechas, .notas-campo input[type="date"], .notas-campo .form-control { width: 100%; }
+    .notas-tabla { min-width: 720px; }
+}
+
+/* ------------------------------ Compras / entradas de inventario ------------------------------ */
+.compras-hub { max-width: 1450px; margin: 0 auto; padding-bottom: 1rem; }
+.compras-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .85rem; }
+.compras-head h4 { margin: 0; color: #173f5f; font-size: 1.4rem; font-weight: 750; letter-spacing: -.02em; }
+.compras-head p { margin: .25rem 0 0; color: #6e8193; font-size: .84rem; }
+.compras-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin-bottom: .75rem; }
+.compras-stat { padding: .65rem .75rem; border: 1px solid #e1eaf2; border-radius: 10px; background: #fff; box-shadow: 0 3px 10px rgba(18,43,66,.035); }
+.compras-stat > span { display: block; color: #7b8fa1; font-size: .63rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.compras-stat > strong { display: block; margin-top: .1rem; color: #173f5f; font-size: 1.15rem; line-height: 1.2; }
+.compras-stat > small { color: #8a9aab; font-size: .66rem; }
+.compras-filtros { padding: .7rem .8rem; margin-bottom: .75rem; border: 1px solid #e1eaf2; border-radius: 10px; background: #fff; box-shadow: 0 3px 10px rgba(18,43,66,.035); }
+.compras-fechas { display: flex; align-items: flex-end; gap: .45rem; flex-wrap: wrap; padding-bottom: .55rem; margin-bottom: .55rem; border-bottom: 1px dashed #e6eef4; }
+.compras-campo { display: flex; flex-direction: column; gap: .2rem; margin: 0; min-width: 0; }
+.compras-campo > span { color: #7b8fa1; font-size: .62rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+.compras-campo .form-control { height: 32px; font-size: .76rem; }
+.compras-campo input[type="date"] { width: 140px; }
+.compras-campo-buscar { flex: 1 1 220px; }
+.compras-campo-cantidad select { width: 82px; }
+.compras-hasta { padding-bottom: .38rem; color: #8a9aab; font-size: .7rem; }
+.compras-presets { display: flex; gap: .28rem; flex-wrap: wrap; }
+.compras-preset { padding: .22rem .48rem; border: 1px solid #dce8f1; border-radius: 999px; background: #fff; color: #527187; font-size: .66rem; font-weight: 650; cursor: pointer; }
+.compras-preset:hover { border-color: #a9cee4; background: #f1f9fd; color: #1f6c96; }
+.compras-filtros-grid { display: flex; align-items: flex-end; gap: .5rem; flex-wrap: wrap; }
+.compras-acciones { display: flex; gap: .35rem; margin-left: auto; }
+.compras-resultado-card { border: 1px solid #e1eaf2; border-radius: 10px; background: #fff; box-shadow: 0 3px 10px rgba(18,43,66,.035); overflow: hidden; }
+.compras-tabla { width: 100%; font-size: .78rem; }
+.compras-tabla thead th { padding: .62rem .65rem; border-top: 0; border-bottom: 1px solid #dce7ef; background: #f7fafc; color: #687d8f; font-size: .62rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.compras-tabla tbody td { padding: .58rem .65rem; border-color: #edf3f7; color: #355066; vertical-align: middle; }
+.compras-tabla tbody td small { display: block; color: #8a9aab; font-size: .67rem; }
+.compras-tabla tbody tr:hover { background: #fbfdff; }
+.compras-tabla .btn-link { padding: .1rem .3rem; font-size: .7rem; text-decoration: none; }
+.compras-pie { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .55rem .8rem; border-top: 1px solid #edf3f7; background: #fbfdff; color: #7b8fa1; font-size: .7rem; }
+.compras-vacio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-height: 160px; padding: 1.4rem; color: #8a9aab; text-align: center; font-size: .78rem; }
+.compras-vacio i { margin-bottom: .15rem; color: #b4cbd9; font-size: 1.5rem; }
+.compras-vacio strong { color: #527187; font-size: .84rem; }
+.compras-vacio span { font-size: .72rem; }
+.compras-cargando { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 140px; color: #7b8fa1; font-size: .78rem; }
+.compra-form-grid { display: grid; grid-template-columns: 1.2fr 1fr .8fr .8fr; gap: .55rem; margin-bottom: .7rem; }
+.compra-buscador { position: relative; padding: .55rem .65rem; margin-bottom: .55rem; border: 1px solid #e5eef5; border-radius: 8px; background: #f8fbfd; }
+.compra-buscador-input { max-width: 520px; }
+.compra-resultados { position: absolute; z-index: 20; left: .65rem; right: .65rem; margin-top: .2rem; max-height: 260px; overflow-y: auto; border: 1px solid #dce7ef; border-radius: 7px; background: #fff; box-shadow: 0 10px 24px rgba(18,43,66,.14); }
+.compra-resultado-item { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .45rem .6rem; border: 0; border-bottom: 1px solid #eef4f8; background: #fff; color: #355066; text-align: left; cursor: pointer; }
+.compra-resultado-item:last-child { border-bottom: 0; }
+.compra-resultado-item:hover { background: #f3fafe; }
+.compra-resultado-item > span:first-child { flex: 1; min-width: 0; }
+.compra-resultado-item strong { display: block; color: #23445e; font-size: .78rem; }
+.compra-resultado-item small { display: block; color: #8a9aab; font-size: .67rem; }
+.compra-resultado-costo { color: #527187; font-size: .72rem; white-space: nowrap; }
+.compra-resultado-vacio { padding: .6rem; color: #8a9aab; font-size: .74rem; text-align: center; }
+.compra-lineas-wrap { margin-bottom: .5rem; border: 1px solid #edf3f7; border-radius: 7px; }
+.compra-lineas-wrap .compras-tabla tbody td { vertical-align: middle; }
+.compra-lineas-wrap input[type="number"] { width: 90px; margin-left: auto; }
+.compra-lineas-wrap input[type="checkbox"] { accent-color: #1f83c4; }
+.compra-resumen { display: flex; justify-content: flex-end; align-items: baseline; gap: 1rem; margin-top: .4rem; padding: .45rem .1rem; border-top: 1px dashed #e5eef5; color: #7b8fa1; font-size: .74rem; flex-wrap: wrap; }
+.compra-resumen strong { color: #173f5f; font-size: .92rem; }
+.compra-observacion { margin: .35rem 0 .65rem; padding: .5rem .65rem; border-radius: 6px; background: #f7fafc; color: #6e8193; font-size: .75rem; }
+.compra-detalle-head { display: flex; justify-content: space-between; gap: .8rem; padding-bottom: .65rem; border-bottom: 1px solid #edf3f7; }
+.compra-etiqueta { color: #1f83c4; font-size: .65rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.compra-detalle-head h5 { margin: .18rem 0; color: #173f5f; font-size: 1.1rem; font-weight: 750; }
+.compra-detalle-meta { display: flex; gap: .6rem; flex-wrap: wrap; color: #7b8fa1; font-size: .7rem; }
+.compra-detalle-total { text-align: right; white-space: nowrap; }
+.compra-detalle-total span { display: block; color: #8a9aab; font-size: .62rem; text-transform: uppercase; }
+.compra-detalle-total strong { color: #173f5f; font-size: 1.35rem; }
+.compra-detalle-tabla { margin-top: .6rem; border: 1px solid #edf3f7; border-radius: 6px; }
+.compra-detalle-resumen { width: 280px; max-width: 100%; margin: .65rem 0 0 auto; }
+.compra-detalle-resumen div { display: flex; justify-content: space-between; gap: .8rem; padding: .2rem 0; color: #6e8193; font-size: .76rem; }
+.compra-detalle-resumen .compra-detalle-total-linea { margin-top: .2rem; padding-top: .35rem; border-top: 1px solid #dce7ef; color: #173f5f; font-size: .9rem; font-weight: 750; }
+.compras-check { display: flex; align-items: center; gap: .35rem; height: 32px; color: #527187; font-size: .74rem; font-weight: 600; }
+.compras-check input { accent-color: #1f83c4; }
+@media (max-width: 1199.98px) {
+    .compras-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .compra-form-grid { grid-template-columns: 1fr 1fr; }
+    .compras-acciones { margin-left: 0; }
+}
+@media (max-width: 767.98px) {
+    .compras-head { flex-direction: column; }
+    .compras-stats, .compra-form-grid { grid-template-columns: 1fr; }
+    .compras-fechas, .compras-campo input[type="date"], .compras-campo .form-control { width: 100%; }
+    .compras-tabla { min-width: 760px; }
+}
