@@ -166,6 +166,17 @@ a:hover {
     color: #ffffff !important;
 }
 
+.main_menu li.dataLink.menu-activo {
+    background: rgba(57, 167, 228, .22) !important;
+    color: #ffffff !important;
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 #39a7e4;
+}
+
+.main_menu li.dataLink.menu-activo span {
+    color: #ffffff !important;
+}
+
 .activeBtn {
     background: rgba(31, 131, 196, .22) !important;
     border-top: 1px solid rgba(255, 255, 255, .05) !important;

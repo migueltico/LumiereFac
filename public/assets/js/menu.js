@@ -23,13 +23,14 @@ $("#main_menu li.uniq_menu").click(function (e) {
 
 })
 $("li.dataLink").click((e) => {
-    loadPage(e, null)
+    e.preventDefault();
+    navegarHash($(e.currentTarget).data("linkto"));
 })
-$("li.redirectLink").click((e) => {
+$("li.redirectLink").click(function (e) {
     // Dashboard recarga el shell completo; no debe restaurar la última
     // página visitada encima de la navegación explícita.
     try { sessionStorage.removeItem("lumiere:ultima-pagina"); } catch (error) { }
-    window.location.replace(e.target.dataset.linkto);
+    window.location.replace($(this).data("linkto") || "/dashboard");
 })
 $('a[href="/logout"]').click(function () {
     try { sessionStorage.removeItem("lumiere:ultima-pagina"); } catch (error) { }
@@ -63,39 +64,165 @@ function scrollToTop() {
     }
 }
 
-function loadPage(e, link) {
+// Rutas cortas para escribir el hash más fácil. La ruta canónica siempre es
+// la misma que usa el menú (por ejemplo #/facturacion/facturar).
+const LUMIERE_ALIAS_RUTAS = {
+    "/facturar": "/facturacion/facturar",
+    "/facturas": "/facturacion/historial/diario",
+    "/pendientes": "/facturacion/pendientes",
+    "/apartados": "/facturacion/historial/apartados",
+    "/reimpresion": "/facturacion/reprint",
+    "/cajas": "/facturacion/cajas",
+    "/historial": "/facturacion/historial/diario",
+    "/clientes": "/clientes/lista",
+    "/inventario": "/inventario/listarproductos",
+    "/stock": "/inventario/addstock",
+    "/etiquetas": "/inventario/impresion/etiquetas",
+    "/usuarios": "/usuarios",
+    "/permisos": "/roles",
+    "/roles": "/roles",
+    "/reportes": "/reportes",
+    "/gastos": "/admin/gastos",
+    "/descuentos": "/admin/descuentos",
+    "/ofertas": "/admin/ofertas",
+    "/general": "/admin/general",
+    "/configuracion": "/admin/general",
+    "/logs": "/historial/logs"
+};
+
+let lumiereRutaCargada = null;
+
+function normalizarRuta(url) {
+    if (url === null || typeof url === "undefined") return null;
+    let ruta = String(url).trim();
+    if (!ruta || ruta === "#" || ruta === "#/") return null;
+    ruta = ruta.replace(/^#/, "").split("?")[0];
+    if (ruta.indexOf("#") !== -1) ruta = ruta.split("#")[0];
+    if (ruta.charAt(0) !== "/") ruta = "/" + ruta;
+    ruta = ruta.replace(/\/+/g, "/");
+    if (ruta.length > 1) ruta = ruta.replace(/\/$/, "");
+    const alias = LUMIERE_ALIAS_RUTAS[ruta.toLowerCase()];
+    return alias || ruta;
+}
+
+function rutaDesdeHash() {
+    try {
+        return normalizarRuta(decodeURIComponent(window.location.hash.replace(/^#/, "")));
+    } catch (error) {
+        return normalizarRuta(window.location.hash.replace(/^#/, ""));
+    }
+}
+
+function hashDeRuta(url) {
+    const ruta = normalizarRuta(url);
+    return ruta ? "#" + ruta : "";
+}
+
+function sincronizarHash(url) {
+    const hash = hashDeRuta(url);
+    if (!hash || window.location.hash === hash) return;
+    try {
+        // replaceState no dispara hashchange ni crea una entrada extra en el
+        // historial para acciones internas (guardar, cancelar, etc.).
+        window.history.replaceState(null, "", hash);
+    } catch (error) {
+        window.location.hash = hash;
+    }
+}
+
+function marcarSeccionMenu(url) {
+    const ruta = normalizarRuta(url);
+    const $items = $("#main_menu li.dataLink");
+    $items.removeClass("menu-activo");
+    const $item = $items.filter(function () {
+        return normalizarRuta($(this).data("linkto")) === ruta;
+    }).first();
+    if (!$item.length) return;
+
+    $item.addClass("menu-activo");
+    const $submenu = $item.closest(".listitems");
+    if (!$submenu.length) return;
+    $(".listitems.isDown").not($submenu).stop(true, true).slideUp().removeClass("isDown active");
+    $(".btnSlideDown.activeBtn").not($submenu.prev(".btnSlideDown")).removeClass("activeBtn");
+    if (!$submenu.hasClass("isDown")) {
+        $submenu.stop(true, true).slideDown(0).addClass("isDown active");
+        $submenu.prev(".btnSlideDown").addClass("activeBtn");
+    }
+}
+
+function navegarHash(url) {
+    const ruta = normalizarRuta(url);
+    if (!ruta) return;
+    const hash = "#" + ruta;
+    if (window.location.hash === hash) {
+        // Si ya está en la misma sección, recargar el contenido.
+        loadPage(null, ruta, { desdeHash: true });
+        return;
+    }
+    window.location.hash = hash;
+}
+
+function cargarRutaActualDelHash() {
+    const ruta = rutaDesdeHash();
+    if (!ruta) {
+        // Se quitó el hash (por ejemplo, atrás desde la primera sección):
+        // volver al shell del dashboard.
+        if (window.location.pathname === "/dashboard") {
+            window.location.replace("/dashboard");
+        }
+        return;
+    }
+    if (ruta === "/dashboard") {
+        window.location.replace("/dashboard");
+        return;
+    }
+    if (ruta === lumiereRutaCargada && $(".bodyContent").children().length > 0) {
+        marcarSeccionMenu(ruta);
+        return;
+    }
+    loadPage(null, ruta, { desdeHash: true });
+}
+
+function loadPage(e, link, opciones) {
+    opciones = opciones || {};
+    let url = link == null
+        ? $(e && (e.currentTarget || e.target)).closest("[data-linkto]").data("linkto")
+        : link;
+    url = normalizarRuta(url);
+    if (!url) return;
+
     scrollToTop()
     localStorage.removeItem('saldo')
     localStorage.removeItem('ofertas')
-    let url = (link == null ? $(e.target).data('linkto') : link);
     let img = '<div class="loading"><img src="/public/assets/img/loading.gif"></div>';
     $(".bodyContent").html('')
     $(".bodyContent").append(img)
     fetch(url, {
             method: "POST"
         })
-        .then((result) => result.text())
+        .then((result) => {
+            if (result.status === 404) {
+                throw new Error("Ruta no encontrada");
+            }
+            return result.text();
+        })
         .then((html) => {
             $(".bodyContent").html(html)
+            lumiereRutaCargada = url;
+            sincronizarHash(url);
+            marcarSeccionMenu(url);
             // Recordar la última página solo durante esta pestaña/sesión.
             // sessionStorage se conserva al refrescar y se pierde al cerrarla.
             if (url && String(url).indexOf("/logout") !== 0) {
                 try {
-                    const ruta = String(url).charAt(0) === "/" ? String(url) : "/" + String(url);
-                    sessionStorage.setItem("lumiere:ultima-pagina", ruta);
+                    sessionStorage.setItem("lumiere:ultima-pagina", url);
                 } catch (error) { }
             }
             // Aviso a los módulos que necesitan inicializarse después del AJAX.
             document.dispatchEvent(new CustomEvent("pagina:cargada", { detail: { url: url } }));
-            let w = $(window).width()
-            // if (w > 768) {
-            //     $(".lateral").css({
-            //         display: 'none'
-            //     })
-            // }
         })
         .catch((err) => {
-            //console.log('error en FETCH:', err);
+            $(".bodyContent").html('<div class="sec-empty">No se pudo cargar la sección solicitada.</div>');
         });
 }
 //BORRAR ES TEMPORAL
@@ -120,16 +247,32 @@ function loadPage2(e) {
         });
 }
 function restaurarUltimaPagina() {
+    // El hash es la fuente principal: al refrescar se recarga esa sección.
+    // El shell del dashboard trae contenido por defecto, por eso el hash se
+    // revisa antes de decidir si el bodyContent está vacío.
+    const rutaHash = rutaDesdeHash();
+    if (rutaHash) {
+        if (rutaHash === "/dashboard") {
+            window.location.replace("/dashboard");
+            return;
+        }
+        loadPage(null, rutaHash, { desdeHash: true });
+        return;
+    }
+
     const contenedor = document.querySelector(".bodyContent");
     if (!contenedor || contenedor.children.length > 0) return;
+
+    // Compatibilidad con la última página guardada en esta pestaña cuando
+    // todavía no hay hash en la URL.
     let ruta = null;
     try {
         ruta = sessionStorage.getItem("lumiere:ultima-pagina");
     } catch (error) {
         return;
     }
-    if (!ruta || ruta.charAt(0) !== "/") return;
-    // No restaurar el shell del dashboard encima de sí mismo.
+    ruta = normalizarRuta(ruta);
+    if (!ruta) return;
     if (ruta === "/dashboard" || ruta === "/dashboard/") return;
     loadPage(null, ruta);
 }
@@ -137,4 +280,5 @@ function restaurarUltimaPagina() {
 $(document).ready(function () {
     // Se ejecuta después de que el shell de /dashboard terminó de cargar.
     setTimeout(restaurarUltimaPagina, 0);
+    $(window).on("hashchange", cargarRutaActualDelHash);
 })

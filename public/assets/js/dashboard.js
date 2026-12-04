@@ -1,10 +1,16 @@
 $(document).ready(function () {
     startChars = async function () {
+        // El shell puede cargar una sección por hash y quitar el dashboard
+        // antes de que terminen las peticiones de los gráficos.
+        const canvas1 = document.getElementById("getMoreSalesPerMonth");
+        const canvas2 = document.getElementById("getLastWeekSales");
+        if (!canvas1 || !canvas2) return;
         let data1 = await getMoreSalesPerMonth()
         let data2 = await getLastWeekSales()
+        if (!document.getElementById("getMoreSalesPerMonth") || !document.getElementById("getLastWeekSales")) return;
         //console.log(data1, data2)
-        let ctx1 = document.getElementById("getMoreSalesPerMonth").getContext("2d");
-        let ctx2 = document.getElementById("getLastWeekSales").getContext("2d");
+        let ctx1 = canvas1.getContext("2d");
+        let ctx2 = canvas2.getContext("2d");
         let columnsName = []
 
         // Al refrescar el caché se vuelven a dibujar los gráficos.
