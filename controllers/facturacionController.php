@@ -876,6 +876,31 @@ class facturacionController extends view
         // apartado quedan pendientes hasta que corresponda.
         $data['estado'] = $tipoVenta === 1 ? 1 : 0;
 
+        // Una venta pagada no puede declarar menos dinero del que cuesta.
+        // El contra entrega y el primer abono de apartado son parciales y se
+        // validan en su propio flujo.
+        $totalDeclarado = (float) str_replace(",", "", (string) ($data['total'] ?? 0));
+        $esContraEntrega = !empty($data['hasPay']);
+        if ($tipoVenta !== 3 && !$esContraEntrega) {
+            $pagoDeclarado = 0.0;
+            foreach ((array) ($data['methodPay'] ?? array()) as $metodo) {
+                $montoMetodo = (float) str_replace(",", "", (string) ($metodo['methods']['monto'] ?? 0));
+                if (!empty($metodo['methods']['hasMore'])) {
+                    $montoMetodo += (float) ($metodo['methods']['totalExtraCards'] ?? 0);
+                }
+                $pagoDeclarado += $montoMetodo;
+            }
+            if (!empty($data['hasSaldo'])) {
+                $pagoDeclarado += (float) ($data['saldo'] ?? 0);
+            }
+            if ($pagoDeclarado + 0.10 < $totalDeclarado) {
+                http_response_code(422);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(array('error' => true, 'msg' => 'El pago declarado es menor al total de la factura.'));
+                return;
+            }
+        }
+
         $idcaja = (int) ($_SESSION['idcaja'] ?? 0);
         $idusuario = (int) ($_SESSION['id'] ?? 0);
         $cajaValida = $idcaja > 0

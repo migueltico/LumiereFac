@@ -190,14 +190,36 @@ class facturacionModel
                 throw new \RuntimeException('La factura no tiene productos.');
             }
 
+            // Valores de descuento configurados y de ofertas vigentes. El
+            // navegador no puede inventar un porcentaje arbitrario.
+            $descuentosPermitidos = array(0.0);
+            $descuentosDb = $con->SQND("SELECT descuento FROM descuentos WHERE activo = 1");
+            foreach ($descuentosDb['data'] as $descuentoDb) {
+                $descuentosPermitidos[] = (float) $descuentoDb['descuento'];
+            }
+            $ofertasDb = $con->SQND("SELECT descuento FROM ofertas");
+            foreach ($ofertasDb['data'] as $ofertaDb) {
+                $descuentosPermitidos[] = (float) $ofertaDb['descuento'];
+            }
+
+            $totalCalculado = 0.0;
             foreach ($items['items'] as $item) {
                 $idproducto = (int) ($item['id'] ?? 0);
                 $cantidad = (int) ($item['cantidad'] ?? 0);
-                if ($idproducto <= 0 || $cantidad <= 0) {
+                $precioItem = (float) str_replace(",", "", (string) ($item['precio'] ?? 0));
+                $descuentoItem = (float) rtrim((string) ($item['descuento'] ?? 0), "%");
+                $ivaItem = (int) ($item['iva'] ?? 0);
+                $totalItem = (float) str_replace(",", "", (string) ($item['total_iva'] ?? 0));
+
+                if ($idproducto <= 0 || $cantidad <= 0 || $precioItem < 0) {
                     throw new \RuntimeException('Hay un producto inválido en la factura.');
                 }
                 $productoExiste = $con->SQR_ONEROW_PARAMS(
-                    "SELECT idproducto, stock FROM producto WHERE idproducto = :id LIMIT 1 FOR UPDATE",
+                    "SELECT p.idproducto, p.stock, p.precio_venta, p.iva, p.activado_iva,
+                            d.descuento AS descuento_producto
+                     FROM producto p
+                     LEFT JOIN descuentos d ON d.iddescuento = p.iddescuento
+                     WHERE p.idproducto = :id LIMIT 1 FOR UPDATE",
                     array(':id' => $idproducto)
                 );
                 if ((int) ($productoExiste['rows'] ?? 0) !== 1) {
@@ -206,6 +228,39 @@ class facturacionModel
                 if ((int) $productoExiste['data']['stock'] < $cantidad) {
                     throw new \RuntimeException('Stock insuficiente para el producto ' . $idproducto . '.');
                 }
+
+                $precioCatalogo = (float) $productoExiste['data']['precio_venta'];
+                $ivaCatalogo = (int) $productoExiste['data']['activado_iva'] === 1
+                    ? (int) $productoExiste['data']['iva']
+                    : 0;
+                if (abs($precioItem - $precioCatalogo) > 0.01) {
+                    throw new \RuntimeException('El precio del producto ' . $idproducto . ' no coincide con el catálogo.');
+                }
+                if ($ivaItem !== $ivaCatalogo) {
+                    throw new \RuntimeException('El IVA del producto ' . $idproducto . ' no coincide con el catálogo.');
+                }
+                $descuentoProducto = (float) ($productoExiste['data']['descuento_producto'] ?? 0);
+                $descuentoValido = abs($descuentoItem - $descuentoProducto) <= 0.01;
+                if (!$descuentoValido) {
+                    foreach ($descuentosPermitidos as $descuentoPermitido) {
+                        if (abs($descuentoItem - $descuentoPermitido) <= 0.01) {
+                            $descuentoValido = true;
+                            break;
+                        }
+                    }
+                }
+                if (!$descuentoValido) {
+                    throw new \RuntimeException('El descuento del producto ' . $idproducto . ' no está permitido.');
+                }
+
+                $factorDescuento = 1 - ($descuentoItem / 100);
+                $factorIva = 1 + ($ivaItem / 100);
+                $totalLineaCalculado = round($precioItem * $factorDescuento * $factorIva * $cantidad, 2);
+                if (abs($totalLineaCalculado - $totalItem) > 0.05) {
+                    throw new \RuntimeException('El total de la línea del producto ' . $idproducto . ' no coincide.');
+                }
+                $totalCalculado += $totalLineaCalculado;
+
                 $insert = $con->SQ(
                     "INSERT INTO detalle_factura (idfactura, idproducto, cantidad, precio, descuento, iva, total, fecha)
                     VALUE (:idfactura, :idproducto, :cantidad, :precio, :descuento, :iva, :total, :fecha)",
@@ -213,10 +268,10 @@ class facturacionModel
                         ':idfactura' => $consecutivo,
                         ':idproducto' => $idproducto,
                         ':cantidad' => $cantidad,
-                        ':precio' => (float) str_replace(",", "", (string) ($item['precio'] ?? 0)),
-                        ':descuento' => (int) rtrim((string) ($item['descuento'] ?? 0), "%"),
-                        ':iva' => (int) ($item['iva'] ?? 0),
-                        ':total' => (float) str_replace(",", "", (string) ($item['total_iva'] ?? 0)),
+                        ':precio' => $precioItem,
+                        ':descuento' => (int) round($descuentoItem),
+                        ':iva' => $ivaItem,
+                        ':total' => $totalItem,
                         ':fecha' => date("Y-m-d")
                     )
                 );
@@ -232,6 +287,12 @@ class facturacionModel
                 if (!self::sentenciaOk($updateStock)) {
                     throw new \RuntimeException('No se pudo actualizar el stock del producto ' . $idproducto . '.');
                 }
+            }
+
+            $montoEnvio = (float) ($data[':monto_envio'] ?? 0);
+            $totalDeclarado = (float) ($data[':total'] ?? 0);
+            if (abs(($totalCalculado + $montoEnvio) - $totalDeclarado) > 0.05) {
+                throw new \RuntimeException('El total de la factura no coincide con los productos y el envío.');
             }
 
             $result['data']['fac'] = $consecutivo;
