@@ -102,6 +102,21 @@ class loginMiddleware
         $_SESSION["idrol"] = $usuario["idrol"];
         $_SESSION["info"] = $info;
         $_SESSION["permisos"] = is_array($permisosJson) ? $permisosJson : array();
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        // CSRF para cualquier escritura autenticada. El JS global envía el
+        // token en la cabecera; los formularios nativos lo agregan como campo.
+        if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $tokenEnviado = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['_csrf'] ?? '');
+            if (!is_string($tokenEnviado) || !hash_equals((string) $_SESSION['csrf_token'], $tokenEnviado)) {
+                http_response_code(403);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(array('error' => true, 'msg' => 'El token de seguridad venció. Recargá la página e intentá de nuevo.'));
+                exit;
+            }
+        }
 
         return ["return" => true, "send_json_error" => false, "send_msg" => false, "msg" => ""];
     }

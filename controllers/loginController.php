@@ -101,6 +101,7 @@ class loginController extends view
                     $_SESSION["idrol"] = $data["idrol"];
                     $_SESSION["info"] = $info;
                     $_SESSION["permisos"] = is_array($permisosJson) ? $permisosJson : array();
+                    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
                     // La identidad queda únicamente en la sesión del servidor.
                     // La cookie lsd_r contenía usuario/rol en claro y permitía
                     // falsificar sesiones; ya no se emite.

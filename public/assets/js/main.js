@@ -1,3 +1,53 @@
+// CSRF: agrega el token a todos los POST/PUT/PATCH/DELETE del mismo origen.
+// Se hace una sola vez para no tocar los cientos de fetch heredados.
+(function () {
+    const tokenActual = () => {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute("content") || "" : "";
+    };
+    const metodosEscritura = ["POST", "PUT", "PATCH", "DELETE"];
+
+    const esMismoOrigen = (input) => {
+        try {
+            const url = typeof input === "string" ? input : (input && input.url) || "";
+            if (!url) return true;
+            return new URL(url, window.location.href).origin === window.location.origin;
+        } catch (error) {
+            return true;
+        }
+    };
+
+    const fetchOriginal = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+        const token = tokenActual();
+        const opciones = Object.assign({}, init || {});
+        let metodo = (opciones.method || (input && input.method) || "GET").toUpperCase();
+        if (token && metodosEscritura.includes(metodo) && esMismoOrigen(input)) {
+            if (input instanceof Request) {
+                const headers = new Headers(input.headers);
+                headers.set("X-CSRF-Token", token);
+                input = new Request(input, { headers: headers });
+            } else {
+                opciones.headers = new Headers(opciones.headers || {});
+                opciones.headers.set("X-CSRF-Token", token);
+            }
+        }
+        return fetchOriginal(input, opciones);
+    };
+
+    document.addEventListener("submit", function (event) {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        const token = tokenActual();
+        if (!token || form.querySelector('input[name="_csrf"]')) return;
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = "_csrf";
+        input.value = token;
+        form.appendChild(input);
+    }, true);
+})();
+
 $(document).ready(function () {
     $('.pass_show').append('<span class="ptxt">Mostrar</span>');
 });

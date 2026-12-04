@@ -4,6 +4,7 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+	<meta name="csrf-token" content="<?= htmlspecialchars((string) ($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 	<link rel="stylesheet" type="text/css" href="/css/main.min.css?v=<?= rand(1, 1000) ?>">
 	<link rel="stylesheet" type="text/css" href="/css/ui-system-shell.css?v=<?= rand(1, 1000) ?>">
 	<link rel="stylesheet" type="text/css" href="/css/ui-system.css?v=<?= rand(1, 1000) ?>" id="ui-system-css">
