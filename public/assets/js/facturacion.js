@@ -3338,10 +3338,9 @@ $("#bodyContent").on("click", ".verDetalleCaja", function () {
 					<div>La diferencia guardada es ₡${formatearMonto(Number(caja.diferencia || 0))}; con las facturas actuales sería ₡${formatearMonto(diferenciaActual)}. Puede haber una factura registrada fuera del corte de caja.</div>
 					${facturasFueraHtml ? `<div class="caja-facturas-fuera"><strong>Facturas que podrían estar fuera del cierre:</strong><ul>${facturasFueraHtml}</ul></div>` : ""}
 				</div>`;
-			const filasMetodos = metodos.map(([nombre, sistemaMonto, contadoMonto]) => `
+			const filasConteo = metodos.map(([nombre, sistemaMonto, contadoMonto]) => `
 				<tr>
 					<td>${nombre}</td>
-					<td class="text-right">₡${formatearMonto(sistemaMonto)}</td>
 					<td class="text-right">₡${formatearMonto(contadoMonto)}</td>
 				</tr>`).join("");
 			const filasMov = (resp.movimientos || []).map((mov) => `
@@ -3363,15 +3362,22 @@ $("#bodyContent").on("click", ".verDetalleCaja", function () {
 					<div><span>Monto base</span><strong>₡${formatearMonto(base)}</strong></div>
 					<div><span>Movimientos</span><strong class="${movNeto < 0 ? "text-danger" : "text-success"}">₡${formatearMonto(movNeto)}</strong></div>
 					<div><span>Total esperado</span><strong>₡${formatearMonto(esperado)}</strong></div>
-					<div><span>Total contado</span><strong>₡${formatearMonto(contado)}</strong></div>
+					<div><span>Total contado al cierre</span><strong>₡${formatearMonto(contado)}</strong></div>
 					<div><span>Diferencia</span><strong class="${!conciliado || diferencia < 0 ? "text-danger" : "text-success"}">₡${formatearMonto(diferencia)}</strong>${conciliado ? "" : '<span class="caja-alerta-dato" tabindex="0" role="button" data-tip="El cierre guardado no coincide con las facturas actuales. Revisá el detalle antes de tomar decisiones sobre esta caja.">!</span>'}</div>
 				</div>
 				${alertaConciliacion}
-				<h6>Pagos por método</h6>
+				<h6>Conteo al cierre</h6>
+				<p class="caja-detalle-ayuda">Es el dinero que se contó al cerrar la caja, por método.</p>
 				<div class="table-responsive">
 					<table class="table table-sm">
-						<thead><tr><th>Método</th><th class="text-right">Sistema actual</th><th class="text-right">Contado</th></tr></thead>
-						<tbody>${filasMetodos}</tbody>
+						<thead><tr><th>Método</th><th class="text-right">Contado</th></tr></thead>
+						<tbody>
+							${filasConteo}
+							<tr class="caja-detalle-total-conteo">
+								<td>Total contado</td>
+								<td class="text-right">₡${formatearMonto(contado)}</td>
+							</tr>
+						</tbody>
 					</table>
 				</div>
 				<h6>Movimientos de caja</h6>

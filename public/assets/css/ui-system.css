@@ -2347,3 +2347,17 @@ hr {
 }
 .caja-facturas-fuera li > strong:first-child { color: #8e2020; }
 .caja-facturas-fuera li > strong:last-child { margin-left: auto; }
+
+.caja-detalle-ayuda {
+    margin: -.2rem 0 .45rem;
+    color: #6e8193;
+    font-size: .75rem;
+}
+.caja-detalle-total-conteo td {
+    border-top: 2px solid #d9e5ef !important;
+    color: #173f5f;
+    font-weight: 700;
+}
+@media (max-width: 600px) {
+    .caja-detalle-resumen { grid-template-columns: 1fr; }
+}
