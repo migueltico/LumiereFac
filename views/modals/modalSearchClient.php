@@ -17,7 +17,8 @@
                 <div id="contentSearchClient" class="row p-2">
 
                 </div>
-                <nav aria-label="Page navigation example">
+                <div class="modal-pagination-info" id="paginationInfoCliente"></div>
+                <nav aria-label="Paginación de clientes">
                     <ul id="paginationModalCliente" data-init="0" class="pagination">
 
                     </ul>

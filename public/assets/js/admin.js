@@ -673,14 +673,15 @@ function SearchProductModalGeneral(toSearch, page) {
 		}).then(resp => resp.json())
 		.then(resp => {
 			$('#contentSearchGeneral').html('')
-			let paginacion = resp.paginacion
-			let items = `<li class="page-item pre_nex ${resp.previouspage <= 0? 'disabled' : ''}" data-minpage="1" data-page="${resp.previouspage <= 0 ? 1 : resp.previouspage}"><p class="page-link">Previous</p></li>`
-			for (let index = 0; index < paginacion.paginas; index++) {
-				let pageNow = index + 1
-				items += `<li class="page-item paginationBtn ${pageNow == page? 'active' : ''}" data-page="${index+1}"><a class="page-link" href="#">${index+1}</a></li>`
-
+			const paginas = parseInt(resp.paginacion?.paginas, 10) || 1
+			const paginaActual = Math.min(paginas, Math.max(1, parseInt(page, 10) || 1))
+			const info = document.getElementById("paginationInfoGeneral")
+			if (info) {
+				info.textContent = `Página ${paginaActual} de ${paginas} · ${resp.cantidad || 0} productos`
 			}
-			items += `<li class="page-item pre_nex ${resp.nextpage > paginacion.paginas ? 'disabled' : ''}" data-maxpage="${paginacion.paginas }" data-page="${resp.nextpage >= paginacion.paginas ? paginacion.paginas : resp.nextpage}"><p class="page-link">Next</p></li>`
+			const items = typeof paginacionModalHtml === "function"
+				? paginacionModalHtml(paginas, paginaActual, "paginationBtn", "pre_nex")
+				: ""
 
 			resp.data.map((el, i) => {
 				let url = el.image_url.split(',')
@@ -709,22 +710,22 @@ function SearchProductModalGeneral(toSearch, page) {
 
 				$('#contentSearchGeneral').append(producto)
 			})
-			$('#paginationModal').html('')
-			$('#paginationModal').html(items)
+			$('#paginationModalGeneral').html('')
+			$('#paginationModalGeneral').html(items)
 		})
 }
 $('#bodyContent').on("click", "#SearchProductInputCtrlQBtnGeneral", function (e) {
-	SearchProductModalGeneral("", 1)
+	SearchProductModalGeneral(document.getElementById("SearchProductInputCtrlQGeneral").value, 1)
 
 })
-$('#bodyContent').on("click", "#paginationModal .paginationBtn", function (e) {
+$('#bodyContent').on("click", "#paginationModalGeneral .paginationBtn", function (e) {
 	let valueInput = document.getElementById('SearchProductInputCtrlQGeneral').value
 	SearchProductModalGeneral(valueInput, this.dataset.page)
 
 
 
 })
-$('#bodyContent').on("click", "#paginationModal .pre_nex", function (e) {
+$('#bodyContent').on("click", "#paginationModalGeneral .pre_nex", function (e) {
 	let valueInput = document.getElementById('SearchProductInputCtrlQGeneral').value
 
 	SearchProductModalGeneral(valueInput, this.dataset.page)

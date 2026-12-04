@@ -834,14 +834,7 @@ hr {
         border-top-right-radius: 0 !important;
         border-bottom-right-radius: 0 !important;
     }
-    .input-group > .btn:first-child:not(:last-child) {
-        border-top-right-radius: 0 !important;
-        border-bottom-right-radius: 0 !important;
-    }
-    .input-group > .btn:last-child:not(:first-child) {
-        border-top-left-radius: 0 !important;
-        border-bottom-left-radius: 0 !important;
-    }
+
     @media (max-width: 1199.98px) {
         .tipo-opcion-texto small {
             display: none;
@@ -850,4 +843,319 @@ hr {
             justify-content: center;
         }
     }
+}
+
+
+@font-face {
+    font-family: "Lumiere Display";
+    src: url("/public/assets/fonts/SpaceGrotesk-Variable.ttf") format("truetype");
+    font-weight: 300 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@media screen {
+    .totalFactAmount,
+    .totalFactAmount::before {
+        font-family: "Lumiere Display", "Segoe UI", sans-serif !important;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        letter-spacing: -.035em;
+    }
+
+    .money-value {
+        font-family: "Lumiere Display", "Segoe UI", sans-serif !important;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        letter-spacing: -.02em;
+    }
+
+    /* Flujo claro de devoluciones y abonos */
+    .modal-flow-subtitle {
+        margin: .18rem 0 0;
+        color: #7b8d9e;
+        font-size: .76rem;
+    }
+    .modal-step {
+        margin-bottom: 1rem;
+    }
+    .modal-step-title {
+        display: flex;
+        align-items: flex-start;
+        gap: .55rem;
+        margin-bottom: .55rem;
+    }
+    .modal-step-numero {
+        width: 24px;
+        height: 24px;
+        flex: 0 0 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: #eaf6fd;
+        color: #126b9d;
+        font-size: .72rem;
+        font-weight: 800;
+    }
+    .modal-step-title h6 {
+        margin: 0;
+        color: #233f56;
+        font-size: .9rem;
+        font-weight: 700;
+    }
+    .modal-step-title small {
+        display: block;
+        color: #8193a3;
+        font-size: .73rem;
+        margin-top: .1rem;
+    }
+    .modal-search-row .btn {
+        border-right: 0;
+    }
+    .dev-info-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .55rem;
+        margin-bottom: .9rem;
+    }
+    .dev-info {
+        padding: .65rem .75rem;
+        border: 1px solid #e2eaf2;
+        border-radius: 10px;
+        background: #f8fbfd;
+    }
+    .dev-info span {
+        display: block;
+        color: #7d8e9e;
+        font-size: .68rem;
+        font-weight: 700;
+        letter-spacing: .045em;
+        text-transform: uppercase;
+        margin-bottom: .18rem;
+    }
+    .dev-info strong {
+        color: #27475f;
+        font-size: .88rem;
+    }
+    .dev-table-wrap {
+        border: 1px solid #e2eaf2;
+        border-radius: 11px;
+        overflow: hidden;
+        max-height: 42vh;
+        overflow-y: auto;
+    }
+    .dev-table-wrap .table {
+        margin-bottom: 0;
+    }
+    .dev-table-wrap .table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #f4f8fb;
+    }
+    .dev-table-wrap .table td,
+    .dev-table-wrap .table th {
+        vertical-align: middle;
+        font-size: .8rem;
+    }
+    .dev-total-final {
+        display: flex;
+        align-items: baseline;
+        gap: .45rem;
+        color: #526b80;
+        font-size: .8rem;
+        font-weight: 600;
+    }
+    .dev-total-final strong {
+        color: #126b9d;
+        font-size: 1.2rem;
+    }
+    .dev-footer {
+        align-items: center;
+        justify-content: space-between;
+    }
+    .dev-footer .acciones {
+        display: flex;
+        gap: .45rem;
+    }
+    .abono-resumen {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: .5rem;
+        padding: .75rem;
+        border: 1px solid #dcebf5;
+        border-radius: 12px;
+        background: #f7fbfe;
+        margin-bottom: 1rem;
+    }
+    .abono-resumen-item {
+        min-width: 0;
+        padding: .45rem .55rem;
+        border-radius: 8px;
+        background: #fff;
+        border: 1px solid #e7eff5;
+    }
+    .abono-resumen-item span {
+        display: block;
+        color: #7b8d9e;
+        font-size: .66rem;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        margin-bottom: .16rem;
+    }
+    .abono-resumen-item strong {
+        color: #27475f;
+        font-size: .9rem;
+    }
+    .abono-resumen-item.saldo {
+        background: #fffaf1;
+        border-color: #f0dfbd;
+    }
+    .abono-resumen-item.saldo strong {
+        color: #9a6700;
+    }
+    .abono-productos {
+        border: 1px solid #e2eaf2;
+        border-radius: 11px;
+        overflow: hidden;
+        max-height: 32vh;
+        overflow-y: auto;
+    }
+    .abono-producto {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        padding: .6rem .75rem;
+        border-bottom: 1px solid #edf2f6;
+        background: #fff;
+    }
+    .abono-producto:last-child {
+        border-bottom: 0;
+    }
+    .abono-producto-info {
+        min-width: 0;
+    }
+    .abono-producto-info strong {
+        display: block;
+        color: #2b465c;
+        font-size: .82rem;
+    }
+    .abono-producto-info small {
+        color: #8495a5;
+        font-size: .72rem;
+    }
+    .abono-producto-total {
+        flex: 0 0 auto;
+        color: #1d3d55;
+        font-size: .88rem;
+        font-weight: 700;
+    }
+    .payment-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .65rem;
+    }
+    .payment-method {
+        border: 1px solid #e2eaf2;
+        border-radius: 11px;
+        background: #fff;
+        overflow: hidden;
+        height: 100%;
+    }
+    .payment-method-head {
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        padding: .55rem .7rem;
+        background: #f6fafd;
+        border-bottom: 1px solid #e8eff5;
+        color: #334f65;
+        font-size: .8rem;
+        font-weight: 700;
+    }
+    .payment-method-head .bi {
+        color: #1f83c4;
+        font-size: 1rem;
+    }
+    .payment-method-body {
+        padding: .7rem;
+    }
+    .payment-method-body label {
+        margin-bottom: .2rem;
+        color: #748697;
+        font-size: .68rem;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+    .payment-method-body .form-control,
+    .payment-method-body .custom-select {
+        height: 36px;
+    }
+    .payment-method-body .input-group {
+        margin-bottom: .5rem;
+    }
+    .payment-method-body .input-group:last-child {
+        margin-bottom: 0;
+    }
+    .abono-nota {
+        color: #7b8d9e;
+        font-size: .74rem;
+    }
+    @media (max-width: 991.98px) {
+        .dev-info-grid,
+        .abono-resumen,
+        .payment-grid {
+            grid-template-columns: 1fr;
+        }
+        .dev-footer {
+            align-items: stretch;
+        }
+        .dev-footer .acciones {
+            justify-content: flex-end;
+        }
+    }
+}
+
+@media screen {
+    .modal-pagination-info {
+        margin: .6rem 0 .2rem;
+        color: #728497;
+        font-size: .76rem;
+        font-weight: 600;
+    }
+    .modal .pagination {
+        flex-wrap: wrap;
+        gap: .18rem;
+        margin-bottom: 0;
+    }
+    .modal .pagination .page-link {
+        min-width: 32px;
+        height: 32px;
+        padding: 0 .4rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px !important;
+        font-size: .78rem;
+    }
+    .modal .pagination .page-item.disabled .page-link {
+        pointer-events: none;
+    }
+}
+
+@media screen {
+    .payment-dot {
+        width: 8px;
+        height: 8px;
+        flex: 0 0 8px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .payment-dot.efectivo { background: #1f83c4; }
+    .payment-dot.tarjeta { background: #0f9d8a; }
+    .payment-dot.transferencia { background: #8a6bbf; }
 }

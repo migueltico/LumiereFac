@@ -17,7 +17,8 @@
                 <div id="contentSearchFac" class="row p-2">
 
                 </div>
-                <nav aria-label="Page navigation example">
+                <div class="modal-pagination-info" id="paginationInfoProducto"></div>
+                <nav aria-label="Paginación de productos">
                     <ul id="paginationModal" data-init="0" class="pagination">
 
                     </ul>

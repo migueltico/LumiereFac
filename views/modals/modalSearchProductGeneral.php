@@ -17,8 +17,9 @@
                 <div id="contentSearchGeneral" class="row p-2">
 
                 </div>
-                <nav aria-label="Page navigation example">
-                    <ul id="paginationModal" data-init="0" class="pagination">
+                <div class="modal-pagination-info" id="paginationInfoGeneral"></div>
+                <nav aria-label="Paginación de productos">
+                    <ul id="paginationModalGeneral" data-init="0" class="pagination">
 
                     </ul>
                 </nav>

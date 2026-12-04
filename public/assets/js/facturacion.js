@@ -69,6 +69,9 @@ $("#bodyContent").on("keypress", "#SearchFac_input", function (e) {
 		getFacData(this.value);
 	}
 });
+$("#bodyContent").on("click", "#SearchFac_inputBtn", function (e) {
+	getFacData(document.getElementById("SearchFac_input").value);
+});
 $("#bodyContent").on("keypress", "#searchProductOfertaEdit", function (e) {
 	if (e.charCode == 13) {
 		if (e.target.value.length > 0) {
@@ -2422,7 +2425,7 @@ $("#bodyContent").on("keypress", "#SearchProductInputCtrlQ", function (e) {
 	}
 });
 $("#bodyContent").on("click", "#SearchProductInputCtrlQBtn", function (e) {
-	SearchProductModalFact("", 1);
+	SearchProductModalFact(document.getElementById("SearchProductInputCtrlQ").value, 1);
 });
 $("#bodyContent").on("click", "#paginationModal .paginationBtn", function (e) {
 	let valueInput = document.getElementById("SearchProductInputCtrlQ").value;
@@ -2595,27 +2598,13 @@ function SearchProductModalFact(toSearch, page) {
 		.then((resp) => resp.json())
 		.then((resp) => {
 			$("#contentSearchFac").html("");
-			let paginacion = resp.paginacion;
-			let items = `<li class="page-item pre_nex ${
-				resp.previouspage <= 0 ? "disabled" : ""
-			}" data-minpage="1" data-page="${
-				resp.previouspage <= 0 ? 1 : resp.previouspage
-			}"><p class="page-link">Previous</p></li>`;
-			for (let index = 0; index < paginacion.paginas; index++) {
-				let pageNow = index + 1;
-				items += `<li class="page-item paginationBtn ${
-					pageNow == page ? "active" : ""
-				}" data-page="${index + 1}"><a class="page-link" href="#">${
-					index + 1
-				}</a></li>`;
+			const paginasProductos = parseInt(resp.paginacion?.paginas, 10) || 1;
+			const paginaProductos = Math.min(paginasProductos, Math.max(1, parseInt(page, 10) || 1));
+			const infoProductos = document.getElementById("paginationInfoProducto");
+			if (infoProductos) {
+				infoProductos.textContent = `Página ${paginaProductos} de ${paginasProductos} · ${resp.cantidad || 0} productos`;
 			}
-			items += `<li class="page-item pre_nex ${
-				resp.nextpage > paginacion.paginas ? "disabled" : ""
-			}" data-maxpage="${paginacion.paginas}" data-page="${
-				resp.nextpage >= paginacion.paginas
-					? paginacion.paginas
-					: resp.nextpage
-			}"><p class="page-link">Next</p></li>`;
+			const items = paginacionModalHtml(paginasProductos, paginaProductos, "paginationBtn", "pre_nex");
 
 			resp.data.map((el, i) => {
 				let url = el.image_url.split(",");
@@ -2694,8 +2683,55 @@ $("#bodyContent").on("keypress", "#SearchClient_input", function (e) {
 	}
 });
 $("#bodyContent").on("click", "#SearchClient_inputBtn", function (e) {
-	searchClient("", 1);
+	searchClient(document.getElementById("SearchClient_input").value, 1);
 });
+
+function formatearMonto(valor) {
+	const numero = parseFloat(String(valor == null ? 0 : valor).replace(/,/g, ''));
+	return Number.isFinite(numero) ? numero.toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00';
+}
+
+/**
+ * Paginación compacta para modales: muestra solo una ventana de páginas,
+ * nunca cientos de botones como pasaba con clientes.
+ */
+function paginacionModalHtml(totalPaginas, paginaActual, clasePagina, claseNav) {
+	totalPaginas = Math.max(1, parseInt(totalPaginas, 10) || 1);
+	paginaActual = Math.min(totalPaginas, Math.max(1, parseInt(paginaActual, 10) || 1));
+	const rangoInicio = Math.max(1, paginaActual - 2);
+	const rangoFin = Math.min(totalPaginas, paginaActual + 2);
+	const items = [];
+
+	items.push(`<li class="page-item ${paginaActual <= 1 ? "disabled" : ""}">
+		<button type="button" class="page-link ${claseNav}" data-page="${Math.max(1, paginaActual - 1)}" aria-label="Anterior">&laquo;</button>
+	</li>`);
+
+	if (rangoInicio > 1) {
+		items.push(`<li class="page-item"><button type="button" class="page-link ${clasePagina}" data-page="1">1</button></li>`);
+		if (rangoInicio > 2) {
+			items.push('<li class="page-item disabled"><span class="page-link">…</span></li>');
+		}
+	}
+
+	for (let n = rangoInicio; n <= rangoFin; n++) {
+		items.push(`<li class="page-item ${n === paginaActual ? "active" : ""}">
+			<button type="button" class="page-link ${clasePagina}" data-page="${n}" ${n === paginaActual ? 'aria-current="page"' : ""}>${n}</button>
+		</li>`);
+	}
+
+	if (rangoFin < totalPaginas) {
+		if (rangoFin < totalPaginas - 1) {
+			items.push('<li class="page-item disabled"><span class="page-link">…</span></li>');
+		}
+		items.push(`<li class="page-item"><button type="button" class="page-link ${clasePagina}" data-page="${totalPaginas}">${totalPaginas}</button></li>`);
+	}
+
+	items.push(`<li class="page-item ${paginaActual >= totalPaginas ? "disabled" : ""}">
+		<button type="button" class="page-link ${claseNav}" data-page="${Math.min(totalPaginas, paginaActual + 1)}" aria-label="Siguiente">&raquo;</button>
+	</li>`);
+
+	return items.join("");
+}
 
 function searchClient(toSearch, page) {
 	let formData = new FormData();
@@ -2710,27 +2746,13 @@ function searchClient(toSearch, page) {
 		.then((resp) => resp.json())
 		.then((resp) => {
 			$("#contentSearchClient").html("");
-			let paginacion = resp.paginacion;
-			let items = `<li class="page-item pre_nexCliente ${
-				resp.previouspage <= 0 ? "disabled" : ""
-			}" data-minpage="1" data-page="${
-				resp.previouspage <= 0 ? 1 : resp.previouspage
-			}"><p class="page-link">Previous</p></li>`;
-			for (let index = 0; index < paginacion.paginas; index++) {
-				let pageNow = index + 1;
-				items += `<li class="page-item paginationBtn ${
-					pageNow == page ? "active" : ""
-				}" data-page="${index + 1}"><a class="page-link" href="#">${
-					index + 1
-				}</a></li>`;
+			const paginasClientes = parseInt(resp.paginacion?.paginas, 10) || 1;
+			const paginaClientes = Math.min(paginasClientes, Math.max(1, parseInt(page, 10) || 1));
+			const infoClientes = document.getElementById("paginationInfoCliente");
+			if (infoClientes) {
+				infoClientes.textContent = `Página ${paginaClientes} de ${paginasClientes} · ${resp.cantidad || 0} clientes`;
 			}
-			items += `<li class="page-item pre_nexCliente ${
-				resp.nextpage > paginacion.paginas ? "disabled" : ""
-			}" data-maxpage="${paginacion.paginas}" data-page="${
-				resp.nextpage >= paginacion.paginas
-					? paginacion.paginas
-					: resp.nextpage
-			}"><p class="page-link">Next</p></li>`;
+			const items = paginacionModalHtml(paginasClientes, paginaClientes, "paginationBtn", "pre_nexCliente");
 
 			resp.data.map((el, i) => {
 				let cliente = `    <div class="col-6">
@@ -3009,7 +3031,7 @@ $("#bodyContent").on("click", "#btnMakeAbono", function (e) {
 		let fecha_incio = this.dataset.fechaIncio;
 		facturaTitleAbono.innerText = "Factura#: " + this.dataset.factura;
 		idfactura.value = parseInt(this.dataset.factura);
-		abonoSaldoData.innerHTML = `<strong>Total factura: </strong> ₡${this.dataset.total} | <strong>Total Abonado: </strong> ₡${this.dataset.abono} | <strong>Saldo Pendiente: </strong> ₡${this.dataset.saldo}<br><strong>Fecha Inicio: </strong> ${fecha_incio} | <strong>Fecha Final: </strong> ${fecha_final}`;
+		abonoSaldoData.innerHTML = `<div class="abono-resumen-item"><span>Total factura</span><strong class="money-value">₡${this.dataset.total}</strong></div><div class="abono-resumen-item"><span>Total abonado</span><strong class="money-value">₡${this.dataset.abono}</strong></div><div class="abono-resumen-item saldo"><span>Saldo pendiente</span><strong class="money-value">₡${this.dataset.saldo}</strong></div><div class="abono-resumen-item"><span>Vigencia</span><strong>${fecha_incio} al ${fecha_final}</strong></div>`;
 		$("#apartados_abonar").modal("toggle");
 		getProductFacAbono(this.dataset.factura);
 	}
@@ -3105,17 +3127,13 @@ function getProductFacAbono(id) {
 				products.map((item) => {
 					let iva = parseInt(item.iva);
 					$("#productosListAbono").append(
-						`<li  class="list-group-item">${item.descripcion_short.toUpperCase()} | <strong class="text-primary">Precio:</strong> ${
-							item.precio
-						} ${
-							iva > 0
-								? ` | <strong class="text-primary">IVA:</strong> ${item.iva}`
-								: ""
-						} | <strong class="text-primary">Cant:</strong> ${
-							item.cantidad
-						} | <strong class="text-primary">Total:</strong> ${
-							item.total
-						}</li>`
+						`<li class="list-group-item abono-producto">
+							<div class="abono-producto-info">
+								<strong>${item.descripcion_short.toUpperCase()}</strong>
+								<small>Precio: ₡${formatearMonto(item.precio)}${iva > 0 ? ` · IVA: ${item.iva}%` : ""} · Cant: ${item.cantidad}</small>
+							</div>
+							<span class="abono-producto-total money-value">₡${formatearMonto(item.total)}</span>
+						</li>`
 					);
 				});
 			}
@@ -3709,5 +3727,7 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 	});
 	$(document).ready(inicializarCajas);
 })();
+
+
 
 
