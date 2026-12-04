@@ -865,6 +865,19 @@ class facturacionModel
      * Cancela una factura de envío o un apartado todavía pendiente y
      * devuelve al stock todas sus líneas. Es idempotente por estado.
      */
+    public static function getCajaById($idcaja)
+    {
+        $con = new conexion();
+        return $con->SQR_ONEROW_PARAMS(
+            "SELECT c.*, u.nombre AS usuario
+             FROM cajas c
+             LEFT JOIN usuario u ON u.idusuario = c.idusuario_openbox
+             WHERE c.idcaja = :idcaja
+             LIMIT 1",
+            array(':idcaja' => (int) $idcaja)
+        );
+    }
+
     public static function getMovimientosCaja($idcaja)
     {
         $con = new conexion();

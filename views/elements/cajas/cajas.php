@@ -640,6 +640,7 @@
 
 <?php include_once(self::modal('modalAddCaja')) ?>
 <?php include_once(self::modal('modalCerrarCaja')) ?>
+<?php include_once(self::modal('modalDetalleCaja')) ?>
 
 
 

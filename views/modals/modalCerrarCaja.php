@@ -66,6 +66,8 @@
                             <button type="button" class="btn btn-sm btn-outline-secondary" data-toggle="collapse" data-target="#cajaMovimientosPanel" aria-expanded="false">
                                 <i class="bi bi-cash-stack"></i> Movimientos de caja (opcional)
                             </button>
+                            <span class="caja-ayuda-mov" tabindex="0" role="button" aria-label="Cómo se calculan los movimientos y la diferencia"
+                                  data-tip="Un egreso (negativo) baja el total esperado; un ingreso lo sube. Total esperado = base + ventas + movimientos. Diferencia = contado − esperado: positiva es sobrante, negativa es faltante. Ejemplo: base 10.000 + ventas 62.700 − egreso 2.000 = 70.700; si contás 72.700, la diferencia es +2.000.">?</span>
                             <div class="collapse mt-2" id="cajaMovimientosPanel">
                                 <div class="alert alert-light border small mb-2">
                                     Registrá gastos o ingresos de la caja.

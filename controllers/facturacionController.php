@@ -863,6 +863,36 @@ class facturacionController extends view
         header('Content-Type: application/json');
         echo json_encode($result);
     }
+    public function detalleCaja()
+    {
+        if (!$this->puedeFacturacion('caja_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
+        $idcaja = (int) ($_POST['idcaja'] ?? 0);
+        $caja = fac::getCajaById($idcaja);
+        if ((int) ($caja['rows'] ?? 0) !== 1) {
+            header('Content-Type: application/json');
+            echo json_encode(array('error' => 'CAJA_NO_ENCONTRADA', 'msg' => 'La caja no existe.'));
+            return;
+        }
+        $movimientos = fac::getMovimientosCaja($idcaja);
+        $estado = fac::obtenerEstadoCajaEstadoPagos(array(':idcaja' => $idcaja));
+        header('Content-Type: application/json');
+        echo json_encode(array(
+            'error' => '00000',
+            'caja' => $caja['data'],
+            'movimientos' => $movimientos['data'] ?? array(),
+            'movimientos_neto' => fac::totalMovimientosCaja($idcaja),
+            'sistema' => array(
+                'efectivo' => (float) ($estado['efectivo'] ?? 0),
+                'tarjeta' => (float) ($estado['tarjeta'] ?? 0),
+                'transferencia' => (float) ($estado['transferencia'] ?? 0),
+                'sinpe' => (float) ($estado['sinpe'] ?? 0),
+            ),
+        ), JSON_UNESCAPED_UNICODE);
+    }
+
     public function movimientosCajaListar()
     {
         if (!$this->puedeFacturacion('caja_modulo')) {

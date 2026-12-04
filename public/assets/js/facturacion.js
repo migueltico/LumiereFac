@@ -3257,6 +3257,97 @@ $("#bodyContent").on("click", ".eliminarMovimientoCaja", function () {
 		});
 });
 
+function formatearFechaHoraCaja(valor, conHora) {
+	if (!valor) return "—";
+	const partes = String(valor).split(" ");
+	const fecha = partes[0].split("-");
+	if (fecha.length !== 3) return String(valor);
+	let salida = `${fecha[2]}/${fecha[1]}/${fecha[0]}`;
+	if (conHora && partes[1]) {
+		const hora = partes[1].split(":");
+		let h = parseInt(hora[0], 10);
+		const ampm = h >= 12 ? "PM" : "AM";
+		h = h % 12 || 12;
+		salida += ` ${String(h).padStart(2, "0")}:${hora[1]} ${ampm}`;
+	}
+	return salida;
+}
+
+$("#bodyContent").on("click", ".verDetalleCaja", function () {
+	const id = parseInt(this.dataset.caja);
+	if (!id) return;
+	const formData = new FormData();
+	formData.append("idcaja", id);
+	fetch("/facturacion/cajas/detalle", { method: "POST", body: formData })
+		.then((resp) => resp.json())
+		.then((resp) => {
+			if (resp.error !== "00000") {
+				Swal.fire("No se pudo abrir", resp.msg || "Intentá nuevamente.", "error");
+				return;
+			}
+			const caja = resp.caja || {};
+			const sistema = resp.sistema || {};
+			const metodos = [
+				["Efectivo", Number(sistema.efectivo || 0), Number(caja.efectivo || 0)],
+				["Tarjeta", Number(sistema.tarjeta || 0), Number(caja.tarjetas || 0)],
+				["Transferencia", Number(sistema.transferencia || 0), Number(caja.transferencias || 0)],
+				["SINPE", Number(sistema.sinpe || 0), Number(caja.sinpes || 0)],
+			];
+			const ventas = metodos.reduce((total, fila) => total + fila[1], 0);
+			const contado = metodos.reduce((total, fila) => total + fila[2], 0);
+			const movNeto = Number(resp.movimientos_neto || 0);
+			const base = Number(caja.caja_base || 0);
+			const esperado = base + ventas + movNeto;
+			const diferencia = contado - esperado;
+			const filasMetodos = metodos.map(([nombre, sistemaMonto, contadoMonto]) => `
+				<tr>
+					<td>${nombre}</td>
+					<td class="text-right">₡${formatearMonto(sistemaMonto)}</td>
+					<td class="text-right">₡${formatearMonto(contadoMonto)}</td>
+				</tr>`).join("");
+			const filasMov = (resp.movimientos || []).map((mov) => `
+				<tr>
+					<td><span class="badge ${mov.tipo === "ingreso" ? "badge-success" : "badge-danger"}">${mov.tipo === "ingreso" ? "Ingreso" : "Egreso"}</span> ${escapeHtml(mov.categoria || "")}</td>
+					<td>${escapeHtml(mov.referencia || "—")}</td>
+					<td class="text-right ${mov.tipo === "ingreso" ? "text-success" : "text-danger"}">₡${formatearMonto(mov.monto || 0)}</td>
+					<td>${formatearFechaHoraCaja(mov.fecha, true)}</td>
+				</tr>`).join("");
+			$("#cajaDetalleTitulo").text(`Caja #${caja.idcaja || id}`);
+			$("#cajaDetalleContenido").html(`
+				<div class="caja-detalle-meta">
+					<span><strong>Usuario:</strong> ${escapeHtml(caja.usuario || "—")}</span>
+					<span><strong>Apertura:</strong> ${formatearFechaHoraCaja(caja.fecha_apertura || caja.fecha_init, false)}</span>
+					<span><strong>Cierre:</strong> ${formatearFechaHoraCaja(caja.fecha_cierre, true)}</span>
+				</div>
+				<div class="caja-detalle-resumen">
+					<div><span>Total facturado</span><strong>₡${formatearMonto(ventas)}</strong></div>
+					<div><span>Monto base</span><strong>₡${formatearMonto(base)}</strong></div>
+					<div><span>Movimientos</span><strong class="${movNeto < 0 ? "text-danger" : "text-success"}">₡${formatearMonto(movNeto)}</strong></div>
+					<div><span>Total esperado</span><strong>₡${formatearMonto(esperado)}</strong></div>
+					<div><span>Total contado</span><strong>₡${formatearMonto(contado)}</strong></div>
+					<div><span>Diferencia</span><strong class="${diferencia < 0 ? "text-danger" : "text-success"}">₡${formatearMonto(diferencia)}</strong></div>
+				</div>
+				<h6>Pagos por método</h6>
+				<div class="table-responsive">
+					<table class="table table-sm">
+						<thead><tr><th>Método</th><th class="text-right">Sistema</th><th class="text-right">Contado</th></tr></thead>
+						<tbody>${filasMetodos}</tbody>
+					</table>
+				</div>
+				<h6>Movimientos de caja</h6>
+				${filasMov ? `<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Movimiento</th><th>Referencia</th><th class="text-right">Monto</th><th>Fecha</th></tr></thead><tbody>${filasMov}</tbody></table></div>` : '<p class="text-muted">Sin movimientos registrados.</p>'}
+				<div class="caja-detalle-formula">
+					<strong>Fórmula:</strong> Total esperado = base + ventas + movimientos. Diferencia = contado − esperado.
+				</div>
+				<div class="mt-3">
+					<p><strong>Motivo:</strong> ${escapeHtml(caja.motivo_diferencia || "Sin clasificar")}</p>
+					<p><strong>Comentario:</strong> ${escapeHtml(caja.comentario || "Sin comentarios")}</p>
+				</div>`);
+			$("#cajaDetalleModal").modal("show");
+		})
+		.catch(() => Swal.fire("Error", "No se pudo cargar el detalle de la caja.", "error"));
+});
+
 function btnCerrarCajaEstado(id, monto) {
 	let formData = new FormData();
 	formData.append("idcaja", id);
@@ -3318,7 +3409,7 @@ function btnCerrarCajaEstado(id, monto) {
                 <div class="alert alert-info d-flex justify-content-between" id="caja_totalsystem" data-total="${total.toFixed(
 					2
 				)}" role="alert">
-                <span><strong>Total:</span> <span>${total.toFixed(
+                <span><strong>Total esperado:</span> <span>${total.toFixed(
 					2
 				)}</strong></span>
                 </div>

@@ -2072,3 +2072,92 @@ hr {
         font-size: .73rem;
     }
 }
+
+/* Ayuda de movimientos de caja */
+.caja-ayuda-mov {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: .35rem;
+    border-radius: 50%;
+    background: #eaf6fd;
+    color: #0b5f8a;
+    font-size: .75rem;
+    font-weight: 700;
+    cursor: help;
+}
+.caja-ayuda-mov::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    z-index: 10;
+    width: 320px;
+    transform: translateX(-50%);
+    padding: .65rem .75rem;
+    border-radius: 8px;
+    background: #1f2d3d;
+    color: #fff;
+    font-size: .75rem;
+    font-weight: 400;
+    line-height: 1.35;
+    text-align: left;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, .25);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .12s ease;
+    pointer-events: none;
+}
+.caja-ayuda-mov:hover::after,
+.caja-ayuda-mov:focus::after {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* Detalle de caja */
+.caja-detalle-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem 1.25rem;
+    padding: .65rem .8rem;
+    margin-bottom: .9rem;
+    border: 1px solid #e2eaf2;
+    border-radius: 8px;
+    background: #f8fbfd;
+    font-size: .82rem;
+}
+.caja-detalle-resumen {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .55rem;
+    margin-bottom: 1rem;
+}
+.caja-detalle-resumen > div {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    padding: .6rem .7rem;
+    border: 1px solid #e2eaf2;
+    border-radius: 8px;
+    background: #fff;
+}
+.caja-detalle-resumen span {
+    color: #64748b;
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+}
+.caja-detalle-resumen strong { font-size: .92rem; }
+.caja-detalle-formula {
+    padding: .55rem .7rem;
+    border-left: 3px solid #1f83c4;
+    background: #f1f8fd;
+    color: #31556d;
+    font-size: .8rem;
+}
+@media (max-width: 700px) {
+    .caja-detalle-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
