@@ -34,6 +34,7 @@
             usuario: valor("historialUsuario"),
             buscar: valor("historialBuscar").trim(),
             ocultarRutina: document.getElementById("historialOcultarRutina")?.checked ? "1" : "0",
+            incluirArchivo: document.getElementById("historialIncluirArchivo")?.checked ? "1" : "0",
             perPage: valor("historialPorPagina") || "20",
         };
     }
@@ -48,6 +49,7 @@
         formData.append("usuario", filtro.usuario);
         formData.append("buscar", filtro.buscar);
         formData.append("ocultarRutina", filtro.ocultarRutina);
+        formData.append("incluirArchivo", filtro.incluirArchivo);
         formData.append("currentPage", page);
         formData.append("perPage", filtro.perPage);
         return formData;
@@ -214,6 +216,8 @@
         document.getElementById("historialBuscar").value = "";
         const ocultar = document.getElementById("historialOcultarRutina");
         if (ocultar) ocultar.checked = true;
+        const archivo = document.getElementById("historialIncluirArchivo");
+        if (archivo) archivo.checked = false;
         document.getElementById("historialPorPagina").value = "20";
         buscar(1);
     });
@@ -225,6 +229,7 @@
     });
     $(document).on("change", "#historialPorPagina", function () { buscar(1); });
     $(document).on("change", "#historialOcultarRutina", function () { buscar(1); });
+    $(document).on("change", "#historialIncluirArchivo", function () { buscar(1); });
     $(document).on("click", ".historial-detalle-btn", function () {
         abrirDetalle(this.dataset.idlog);
     });

@@ -3326,3 +3326,7 @@ hr {
 @media (max-width: 1199.98px) {
     .historial-toggle { order: 5; }
 }
+
+.historial-chip-archivo { background: #eef3f7; color: #6b7f90; font-weight: 600; }
+.historial-toggle-archivo { background: #f7fbfe; }
+.historial-detalle-meta .historial-chip-archivo { background: #eef3f7; }

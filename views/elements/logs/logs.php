@@ -13,11 +13,13 @@ $valorSeleccionado = function ($valor, $actual) {
             <h4>Historial</h4>
             <p>Actividad del sistema para revisar quién hizo qué y cuándo.</p>
         </div>
-        <span class="historial-storage" title="Registros disponibles en línea. El historial más antiguo se conserva en el archivo de retención.">
+        <span class="historial-storage" title="Retención: <?= (int) ($storage['retencionDias'] ?? 365) ?> días en línea. El historial anterior se conserva comprimido en el archivo.">
             <i class="bi bi-database"></i>
-            <?= number_format((int) $storage['total'], 0, '.', ',') ?> eventos en línea
-            <span>·</span>
-            <?= number_format((float) $storage['mb'], 2, '.', ',') ?> MB
+            <?= number_format((int) $storage['total'], 0, '.', ',') ?> en línea
+            <?php if (!empty($storage['archivados'])) : ?>
+                <span>·</span> <?= number_format((int) $storage['archivados'], 0, '.', ',') ?> archivados
+            <?php endif; ?>
+            <span>·</span> <?= number_format((float) $storage['mb'], 2, '.', ',') ?> MB
         </span>
     </div>
 
@@ -98,6 +100,10 @@ $valorSeleccionado = function ($valor, $actual) {
             <label class="historial-toggle">
                 <input type="checkbox" id="historialOcultarRutina" <?= !empty($filtros['ocultarRutina']) ? 'checked' : '' ?>>
                 <span>Ocultar actividad rutinaria</span>
+            </label>
+            <label class="historial-toggle historial-toggle-archivo">
+                <input type="checkbox" id="historialIncluirArchivo" <?= !empty($filtros['incluirArchivo']) ? 'checked' : '' ?>>
+                <span>Incluir archivados</span>
             </label>
             <label class="historial-campo historial-campo-cantidad">
                 <span>Por página</span>

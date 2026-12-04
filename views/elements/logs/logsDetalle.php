@@ -127,6 +127,7 @@ if ($jsonValido) {
             <div class="historial-detalle-meta">
                 <span class="historial-chip <?= historialAccionClase($log['accion'] ?? '') ?>"><?= historialEscapar($log['accion'] ?: 'Actividad') ?></span>
                 <span class="historial-chip historial-chip-modulo"><i class="bi bi-<?= historialModuloIcono($log['modulo'] ?? '') ?>"></i> <?= historialEscapar($log['modulo'] ?: 'General') ?></span>
+                <?php if (!empty($log['archivado'])) : ?><span class="historial-chip historial-chip-archivo"><i class="bi bi-archive"></i> Archivado</span><?php endif; ?>
                 <span><i class="bi bi-person"></i> <?= historialEscapar($log['nombre'] ?? 'Sistema') ?></span>
                 <span><i class="bi bi-clock"></i> <?= historialFecha($log['creado_el'] ?? '') ?></span>
             </div>

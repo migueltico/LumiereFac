@@ -69,6 +69,8 @@ services:
       - --read-rnd-buffer-size=256K
       # Equivalente a quitar ONLY_FULL_GROUP_BY del sql_mode por defecto.
       - --sql-mode=NO_AUTO_VALUE_ON_ZERO
+      # Mantiene activa la retención mensual del historial.
+      - --event-scheduler=ON
     environment:
       MYSQL_ROOT_PASSWORD: "1w25GuVZx@R2NESFJppiW3"
       MYSQL_DATABASE: "maindb"

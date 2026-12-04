@@ -94,3 +94,14 @@ DELIMITER ;
 -- La tabla en línea se mantiene comprimida porque `datos` es texto JSON.
 -- Si MySQL rechaza esta opción, se puede omitir: el archivado funciona igual.
 ALTER TABLE log ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8;
+
+-- Retención automática: una vez al mes, a partir del día siguiente a la
+-- instalación. El evento queda habilitado y se conserva si se reinicia MySQL.
+SET PERSIST event_scheduler = ON;
+DROP EVENT IF EXISTS ev_historial_retencion;
+CREATE EVENT ev_historial_retencion
+ON SCHEDULE EVERY 1 MONTH
+STARTS CURRENT_TIMESTAMP + INTERVAL 1 DAY
+ON COMPLETION PRESERVE
+ENABLE
+DO CALL sp_historial_archivar(365, 5000);

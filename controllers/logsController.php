@@ -39,6 +39,7 @@ class logsController extends view
             'usuario' => max(0, (int) ($_POST['usuario'] ?? 0)),
             'buscar' => trim((string) ($_POST['buscar'] ?? '')),
             'ocultarRutina' => (string) ($_POST['ocultarRutina'] ?? '1') === '1',
+            'incluirArchivo' => (string) ($_POST['incluirArchivo'] ?? '0') === '1',
             'pagina' => $pagina,
             'porPagina' => $porPagina,
         );
@@ -55,7 +56,8 @@ class logsController extends view
             $filtros['buscar'],
             $filtros['pagina'],
             $filtros['porPagina'],
-            $filtros['ocultarRutina']
+            $filtros['ocultarRutina'],
+            $filtros['incluirArchivo']
         );
         return array(
             'logs' => $datos['data'],
@@ -69,7 +71,8 @@ class logsController extends view
                 $filtros['accion'],
                 $filtros['usuario'],
                 $filtros['buscar'],
-                $filtros['ocultarRutina']
+                $filtros['ocultarRutina'],
+                $filtros['incluirArchivo']
             ),
             'filtros' => $filtros,
         );
@@ -86,6 +89,7 @@ class logsController extends view
             'usuario' => 0,
             'buscar' => '',
             'ocultarRutina' => true,
+            'incluirArchivo' => false,
             'pagina' => 1,
             'porPagina' => 20,
         );
