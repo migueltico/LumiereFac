@@ -8,6 +8,15 @@
 Options +FollowSymlinks
 Options -Indexes
 
+# CSS/JS con revalidación obligatoria. Los @import de main.min.css usan
+# URLs versionadas, pero esto evita que un navegador siga usando una hoja
+# vieja después de un despliegue.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+</IfModule>
+
 # Start to Rewrite
 RewriteEngine On
 
