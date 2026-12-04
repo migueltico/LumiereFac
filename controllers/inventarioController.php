@@ -491,6 +491,7 @@ class inventarioController extends view
       $datos = array(
         ":descripcion" => $_POST["descripcion"],
         ":descripcion_short" => $_POST["descripcion_short"],
+        ":cabys" => trim((string) ($_POST["cabys"] ?? '')),
         ":marca" => $_POST["marca"],
         ":estilo" => $_POST["estilo"],
         ":categoria" => null,
@@ -506,6 +507,14 @@ class inventarioController extends view
       );
       $urls = upload::uploads();
       $datos[":urls"] = implode(",", $urls['urls']);
+      if ($datos[":cabys"] !== '') {
+        $validCabys = (new \models\hacienda\HaciendaRepository())->consultarCabysHacienda($datos[":cabys"]);
+        if (empty($validCabys['estado'])) {
+          header('Content-Type: application/json');
+          echo json_encode(array("error" => 1, "msg" => "CABYS inválido: " . ($validCabys['error'] ?? 'no existe'), "errorData" => array("errorMsg" => array(0, null, $validCabys['error'] ?? 'CABYS inválido'))));
+          return;
+        }
+      }
       $addProduct = product::Addproduct($datos, $dbs, $combos);
 
       if ($addProduct['error'] == '00000') {
@@ -553,6 +562,14 @@ class inventarioController extends view
       ":estado" => (isset($_POST["estado"]) ? 1 : 0),
     );
 
+    if ($datos[":cabys"] !== '') {
+      $validCabys = (new \models\hacienda\HaciendaRepository())->consultarCabysHacienda($datos[":cabys"]);
+      if (empty($validCabys['estado'])) {
+        header('Content-Type: application/json');
+        echo json_encode(array("error" => 1, "msg" => "CABYS inválido: " . ($validCabys['error'] ?? 'no existe'), "errorData" => array("errorMsg" => array(0, null, $validCabys['error'] ?? 'CABYS inválido'))));
+        return;
+      }
+    }
     $updateProduct = product::updateProduct($datos);
     $unlinkState = upload::removeImgAdd($_POST["urlsToDelete"]);
     $updateProduct['unlinkState'] = $unlinkState['data'];

@@ -53,8 +53,8 @@ class productModel
                 $datos[":talla"] = (int) $combosData[$db][3];
                 $con = new conexion($db);
                 $mainProductOtherDbs = $con->SQ(
-                    'INSERT INTO producto (descripcion,descripcion_short,marca,estilo,idcategoria,idtalla,codigo,iva,activado_iva,creado_por,modificado_por,image_url,estado,categoriaPrecio,isNew)
-        VALUES (:descripcion,:descripcion_short,:marca,:estilo,:categoria,:talla,:codigoBarras,:iva_valor,:iva,:idusuario,:idusuario,:urls,:estado,:categoriaPrecio, 1)',
+                    'INSERT INTO producto (descripcion,descripcion_short,marca,estilo,idcategoria,idtalla,codigo,cabys,iva,activado_iva,creado_por,modificado_por,image_url,estado,categoriaPrecio,isNew)
+        VALUES (:descripcion,:descripcion_short,:marca,:estilo,:categoria,:talla,:codigoBarras,:cabys,:iva_valor,:iva,:idusuario,:idusuario,:urls,:estado,:categoriaPrecio, 1)',
                     $datos
                 );
                 if (!is_array($mainProductOtherDbs) || ($mainProductOtherDbs['error'] ?? '') !== '00000') {
@@ -714,7 +714,7 @@ class productModel
 
         $sql = "UPDATE producto AS p
                 SET p.descripcion = :descripcion, p.marca = :marca, p.estilo = :estilo, p.idcategoria = :categoria, p.idtalla = :talla,
-                p.codigo = :codigoBarras, p.iva = :iva_valor, p.activado_iva = :iva, p.modificado_por = :modificado_por ,p.image_url = :urls, 
+                p.codigo = :codigoBarras, p.cabys = :cabys, p.iva = :iva_valor, p.activado_iva = :iva, p.modificado_por = :modificado_por ,p.image_url = :urls, 
                 p.estado = :estado, categoriaPrecio = :categoriaPrecio, iddescuento = :descuento, descripcion_short = :descripcion_short, idOferta =:idOferta 
                 WHERE p.idproducto = :idproducto";
         return $result = $con->SPCALLNR($sql, $datos);

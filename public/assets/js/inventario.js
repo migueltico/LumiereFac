@@ -917,6 +917,7 @@ function loadDataEditModal(e, modalId) {
                 }
                 $(`${modalId}_descripcion`).val(datos.descripcion)
                 $(`${modalId}_descripcion_short`).val(datos.descripcion_short)
+                $(`${modalId}_cabys`).val(datos.cabys || '')
                 $(`${modalId}_marca`).val(datos.marca)
                 $(`${modalId}_estilo`).val(datos.estilo)
                 $(`${modalId}_txtcodigoBarra`).val(datos.codigo)

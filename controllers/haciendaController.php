@@ -36,6 +36,7 @@ class haciendaController
             'documentos' => $repo->documentos(150),
             'productos_sin_cabys' => $repo->productosSinCabys(12),
             'total_cabys_sugeridos' => count($repo->cabysSugeridos()),
+            'catalogo_cabys' => $repo->catalogoCabys(true),
         ));
     }
 
@@ -87,8 +88,62 @@ class haciendaController
         header('Content-Type: application/json; charset=utf-8');
         try {
             $repo = new HaciendaRepository();
-            $result = $repo->guardarCabysProducto((int) ($_POST['idproducto'] ?? 0), (string) ($_POST['cabys'] ?? ''));
+            $cabys = (string) ($_POST['cabys'] ?? '');
+            $valid = $repo->consultarCabysHacienda($cabys);
+            if (empty($valid['estado'])) throw new \RuntimeException($valid['error'] ?? 'CABYS inválido.');
+            $result = $repo->guardarCabysProducto((int) ($_POST['idproducto'] ?? 0), $cabys);
             if (($result['error'] ?? '00000') !== '00000') throw new \RuntimeException($result['error'] ?? 'No se pudo guardar el CABYS.');
+            echo json_encode(array('estado' => true));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function buscarCabys()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            echo json_encode((new HaciendaRepository())->buscarCabysHacienda($_POST['q'] ?? ''));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage(), 'data' => array()));
+        }
+    }
+
+    public function validarCabys()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            echo json_encode((new HaciendaRepository())->consultarCabysHacienda($_POST['codigo'] ?? ''));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function agregarCabysCatalogo()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $res = (new HaciendaRepository())->agregarCabysManual($_POST['codigo'] ?? '', $_POST['categoria'] ?? '', $_POST['palabras'] ?? '', (int) ($_SESSION['id'] ?? 0));
+            if (empty($res['estado'])) throw new \RuntimeException($res['error'] ?? 'CABYS inválido.');
+            echo json_encode(array('estado' => true, 'data' => $res['data']));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function eliminarCabysCatalogo()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            (new HaciendaRepository())->eliminarCabysManual((int) ($_POST['idcabys'] ?? 0));
             echo json_encode(array('estado' => true));
         } catch (\Throwable $e) {
             http_response_code(422);

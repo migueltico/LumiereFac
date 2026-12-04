@@ -3,6 +3,7 @@ $config = $config ?? array();
 $certificados = $certificados ?? array();
 $documentos = $documentos ?? array();
 $productos_sin_cabys = $productos_sin_cabys ?? array();
+$catalogo_cabys = $catalogo_cabys ?? array();
 $activo = null;
 foreach ($certificados as $cert) {
     if ((int) $cert['activo'] === 1) { $activo = $cert; break; }
@@ -235,6 +236,52 @@ foreach ($certificados as $cert) {
         </div>
     </div>
     <?php endif; ?>
+
+    <div class="card mb-3">
+        <div class="card-header"><strong>Catálogo CABYS</strong> <small class="text-muted">Además de los códigos sugeridos, podés buscar y validar cualquier código de Hacienda.</small></div>
+        <div class="card-body">
+            <div class="form-row align-items-end">
+                <div class="form-group col-md-5">
+                    <label>Buscar en Hacienda</label>
+                    <input class="form-control form-control-sm" id="hdaCabysQuery" placeholder="Ej. blusa, zapato, faja...">
+                </div>
+                <div class="form-group col-md-3">
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="hdaCabysBuscar"><i class="bi bi-search"></i> Buscar</button>
+                </div>
+                <div class="form-group col-md-3">
+                    <label>Código manual</label>
+                    <input class="form-control form-control-sm" id="hdaCabysManual" maxlength="13" placeholder="13 dígitos">
+                </div>
+                <div class="form-group col-md-1">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="hdaCabysValidar" title="Validar"><i class="bi bi-check2-circle"></i></button>
+                </div>
+            </div>
+            <div id="hdaCabysResultados" class="mb-2"></div>
+            <div id="hdaCabysValidado" class="small mb-2"></div>
+            <div class="form-row align-items-end">
+                <div class="form-group col-md-4"><label>Categoría</label><input class="form-control form-control-sm" id="hdaCabysCategoria" placeholder="Ej. blusa, calzado, accesorio"></div>
+                <div class="form-group col-md-5"><label>Palabras clave</label><input class="form-control form-control-sm" id="hdaCabysPalabras" placeholder="blusa,blusas,top"></div>
+                <div class="form-group col-md-3"><button type="button" class="btn btn-sm btn-primary" id="hdaCabysAgregarManual"><i class="bi bi-plus-lg"></i> Agregar al catálogo</button></div>
+            </div>
+            <?php if (!empty($catalogo_cabys)) : ?>
+                <div class="table-responsive mt-2">
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Código</th><th>Descripción</th><th>Palabras clave</th><th></th></tr></thead>
+                        <tbody>
+                        <?php foreach ($catalogo_cabys as $item) : ?>
+                            <tr>
+                                <td><small><?= htmlspecialchars($item['codigo'], ENT_QUOTES, 'UTF-8') ?></small></td>
+                                <td><small><?= htmlspecialchars($item['descripcion'], ENT_QUOTES, 'UTF-8') ?></small></td>
+                                <td><small><?= htmlspecialchars($item['palabras_clave'], ENT_QUOTES, 'UTF-8') ?></small></td>
+                                <td><button type="button" class="btn btn-sm btn-outline-danger hdaCabysEliminar" data-id="<?= (int) $item['idcabys'] ?>"><i class="bi bi-trash"></i></button></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
 
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">

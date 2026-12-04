@@ -160,5 +160,65 @@
         } else ejecutar();
     });
 
+    function escHtml(v) {
+        return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; });
+    }
+
+    $(document).on("click", "#hdaCabysBuscar", function () {
+        const q = document.getElementById("hdaCabysQuery").value.trim();
+        if (q.length < 2) { aviso("CABYS", "Escribí al menos 2 caracteres.", "warning"); return; }
+        const fd = new FormData();
+        fd.append("q", q);
+        post("/hacienda/cabysBuscar", fd).then(function (r) {
+            if (!r.ok || !r.json.estado) throw new Error(r.json.error || "No se pudo buscar en Hacienda.");
+            const cont = document.getElementById("hdaCabysResultados");
+            if (!r.json.data.length) { cont.innerHTML = "<div class='text-muted small'>Sin resultados.</div>"; return; }
+            cont.innerHTML = r.json.data.map(function (x) {
+                return "<div class='d-flex justify-content-between border-bottom py-1 small'><span><strong>" + escHtml(x.codigo) + "</strong> · " + escHtml(x.descripcion) + " · IVA " + escHtml(x.impuesto) + "</span><button type='button' class='btn btn-sm btn-outline-primary hdaCabysUsar' data-codigo='" + escHtml(x.codigo) + "' data-desc='" + escHtml(x.descripcion) + "'>Usar</button></div>";
+            }).join("");
+        }).catch(function (e) { aviso("CABYS", e.message, "error"); });
+    });
+
+    $(document).on("click", ".hdaCabysUsar", function () {
+        document.getElementById("hdaCabysManual").value = this.dataset.codigo;
+        document.getElementById("hdaCabysValidado").innerHTML = "<span class='text-success'>Seleccionado: " + escHtml(this.dataset.desc) + "</span>";
+    });
+
+    $(document).on("click", "#hdaCabysValidar", function () {
+        const codigo = document.getElementById("hdaCabysManual").value.trim();
+        const fd = new FormData();
+        fd.append("codigo", codigo);
+        post("/hacienda/cabysValidar", fd).then(function (r) {
+            if (!r.ok || !r.json.estado) throw new Error(r.json.error || "CABYS inválido.");
+            document.getElementById("hdaCabysValidado").innerHTML = "<span class='text-success'><strong>Válido:</strong> " + escHtml(r.json.data.descripcion) + " · IVA " + escHtml(r.json.data.impuesto) + "</span>";
+        }).catch(function (e) {
+            document.getElementById("hdaCabysValidado").innerHTML = "<span class='text-danger'>" + escHtml(e.message) + "</span>";
+        });
+    });
+
+    $(document).on("click", "#hdaCabysAgregarManual", function () {
+        const codigo = document.getElementById("hdaCabysManual").value.trim();
+        const fd = new FormData();
+        fd.append("codigo", codigo);
+        fd.append("categoria", document.getElementById("hdaCabysCategoria").value);
+        fd.append("palabras", document.getElementById("hdaCabysPalabras").value);
+        post("/hacienda/cabysAgregar", fd).then(function (r) {
+            if (!r.ok || !r.json.estado) throw new Error(r.json.error || "No se pudo agregar.");
+            aviso("CABYS", "Código validado y agregado al catálogo.", "success");
+            recargar();
+        }).catch(function (e) { aviso("CABYS", e.message, "error"); });
+    });
+
+    $(document).on("click", ".hdaCabysEliminar", function () {
+        const id = this.dataset.id;
+        if (!confirm("¿Quitar este código manual del catálogo?")) return;
+        const fd = new FormData();
+        fd.append("idcabys", id);
+        post("/hacienda/cabysEliminar", fd).then(function (r) {
+            if (!r.ok || !r.json.estado) throw new Error(r.json.error || "No se pudo eliminar.");
+            recargar();
+        }).catch(function (e) { aviso("CABYS", e.message, "error"); });
+    });
+
     $(document).on("click", "#hdaRefrescar", function () { recargar(); });
 })(jQuery);

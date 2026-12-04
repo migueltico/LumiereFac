@@ -24,6 +24,7 @@ de estado. El XML se genera desde las facturas/notas existentes de Lumiere.
   - `sql/2026-12-04_hacienda-facturacion.sql`
   - `sql/2026-12-04_hacienda-cola.sql`
   - `sql/2026-12-04_hacienda-config-cabys.sql`
+  - `sql/2026-12-04_cabys-catalogo-manual.sql`
 
 ## Configuración independiente del emisor
 
@@ -67,6 +68,64 @@ La pantalla tiene:
 
 La asignación es revisable. No se ejecutó masivamente en las pruebas para no
 modificar los 4.532 productos de la copia local sin revisión.
+
+## Catálogo CABYS: consulta, validación y extras
+
+La pantalla **Facturación → Hacienda → Catálogo CABYS** permite:
+
+- Buscar directamente en la API pública de Hacienda.
+- Validar un código de 13 dígitos antes de guardarlo.
+- Ver la descripción y la tarifa IVA que devuelve Hacienda.
+- Agregar códigos extra al catálogo, aunque no estén en los sugeridos.
+- Eliminar los códigos manuales que ya no se usen.
+
+La validación se hace contra:
+
+```text
+https://api.hacienda.go.cr/fe/cabys?codigo=<codigo>
+```
+
+La búsqueda se hace contra:
+
+```text
+https://api.hacienda.go.cr/fe/cabys?q=<texto>
+```
+
+No requiere autenticación. Si el código no existe, el sistema no lo deja
+agregar y muestra el error de Hacienda.
+
+### Productos nuevos
+
+El formulario de **Inventario → Nuevo producto** y el de edición ya incluyen
+el campo CABYS. Si se escribe un código, se valida contra Hacienda antes de
+guardar el producto.
+
+### Productos existentes
+
+Para los productos ya creados hay tres caminos:
+
+1. **Asignar sugeridos** a los que no tengan CABYS, con vista previa.
+2. **Buscar y validar** un código en el catálogo y asignarlo manualmente.
+3. Revisar los que queden pendientes y corregirlos.
+
+Cada producto debe terminar con **un** CABYS. El catálogo puede tener varios
+códigos parecidos (por ejemplo, blusa, blusa escolar, blusa n.c.p.); el sistema
+elige uno probable y el usuario decide si es correcto.
+
+### ¿Cómo lo hacen empresas con miles de productos?
+
+Normalmente con un catálogo CABYS, una regla de asignación por categoría o
+descripción, carga masiva desde el proveedor y revisión de excepciones. No se
+escribe un CABYS por producto a mano si se puede evitar. La estrategia correcta
+es:
+
+- asignación sugerida masiva,
+- revisión de los casos dudosos,
+- corrección manual,
+- validación contra Hacienda.
+
+El sistema ya cubre los tres primeros pasos; la importación CSV masiva queda
+como siguiente mejora si se necesita cargar un archivo externo.
 
 ## Cómo se usa
 

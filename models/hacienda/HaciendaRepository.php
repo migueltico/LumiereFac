@@ -315,6 +315,80 @@ class HaciendaRepository
         );
     }
 
+    public function consultarCabysHacienda($codigo)
+    {
+        $codigo = preg_replace('/\D+/', '', (string) $codigo);
+        if (strlen($codigo) !== 13) return array('estado' => false, 'error' => 'El CABYS debe tener 13 dígitos.');
+        $url = 'https://api.hacienda.go.cr/fe/cabys?codigo=' . rawurlencode($codigo);
+        $curl = curl_init($url);
+        curl_setopt_array($curl, array(CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_HTTPHEADER => array('User-Agent: Lumiere/0.1')));
+        $body = curl_exec($curl);
+        $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        $error = curl_error($curl);
+        curl_close($curl);
+        if ($body === false) return array('estado' => false, 'error' => 'No se pudo consultar Hacienda: ' . $error);
+        $json = json_decode($body, true);
+        $items = is_array($json) && isset($json['cabys']) ? $json['cabys'] : (is_array($json) ? $json : array());
+        if (isset($items['codigo'])) $items = array($items);
+        foreach ((array) $items as $item) {
+            if (($item['codigo'] ?? '') === $codigo) {
+                return array('estado' => true, 'data' => array(
+                    'codigo' => $item['codigo'],
+                    'descripcion' => $item['descripcion'] ?? '',
+                    'impuesto' => (float) ($item['impuesto'] ?? 13),
+                ));
+            }
+        }
+        return array('estado' => false, 'error' => 'CABYS no encontrado en el catálogo de Hacienda.', 'http' => $status);
+    }
+
+    public function buscarCabysHacienda($query)
+    {
+        $query = trim((string) $query);
+        if (mb_strlen($query) < 2) return array('estado' => false, 'error' => 'Escribí al menos 2 caracteres.', 'data' => array());
+        $url = 'https://api.hacienda.go.cr/fe/cabys?q=' . rawurlencode($query);
+        $curl = curl_init($url);
+        curl_setopt_array($curl, array(CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_HTTPHEADER => array('User-Agent: Lumiere/0.1')));
+        $body = curl_exec($curl);
+        $error = curl_error($curl);
+        curl_close($curl);
+        if ($body === false) return array('estado' => false, 'error' => 'No se pudo consultar Hacienda: ' . $error, 'data' => array());
+        $json = json_decode($body, true);
+        $items = is_array($json) && isset($json['cabys']) ? $json['cabys'] : (isset($json['codigo']) ? array($json) : array());
+        $out = array();
+        foreach (array_slice((array) $items, 0, 40) as $item) {
+            $out[] = array('codigo' => $item['codigo'] ?? '', 'descripcion' => $item['descripcion'] ?? '', 'impuesto' => (float) ($item['impuesto'] ?? 13));
+        }
+        return array('estado' => true, 'data' => $out);
+    }
+
+    public function catalogoCabys($soloManual = false)
+    {
+        $where = $soloManual ? " WHERE origen = 'manual'" : '';
+        return $this->con->SQND("SELECT idcabys, codigo, descripcion, categoria, palabras_clave, impuesto, origen, activo, creado_el FROM cabys_sugeridos" . $where . " ORDER BY origen DESC, orden ASC, categoria ASC")['data'] ?? array();
+    }
+
+    public function agregarCabysManual($codigo, $categoria, $palabras, $usuario = 0)
+    {
+        $valid = $this->consultarCabysHacienda($codigo);
+        if (empty($valid['estado'])) return $valid;
+        $item = $valid['data'];
+        $categoria = trim((string) $categoria) ?: 'manual';
+        $palabras = trim((string) $palabras);
+        $this->con->SQ("INSERT INTO cabys_sugeridos (codigo, descripcion, categoria, palabras_clave, impuesto, origen, creado_por, activo)
+            VALUES (:codigo, :descripcion, :categoria, :palabras, :impuesto, 'manual', :usuario, 1)
+            ON DUPLICATE KEY UPDATE descripcion=VALUES(descripcion), categoria=VALUES(categoria), palabras_clave=VALUES(palabras_clave), impuesto=VALUES(impuesto), activo=1", array(
+            ':codigo' => $item['codigo'], ':descripcion' => $item['descripcion'], ':categoria' => $categoria,
+            ':palabras' => $palabras, ':impuesto' => $item['impuesto'], ':usuario' => (int) $usuario,
+        ));
+        return array('estado' => true, 'data' => $item);
+    }
+
+    public function eliminarCabysManual($idcabys)
+    {
+        return $this->con->SQ("DELETE FROM cabys_sugeridos WHERE idcabys = :id AND origen = 'manual'", array(':id' => (int) $idcabys));
+    }
+
     public function cabysSugeridos()
     {
         return $this->con->SQND("SELECT codigo, descripcion, categoria, palabras_clave, impuesto, orden
