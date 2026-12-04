@@ -70,7 +70,14 @@ class clientesController extends view
     }
     public function getClienteById()
     {
-        $data[":id"] = $_POST['id'];
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($id <= 0) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'CLIENTE_ID', 'msg' => 'Cliente inválido.'));
+            return;
+        }
+        $data[":id"] = $id;
         $clientes = cliente::getClienteById($data);
         header('Content-Type: application/json');
         echo json_encode($clientes);
@@ -99,6 +106,7 @@ class clientesController extends view
             header('Content-Type: application/json');
             echo json_encode($clientes);
         }else{
+            header('Content-Type: application/json; charset=utf-8');
             echo json_encode(help::errorMsg("CLIENTE00002","El cliente debe llevar almenos un nombre"));
         }
     }
