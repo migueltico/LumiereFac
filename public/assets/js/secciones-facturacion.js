@@ -236,6 +236,65 @@
 		});
 	});
 
+	const copiarNumeroFactura = async (numero) => {
+		const texto = String(numero || "").replace(/^#/, "").trim();
+		if (!texto) return;
+		try {
+			if (navigator.clipboard && window.isSecureContext) {
+				await navigator.clipboard.writeText(texto);
+			} else {
+				const area = document.createElement("textarea");
+				area.value = texto;
+				area.style.position = "fixed";
+				area.style.opacity = "0";
+				document.body.appendChild(area);
+				area.select();
+				document.execCommand("copy");
+				area.remove();
+			}
+			Swal.fire({
+				position: "top",
+				title: "Número copiado",
+				text: `Factura #${texto}`,
+				icon: "success",
+				confirmButtonText: "OK",
+				timer: 1600,
+				timerProgressBar: true,
+			});
+		} catch (error) {
+			Swal.fire("No se pudo copiar", "Copiá el número manualmente.", "warning");
+		}
+	};
+
+	const abrirDetalleFactura = (item, numero) => {
+		const detalle = item.find(".factura-detalle-original .card-body").first();
+		const contenido = detalle.length ? detalle.html() : item.find(".card-body").first().html();
+		$("#detalleFacturaNumero").text(`#${numero}`);
+		$("#detalleFacturaContenido").html(contenido || '<div class="sec-empty">No hay detalle disponible.</div>');
+		$("#copiarFacturaDetalle").attr("data-factura", numero);
+		$("#modalDetalleFactura").modal("show");
+	};
+
+	$("#bodyContent").on("click", ".verDetalleFactura, .factura-link", function (event) {
+		event.preventDefault();
+		event.stopPropagation();
+		const item = $(this).closest(".factura-item");
+		const numero = $(this).hasClass("factura-link")
+			? $(this).text().replace(/^#/, "").trim()
+			: item.find(".factura-link").first().text().replace(/^#/, "").trim();
+		if (item.length) abrirDetalleFactura(item, numero);
+	});
+
+	$("#bodyContent").on("click", ".copiar-factura", function (event) {
+		event.preventDefault();
+		event.stopPropagation();
+		copiarNumeroFactura($(this).attr("data-factura") || $(this).closest(".factura-item").find(".factura-link").text());
+	});
+
+	$("#bodyContent").on("click", "#copiarFacturaDetalle", function () {
+		copiarNumeroFactura($(this).attr("data-factura"));
+	});
+
 	const iniciarSecciones = () => {
 		inicializarFechaHistorial();
 	};

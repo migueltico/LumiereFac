@@ -1440,3 +1440,124 @@ hr {
     }
 }
 
+
+@media screen {
+    .modal-footer-con-paginacion {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: .65rem;
+    }
+    .modal-footer-pagination {
+        display: flex;
+        flex-direction: column;
+        gap: .2rem;
+        min-width: 0;
+    }
+    .modal-footer-pagination .modal-pagination-info {
+        margin: 0 0 .1rem;
+    }
+    .modal-footer-acciones {
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        margin-left: auto;
+    }
+    .factura-item {
+        margin-bottom: .65rem;
+        border: 1px solid #e2eaf2;
+        border-radius: .7rem;
+        background: #fff;
+        overflow: hidden;
+    }
+    .factura-resumen {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: .55rem 1rem;
+        padding: .75rem .9rem;
+    }
+    .factura-resumen-numero {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        min-width: 145px;
+    }
+    .factura-link {
+        border: 0;
+        background: transparent;
+        color: #126b9d;
+        font-size: .9rem;
+        font-weight: 800;
+        padding: 0;
+        cursor: pointer;
+    }
+    .factura-link:hover {
+        color: #0b4e73;
+        text-decoration: underline;
+    }
+    .copiar-factura {
+        border: 1px solid #d8e5ef;
+        background: #f8fbfd;
+        color: #567086;
+        border-radius: 6px;
+        padding: .18rem .35rem;
+        cursor: pointer;
+        line-height: 1;
+    }
+    .copiar-factura:hover {
+        background: #eaf6fd;
+        border-color: #b9dcf3;
+        color: #126b9d;
+    }
+    .factura-resumen-datos {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: .35rem 1rem;
+        flex: 1;
+    }
+    .factura-resumen-datos span {
+        color: #6e8192;
+        font-size: .78rem;
+    }
+    .factura-resumen-datos strong {
+        color: #2a465d;
+        font-weight: 600;
+    }
+    .factura-resumen-total {
+        color: #1d3d55;
+        font-size: .9rem;
+        font-weight: 800;
+        margin-left: auto;
+    }
+    .factura-resumen-acciones {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+    }
+    .factura-detalle-original {
+        display: none !important;
+    }
+    .detalle-modal-factura .table-responsive {
+        margin-bottom: .65rem;
+    }
+    @media (max-width: 767.98px) {
+        .factura-resumen-total {
+            margin-left: 0;
+            width: 100%;
+        }
+        .factura-resumen-acciones {
+            width: 100%;
+        }
+        .modal-footer-pagination {
+            width: 100%;
+        }
+        .modal-footer-acciones {
+            width: 100%;
+            margin-left: 0;
+            justify-content: flex-end;
+        }
+    }
+}

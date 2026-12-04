@@ -19,23 +19,31 @@ $hoy = new DateTime('today');
             $estadoBadge = $saldo <= 0 ? 'sec-badge-pagado' : ($vencido ? 'sec-badge-vencido' : 'sec-badge-abierto');
             $estadoTexto = $saldo <= 0 ? 'Pagado' : ($vencido ? 'Vencido' : 'Abierto');
             ?>
-            <div class="apartado-card">
-                <div class="card-header">
-                    <div class="apartado-resumen">
-                        <span><strong>Factura:</strong> <a href="#" class="fac-num"><?= $consecutivo ?></a></span>
+            <div class="apartado-card factura-item">
+                <div class="factura-resumen">
+                    <div class="factura-resumen-numero">
+                        <button type="button" class="factura-link" title="Ver detalle de la factura">#<?= $consecutivo ?></button>
+                        <button type="button" class="copiar-factura" data-factura="<?= $consecutivo ?>" title="Copiar número de factura">
+                            <i class="bi bi-clipboard"></i>
+                        </button>
+                    </div>
+                    <div class="factura-resumen-datos">
                         <span><strong>Cliente:</strong> <?= htmlspecialchars((string) ($factura['cliente'] ?? $factura['nombre'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
-                        <span><strong>Fecha:</strong> <?= htmlspecialchars((string) ($factura['fechaFormat'] ?? $factura['fecha'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
                         <span><strong>Vence:</strong> <?= htmlspecialchars((string) ($factura['fecha_final'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
-                        <span><strong>Total:</strong> ₡<?= number_format($total, 2, '.', ',') ?></span>
                         <span><strong>Abonado:</strong> ₡<?= number_format($abonado, 2, '.', ',') ?></span>
-                        <span class="apartado-saldo">Saldo: ₡<?= number_format($saldo, 2, '.', ',') ?></span>
                         <span class="sec-badge <?= $estadoBadge ?>"><?= $estadoTexto ?></span>
-                        <button class="btn btn-outline-primary btn-sm" type="button" data-toggle="collapse" data-target="#apartado<?= $consecutivo ?>" aria-expanded="false" aria-controls="apartado<?= $consecutivo ?>">
-                            <i class="bi bi-chevron-down"></i> Detalle
+                    </div>
+                    <div class="text-right">
+                        <div class="factura-resumen-total">₡<?= number_format($saldo, 2, '.', ',') ?></div>
+                        <small class="text-muted">Saldo pendiente</small>
+                    </div>
+                    <div class="factura-resumen-acciones">
+                        <button type="button" class="btn btn-sm btn-outline-primary verDetalleFactura">
+                            <i class="bi bi-eye"></i> Ver detalle
                         </button>
                     </div>
                 </div>
-                <div id="apartado<?= $consecutivo ?>" class="collapse" data-parent="#apartadosAcordeon">
+                <div class="factura-detalle-original" aria-hidden="true">
                     <div class="card-body pt-2">
                         <div class="alert alert-light border d-flex flex-wrap justify-content-between gap-2" role="alert">
                             <span><strong>Efectivo:</strong> ₡<?= number_format((float) ($factura['monto_efectivo'] ?? 0), 2, '.', ',') ?></span>

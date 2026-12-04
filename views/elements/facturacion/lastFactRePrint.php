@@ -5,20 +5,28 @@
         $estado = array("inhabilitado", "habilitado");
         ?>
         <?php foreach ($facturas as $factura) : ?>
-            <div class="card  mb-2 border-bottom border-primary">
-                <div class="card-header" id="headingOne">
-                    <h2 class="mb-0">
-                        <button class="btn btn-<?= ($factura['tipo'] == 3 ? 'warning' : 'default')  ?> btn-block text-left d-flex justify-content-between" type="button" data-toggle="collapse" data-target="#fac<?= $factura['consecutivo'] ?>" aria-expanded="true" aria-controls="collapseOne">
-                            <span><strong>Fac#:</strong> <?= $factura['consecutivo'] ?></span>
-                            <span><strong>Total: <?= $factura['monto_envio'] > 0 ? " - (i.e)" : "" ?>: </strong><?= number_format($factura['total'], 2, '.', ',') ?></span>
-                            <span><strong>Envio: </strong><?= number_format($factura['monto_envio'], 2, '.', ',') ?></span>
-                            <span><strong>Tipo: </strong><?= ($factura['tipo'] == 1 ? 'Local' : ($factura['tipo'] == 2 ? 'Envio' : "Apartado")) ?></span>
-                            <span><?= @count($factura['details']) ?> Productos</span>
-                            <span><strong>Fecha: </strong><?= $factura['fecha'] ?></span>
+            <div class="card mb-2 factura-item">
+                <div class="factura-resumen">
+                    <div class="factura-resumen-numero">
+                        <button type="button" class="factura-link" title="Ver detalle de la factura">#<?= (int) $factura['consecutivo'] ?></button>
+                        <button type="button" class="copiar-factura" data-factura="<?= (int) $factura['consecutivo'] ?>" title="Copiar número de factura">
+                            <i class="bi bi-clipboard"></i>
                         </button>
-                    </h2>
+                    </div>
+                    <div class="factura-resumen-datos">
+                        <span><strong>Cliente:</strong> <?= htmlspecialchars((string) ($factura['cliente'] ?? 'Cliente genérico'), ENT_QUOTES, 'UTF-8') ?></span>
+                        <span><strong>Fecha:</strong> <?= htmlspecialchars((string) $factura['fecha'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <span><strong>Tipo:</strong> <?= $factura['tipo'] == 1 ? 'Local' : ($factura['tipo'] == 2 ? 'Envío' : 'Apartado') ?></span>
+                        <span><strong>Productos:</strong> <?= @count($factura['details']) ?></span>
+                    </div>
+                    <span class="factura-resumen-total">₡<?= number_format((float) $factura['total'], 2, '.', ',') ?></span>
+                    <div class="factura-resumen-acciones">
+                        <button type="button" class="btn btn-sm btn-outline-primary verDetalleFactura">
+                            <i class="bi bi-eye"></i> Ver detalle
+                        </button>
+                    </div>
                 </div>
-                <div id="fac<?= $factura['consecutivo'] ?>" class="collapse" aria-labelledby="headingOne" data-parent="#accordionExample">
+                <div class="factura-detalle-original" aria-hidden="true">
                     <div class="card-body">
                         <?php if ($factura['tipo'] == 3) : ?>
                             <div class="alert alert-warning  d-flex justify-content-between" role="alert">

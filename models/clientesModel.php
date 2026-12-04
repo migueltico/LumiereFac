@@ -58,10 +58,10 @@ class clientesModel
             array(':busqueda' => $busqueda)
         );
         $totalRows = (int) ($total['data']['cantidad'] ?? 0);
-        $paginacion = help::paginacion($totalRows, 16, (int) $nowPage);
+        $paginacion = help::paginacion($totalRows, 12, (int) $nowPage);
         $init = (int) $paginacion['InitLimit'];
         $result = $con->SQND_PARAMS(
-            "CALL sp_searchClient(:busqueda, :inicio, 16)",
+            "CALL sp_searchClient(:busqueda, :inicio, 12)",
             array(':busqueda' => $busqueda, ':inicio' => $init)
         );
 
@@ -72,3 +72,4 @@ class clientesModel
         }
     }
 }
+

@@ -47,3 +47,6 @@
         </div>
     </div>
 </div>
+
+<?php include_once(self::modal('modalDetalleFactura')) ?>
+

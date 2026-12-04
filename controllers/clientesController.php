@@ -85,7 +85,7 @@ class clientesController extends view
     {
         $busqueda = trim((string) ($_POST['toSearch'] ?? ''));
         $pagina = max(1, (int) ($_POST['initLimit'] ?? 1));
-        $clave = 'modal:clientes:' . md5(($_SESSION['db'] ?? 'default') . '|' . $busqueda . '|' . $pagina);
+        $clave = 'modal:clientes:v12:' . md5(($_SESSION['db'] ?? 'default') . '|' . $busqueda . '|' . $pagina);
         $clientes = cache::remember($clave, cache::MODAL_TTL, function () use ($busqueda, $pagina) {
             return cliente::searchClient($busqueda, $pagina);
         });
@@ -93,3 +93,4 @@ class clientesController extends view
         echo json_encode($clientes);
     }
 }
+

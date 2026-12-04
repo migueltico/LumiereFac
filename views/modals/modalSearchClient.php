@@ -17,16 +17,18 @@
                 <div id="contentSearchClient" class="row p-2">
 
                 </div>
-                <div class="modal-pagination-info" id="paginationInfoCliente"></div>
-                <nav aria-label="Paginación de clientes">
-                    <ul id="paginationModalCliente" data-init="0" class="pagination">
-
-                    </ul>
-                </nav>
             </div>
-            <div class="modal-footer justify-content-between">
-                <button type="button" class="btn btn-info" id="callModalAddClient" data-toggle="modal" data-target="#clientes_editCliente" data-dismiss="modal">Agregar Nuevo Cliente</button>
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+            <div class="modal-footer modal-footer-con-paginacion">
+                <div class="modal-footer-pagination">
+                    <div class="modal-pagination-info" id="paginationInfoCliente"></div>
+                    <nav aria-label="Paginación de clientes">
+                        <ul id="paginationModalCliente" data-init="0" class="pagination mb-0"></ul>
+                    </nav>
+                </div>
+                <div class="modal-footer-acciones">
+                    <button type="button" class="btn btn-info" id="callModalAddClient" data-toggle="modal" data-target="#clientes_editCliente" data-dismiss="modal">Agregar Nuevo Cliente</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+                </div>
             </div>
         </div>
     </div>
