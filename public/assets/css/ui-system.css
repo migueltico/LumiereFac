@@ -4068,3 +4068,165 @@ hr {
 .roles-admin-banner div { display: flex; flex-direction: column; gap: 1px; }
 .roles-admin-banner strong { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 .roles-admin-banner span { color: #3d7d68; font-size: 12px; }
+
+/* ------------------------------ Escala legible: módulos operativos ------------------------------ */
+.compras-hub .compras-head h4 { font-size: 24px; }
+.compras-hub .compras-head p { font-size: 14px; }
+.compras-hub .compras-stat { padding: 14px 16px; }
+.compras-hub .compras-stat > span { font-size: 12px; }
+.compras-hub .compras-stat > strong { font-size: 21px; }
+.compras-hub .compras-stat > small { font-size: 12px; }
+.compras-hub .compras-campo > span { font-size: 12px; }
+.compras-hub .compras-campo .form-control { height: 38px; font-size: 14px; }
+.compras-hub .compras-hasta { font-size: 13px; }
+.compras-hub .compras-preset { font-size: 12px; padding: 5px 10px; }
+.compras-hub .compras-acciones .btn { font-size: 14px; }
+.compras-hub .compras-tabla { font-size: 14px; }
+.compras-hub .compras-tabla thead th { font-size: 12px; padding: 10px 12px; }
+.compras-hub .compras-tabla tbody td { padding: 10px 12px; }
+.compras-hub .compras-tabla tbody td small { font-size: 12px; }
+.compras-hub .compras-tabla .btn-link { font-size: 13px; }
+.compras-hub .compras-pie { font-size: 13px; padding: 10px 12px; }
+.compras-hub .compras-vacio { font-size: 14px; }
+.compras-hub .compras-vacio strong { font-size: 16px; }
+.compras-hub .compras-vacio span { font-size: 13px; }
+.compras-hub .compras-cargando { font-size: 14px; }
+.compras-hub .compra-form-grid { gap: 12px; }
+.compras-hub .compra-resultado-item strong { font-size: 14px; }
+.compras-hub .compra-resultado-item small { font-size: 12px; }
+.compras-hub .compra-resultado-costo { font-size: 13px; }
+.compras-hub .compra-resultado-vacio { font-size: 13px; }
+.compras-hub .compra-resumen { font-size: 13px; }
+.compras-hub .compra-resumen strong { font-size: 16px; }
+.compras-hub .compra-observacion { font-size: 13px; }
+.compras-hub .compra-etiqueta { font-size: 12px; }
+.compras-hub .compra-detalle-meta { font-size: 13px; }
+.compras-hub .compra-detalle-total span { font-size: 12px; }
+.compras-hub .compra-detalle-resumen div { font-size: 14px; }
+.compras-hub .compras-check { height: 38px; font-size: 14px; }
+
+/* Reportes y dashboards con escala de lectura normal */
+.reports-workspace-head p { font-size: 14px; }
+.reports-card-body strong { font-size: 14px; }
+.reports-card-body small { font-size: 12px; }
+.reports-field label { font-size: 12px; }
+.reports-field .form-control { height: 38px; font-size: 14px; }
+.reports-date-separator { font-size: 13px; }
+.reports-extra-filter .custom-select { height: 38px; font-size: 14px; }
+.reports-result-content table td { font-size: 14px; }
+.reports-result-content .alert { font-size: 13px; }
+.reports-summary-cards span { font-size: 12px; }
+.reports-table td { font-size: 14px; }
+.reports-table td small { font-size: 12px; }
+.reports-empty, .reports-loading { font-size: 14px; }
+.reports-preview-empty strong, .reports-preview-error strong { font-size: 15px; }
+.reports-preview-empty span, .reports-preview-error span { font-size: 13px; }
+.report-table { font-size: 14px; }
+.report-table td small { font-size: 12px; }
+.report-kpi > small { font-size: 12px; }
+.dashboard-quicklink strong { font-size: 14px; }
+.dashboard-quicklink small { font-size: 12px; }
+.dashboard-op-chip strong { font-size: 14px; }
+.dashboard-stock-item small { font-size: 12px; }
+
+/* Historial de cambios */
+.historial-head p { font-size: 14px; }
+.historial-campo > span { font-size: 12px; }
+.historial-campo .form-control { height: 38px; font-size: 14px; }
+.historial-hasta { font-size: 13px; }
+.historial-stat > small { font-size: 12px; }
+.historial-fecha, .historial-usuario { font-size: 12px; }
+.historial-detalle-meta { font-size: 13px; }
+.historial-detalle-seccion h6 { font-size: 12px; }
+.historial-dato > span { font-size: 12px; }
+.historial-dato > strong { font-size: 14px; }
+.historial-vacio { font-size: 14px; }
+.historial-vacio strong { font-size: 16px; }
+.historial-vacio span { font-size: 13px; }
+.historial-cargando { font-size: 14px; }
+.historial-detalle-cargando { font-size: 14px; }
+.historial-json summary { font-size: 13px; }
+.historial-sin-datos { font-size: 13px; }
+.historial-datos-nota { font-size: 12px; }
+
+/* Movimientos de caja */
+.mov-caja-campo > span { font-size: 12px; }
+.mov-caja-campo .form-control, .mov-caja-campo .custom-select { height: 38px; font-size: 14px; }
+.mov-caja-campo-boton .btn { font-size: 14px; }
+.mov-caja-item small { font-size: 12px; }
+.mov-caja-item-monto > span { font-size: 14px; }
+.mov-caja-net strong { font-size: 15px; }
+
+/* Escala global de lectura para tablas y controles pequeños */
+.table { font-size: 14px; }
+.table thead th { font-size: 12px; }
+.table tbody td { font-size: 14px; }
+.table td small, .table th small { font-size: 12px; }
+.table-sm { font-size: 14px; }
+.badge { font-size: 12px; }
+small { font-size: 12px; }
+.btn-sm { font-size: 13px; }
+.page-link { font-size: 14px; }
+
+/* Reportes: badges y controles compactos */
+.reports-badge, .reports-preset, .reports-group-title { font-size: 12px; }
+.reports-badge { padding: 4px 8px; }
+.reports-preset { padding: 5px 10px; }
+
+/* Historial: chips y filtros */
+.historial-chip { font-size: 12px; }
+.historial-preset { font-size: 12px; padding: 5px 10px; }
+
+/* Cajas / movimientos */
+.ff-campo > span { font-size: 12px; }
+.ff-separador { font-size: 13px; }
+.cajas-usuario-opcion { font-size: 13px; }
+.caja-cierre-label, .cajas-corte-etiqueta { font-size: 12px; }
+.caja-cierre-label input, .cajas-usuario-opcion input { width: 16px; height: 16px; }
+
+/* Ajustes finales de legibilidad en componentes que aún tenían tamaños propios */
+.historial-stat > span { font-size: 12px !important; }
+.historial-toggle { font-size: 13px !important; }
+.historial-item-top strong { font-size: 14px !important; }
+.historial-storage { font-size: 12px !important; }
+.report-kpi > span { font-size: 12px !important; }
+.report-card-head small { font-size: 12px !important; }
+.report-link-small { font-size: 13px !important; }
+.report-cache { font-size: 12px !important; }
+.report-table td strong, .report-table td { font-size: 14px !important; }
+.cajas-corte-etiqueta { font-size: 12px !important; }
+.cajas-corte-resultado strong { font-size: 14px !important; }
+.ff-presets .btn { font-size: 13px !important; }
+.ff-mes-nombre { font-size: 13px !important; }
+.ff-ayuda { font-size: 13px !important; }
+.cajas-usuario-filtro label { font-size: 12px !important; }
+.cajas-usuario-opcion { font-size: 14px !important; }
+.cajas-por-pagina span { font-size: 12px !important; }
+.cajas-filtro-resumen { font-size: 13px !important; }
+.caja-alerta-dato { font-size: 12px !important; }
+.mov-caja-opcional { font-size: 12px !important; }
+.tabla-paginacion-info, .tabla-paginacion-info strong { font-size: 13px !important; }
+.page-link, .pagina-btn { font-size: 14px !important; }
+.porPaginaInventario option, .porPaginaClientes option { font-size: 14px !important; }
+
+/* Compras también dentro de modales fuera del hub */
+.compras-campo > span { font-size: 12px !important; }
+.compras-campo .form-control { height: 38px; font-size: 14px !important; }
+.compras-campo select.form-control { font-size: 14px !important; }
+.compras-vacio { font-size: 14px !important; }
+.compras-vacio strong { font-size: 16px !important; }
+.compras-vacio span { font-size: 13px !important; }
+.compras-check { height: 38px; font-size: 14px !important; }
+.compra-resultado-item strong { font-size: 14px !important; }
+.compra-resultado-item small { font-size: 12px !important; }
+.compra-resumen { font-size: 13px !important; }
+.compra-observacion { font-size: 13px !important; }
+.compra-etiqueta { font-size: 12px !important; }
+.compra-detalle-meta { font-size: 13px !important; }
+.compra-detalle-total span { font-size: 12px !important; }
+.compra-detalle-resumen div { font-size: 14px !important; }
+#compraModal .btn, #compraDetalleModal .btn { font-size: 13px !important; }
+#compraModal label, #compraDetalleModal label { font-size: 13px; }
+#compraModal .modal-title, #compraDetalleModal .modal-title { font-size: 18px; }
+.dashboard-stock-item strong, .dashboard-quicklink strong, .report-card-head strong { font-size: 14px !important; }
+.caja-ayuda-mov { font-size: 12px !important; }
