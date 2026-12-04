@@ -64,6 +64,19 @@ class facturacionModel
             $consecutivo = ((int) $conse['data']['fac']) + 1;
             $data[':consecutivo'] = $consecutivo;
 
+            $clienteExiste = $con->SQR_ONEROW_PARAMS(
+                "SELECT idcliente FROM cliente WHERE idcliente = :id LIMIT 1",
+                array(':id' => (int) ($data[':idcliente'] ?? 0))
+            );
+            if ((int) ($clienteExiste['rows'] ?? 0) !== 1) {
+                throw new \RuntimeException('El cliente de la factura no existe.');
+            }
+            if ((float) ($data[':total'] ?? 0) <= 0) {
+                throw new \RuntimeException('El total de la factura debe ser mayor a cero.');
+            }
+            // El estado se deriva del tipo de venta, nunca del JSON del cliente.
+            $data[':estado'] = ((int) ($data[':tipo'] ?? 0) === 1) ? 1 : 0;
+
             $newSaldo = $data[':new_saldo'] ?? 0;
             $hasSaldo = !empty($data[':hasSaldo']);
             $saldo_ref = (int) ($data[':saldo_ref'] ?? 0);
@@ -91,6 +104,9 @@ class facturacionModel
                 $hoyCR = (new \DateTime('now', $zonaCR))->format('Y-m-d');
                 if (!empty($devolucion['data']['fechaMaxReclamo']) && $hoyCR > $devolucion['data']['fechaMaxReclamo']) {
                     throw new \RuntimeException('El saldo a favor ya venció.');
+                }
+                if ((int) $devolucion['data']['idcliente'] !== (int) ($data[':idcliente'] ?? 0)) {
+                    throw new \RuntimeException('El saldo a favor pertenece a otro cliente.');
                 }
                 $saldoDisponible = (float) $devolucion['data']['Saldo'];
                 if ($saldo > $saldoDisponible) {
@@ -420,6 +436,9 @@ class facturacionModel
             );
             if ((int) ($factura['rows'] ?? 0) !== 1) {
                 throw new \RuntimeException('La factura no existe.');
+            }
+            if ((int) ($factura['data']['estado'] ?? 0) === 2) {
+                throw new \RuntimeException('No se puede devolver una factura cancelada.');
             }
 
             // La fecha máxima se calcula en el servidor; no se confía en la

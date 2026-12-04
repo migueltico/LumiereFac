@@ -865,6 +865,17 @@ class facturacionController extends view
             return;
         }
 
+        $tipoVenta = (int) ($data['tipoVenta'] ?? 0);
+        if (!in_array($tipoVenta, array(1, 2, 3), true)) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'El tipo de venta no es válido.'));
+            return;
+        }
+        // El estado no lo decide el navegador: local se completa; envío y
+        // apartado quedan pendientes hasta que corresponda.
+        $data['estado'] = $tipoVenta === 1 ? 1 : 0;
+
         $idcaja = (int) ($_SESSION['idcaja'] ?? 0);
         $idusuario = (int) ($_SESSION['id'] ?? 0);
         $cajaValida = $idcaja > 0
@@ -1079,6 +1090,9 @@ class facturacionController extends view
                     }
                 }
                 $data[':abono'] = (float) ($data[':monto_efectivo'] + $data[':monto_transferencia'] + $data[':monto_tarjeta'] + $data[':multipago_total']);
+                if ($data[':abono'] <= 0 || $data[':abono'] > ((float) $data[':total'] + 0.005)) {
+                    throw new \RuntimeException('El primer abono del apartado no es válido.');
+                }
                 $data[':idfactura'] = (int) $fac['data']['fac'];
                 $abono = fac::setAbonoRecibo($data, false); //False para que elimine los campos extras y true porque ya no los lleva el array
                 $abono['fac'] = (int) $fac['data']['fac'];

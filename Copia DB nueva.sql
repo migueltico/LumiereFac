@@ -411,7 +411,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_updateMinStockProduct` (IN `Para
 	UPDATE producto AS p SET p.min_stock =param2 WHERE p.idproducto=param1;
 END$$
 
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_updatePriceProduct` (IN `Param1` INT, IN `Param2` INT, IN `Param3` INT, IN `Param4` INT, IN `Param5` INT)  BEGIN
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_updatePriceProduct` (IN `Param1` INT, IN `Param2` DECIMAL(10,2), IN `Param3` DECIMAL(10,2), IN `Param4` DECIMAL(10,2), IN `Param5` DECIMAL(10,2))  BEGIN
 	#SET @newStock = (SELECT SUM(p.stock + param1) AS total FROM producto AS p WHERE p.idproducto =param2);
 	UPDATE producto AS p SET p.precio_costo = param2, p.precio_venta = param3, p.precio_unitario = param4, p.precio_sugerido = param5 WHERE p.idproducto=param1;
 END$$
@@ -1261,3 +1261,4 @@ CREATE DEFINER=`root`@`localhost` EVENT `ONLY_FULL_GROUP` ON SCHEDULE EVERY 1 DA
 
 DELIMITER ;
 COMMIT;
+
