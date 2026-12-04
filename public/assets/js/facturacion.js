@@ -3193,8 +3193,8 @@ function getProductFacAbono(id) {
 					$("#productosListAbono").append(
 						`<li class="list-group-item abono-producto">
 							<div class="abono-producto-info">
-								<strong>${item.descripcion_short.toUpperCase()}</strong>
-								<small>Precio: ₡${formatearMonto(item.precio)}${iva > 0 ? ` · IVA: ${item.iva}%` : ""} · Cant: ${item.cantidad}</small>
+								<strong>${escapeHtml(String(item.descripcion_short || "").toUpperCase())}</strong>
+								<small>Precio: ₡${formatearMonto(item.precio)}${iva > 0 ? ` · IVA: ${escapeHtml(item.iva)}%` : ""} · Cant: ${escapeHtml(item.cantidad)}</small>
 							</div>
 							<span class="abono-producto-total money-value">₡${formatearMonto(item.total)}</span>
 						</li>`

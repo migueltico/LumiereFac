@@ -103,7 +103,7 @@ function aplicarDescuento(float $precio, int $descuento)
                         ?>
                         <div class="row">
                             <div class="col-3">
-                                <p><strong>Cliente:</strong> <?= $factura['cliente']  ?></p>
+                                <p><strong>Cliente:</strong> <?= htmlspecialchars((string) $factura['cliente'], ENT_QUOTES, 'UTF-8')  ?></p>
                                 <p><strong>Tarjetas:</strong> <?= $tarjetas  ?></p>
                                 <p><strong>Transferencia:</strong> <?= $transferencia  ?></p>
                             </div>
@@ -209,11 +209,11 @@ function aplicarDescuento(float $precio, int $descuento)
                                         // $finalIvaPrecioProducto = aplicarIva($finalDescuento, $detail['iva']);
                                         ?>
                                         <tr class="TrRow">
-                                            <td scope="row" style="text-align: left;"><?= $detail["codigo"] ?></td>
-                                            <td scope="row" style="text-align: left;max-width:300px"><?= $detail["descripcion"] ?></td>
-                                            <td scope="row" style="text-align: left;"><?= $detail["talla"] ?></td>
-                                            <td scope="row" style="text-align: left;"><?= $detail["marca"] ?></td>
-                                            <td scope="row" style="text-align: left;"><?= $detail["estilo"] ?></td>
+                                            <td scope="row" style="text-align: left;"><?= htmlspecialchars((string) $detail["codigo"], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td scope="row" style="text-align: left;max-width:300px"><?= htmlspecialchars((string) $detail["descripcion"], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td scope="row" style="text-align: left;"><?= htmlspecialchars((string) $detail["talla"], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td scope="row" style="text-align: left;"><?= htmlspecialchars((string) $detail["marca"], ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td scope="row" style="text-align: left;"><?= htmlspecialchars((string) $detail["estilo"], ENT_QUOTES, 'UTF-8') ?></td>
                                             <td scope="row" style="text-align: left;"><?= number_format($precioSinIvaRow, 2, '.', ',') ?></td>
                                             <td scope="row" style="text-align: center;"><?= $detail["descuento"] > 1 ? $detail['descuento'] . "%" : 'N/A' ?></td>
                                             <td scope="row" style="text-align: left;"><?= number_format($finalDescuento, 2, '.', ',') ?></td><!-- Descuento Price Amount -->
