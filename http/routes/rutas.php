@@ -5,10 +5,10 @@ namespace http\routes;
 use config\route;
 //------------- +++ RUTAS GET +++ -----------------//
 route::middleware(['loginMiddleware@updateSession'], function () {
-    route::get('/change-password/:db/user/:user', 'loginController@changePasswordUser');
-    route::get('/makeBackupDB', 'adminController@makeBackupDB');
+    route::post('/change-password/:db/user/:user', 'loginController@changePasswordUser');
+    route::post('/makeBackupDB', 'adminController@makeBackupDB');
     route::get('/', 'loginController@index', ['loginMiddleware@auth']);
-    route::get('/updateTotalFacturadoCajas', 'facturacionController@updateTotalFacturadoCajas');
+    route::post('/updateTotalFacturadoCajas', 'facturacionController@updateTotalFacturadoCajas');
     //+++++++++++ LOGIN +++++++++++//
     route::post('/validateauth', 'loginController@validar');
     route::post('/validateauth*', 'loginController@validar');
