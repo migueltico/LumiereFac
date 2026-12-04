@@ -37,6 +37,8 @@ class haciendaController
             'productos_sin_cabys' => $repo->productosSinCabys(12),
             'total_cabys_sugeridos' => count($repo->cabysSugeridos()),
             'catalogo_cabys' => $repo->catalogoCabys(true),
+            'secuencias' => array('FE' => $repo->secuenciaInfo('FE'), 'TE' => $repo->secuenciaInfo('TE'), 'NC' => $repo->secuenciaInfo('NC'), 'ND' => $repo->secuenciaInfo('ND')),
+            'categorias_cabys' => $repo->sugerenciasPorCategoria(false),
         ));
     }
 
@@ -47,6 +49,12 @@ class haciendaController
         try {
             $repo = new HaciendaRepository();
             $config = $repo->config();
+            $modo = (string) ($_POST['modo'] ?? '');
+            if ($modo !== '') {
+                $_POST['habilitado'] = $modo === 'disabled' ? 0 : 1;
+                $_POST['envio_manual'] = $modo === 'disabled' ? 0 : 1;
+                $_POST['envio_automatico'] = $modo === 'auto' ? 1 : 0;
+            }
             $result = $repo->saveConfig($_POST, (int) ($_SESSION['id'] ?? 0));
             if (($result['error'] ?? '00000') !== '00000') throw new \RuntimeException('No se pudo guardar la configuración.');
             admin::saveLog('Actualizar', 'Hacienda', 'Configuración de facturación electrónica actualizada', null, (int) ($_SESSION['id'] ?? 0));
@@ -94,6 +102,34 @@ class haciendaController
             $result = $repo->guardarCabysProducto((int) ($_POST['idproducto'] ?? 0), $cabys);
             if (($result['error'] ?? '00000') !== '00000') throw new \RuntimeException($result['error'] ?? 'No se pudo guardar el CABYS.');
             echo json_encode(array('estado' => true));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function configurarSecuencia()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $res = (new HaciendaRepository())->configurarSecuencia($_POST['tipo'] ?? 'FE', $_POST['modo'] ?? 'siguiente', $_POST['valor'] ?? 0);
+            if (empty($res['estado'])) throw new \RuntimeException($res['error'] ?? 'No se pudo configurar.');
+            echo json_encode($res);
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function cabysPorCategoria()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $aplicar = !empty($_POST['aplicar']);
+            $data = (new HaciendaRepository())->sugerenciasPorCategoria($aplicar);
+            echo json_encode(array('estado' => true, 'aplicado' => $aplicar, 'total' => count($data), 'data' => $data));
         } catch (\Throwable $e) {
             http_response_code(422);
             echo json_encode(array('estado' => false, 'error' => $e->getMessage()));

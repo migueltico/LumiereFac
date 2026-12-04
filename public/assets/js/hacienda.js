@@ -220,5 +220,65 @@
         }).catch(function (e) { aviso("CABYS", e.message, "error"); });
     });
 
+    function actualizarPreviewSecuencia() {
+        const modo = document.getElementById("hdaSecModo")?.value || "ultimo";
+        const valor = parseInt(document.getElementById("hdaSecValor")?.value || 0, 10);
+        const preview = document.getElementById("hdaSecPreview");
+        if (!preview) return;
+        const siguiente = modo === "ultimo" ? valor + 1 : valor;
+        preview.textContent = "La próxima será la " + siguiente;
+    }
+
+    $(document).on("change input", "#hdaSecModo, #hdaSecValor", actualizarPreviewSecuencia);
+
+    $(document).on("click", "#hdaSecGuardar", function () {
+        const boton = this;
+        const fd = new FormData();
+        fd.append("tipo", document.getElementById("hdaSecTipo").value);
+        fd.append("modo", document.getElementById("hdaSecModo").value);
+        fd.append("valor", document.getElementById("hdaSecValor").value);
+        boton.disabled = true;
+        post("/hacienda/configurarSecuencia", fd)
+            .then(function (r) {
+                if (!r.ok || !r.json.estado) throw new Error(r.json.error || "No se pudo configurar.");
+                aviso("Consecutivo", "Próximo a usar: " + r.json.siguiente, "success");
+                recargar();
+            })
+            .catch(function (e) { aviso("Consecutivo", e.message, "error"); })
+            .finally(function () { boton.disabled = false; });
+    });
+
+    function cabysPorCategoria(aplicar) {
+        const fd = new FormData();
+        if (aplicar) fd.append("aplicar", "1");
+        return post("/hacienda/cabysPorCategoria", fd).then(function (r) {
+            if (!r.ok || !r.json.estado) throw new Error(r.json.error || "No se pudo calcular.");
+            return r.json;
+        });
+    }
+
+    $(document).on("click", "#hdaPreviewCategoria", function () {
+        cabysPorCategoria(false).then(function (data) {
+            if (!data.total) { aviso("CABYS por categoría", "No hay categorías con sugerencia.", "info"); return; }
+            const filas = data.data.slice(0, 10).map(function (x) {
+                return "<div class='text-left small'><strong>" + escHtml(x.categoria) + "</strong> (" + x.pendientes + ") → " + escHtml(x.cabys) + "</div>";
+            }).join("<hr class='my-1'>");
+            Swal.fire({ title: data.total + " categorías", html: filas, width: 600, confirmButtonText: "Cerrar" });
+        }).catch(function (e) { aviso("CABYS por categoría", e.message, "error"); });
+    });
+
+    $(document).on("click", "#hdaAsignarCategoria", function () {
+        const ejecutar = function () {
+            cabysPorCategoria(true).then(function (data) {
+                aviso("CABYS por categoría", data.total + " categorías procesadas.", "success");
+                recargar();
+            }).catch(function (e) { aviso("CABYS por categoría", e.message, "error"); });
+        };
+        if (window.Swal) {
+            Swal.fire({ title: "Asignar por categoría", text: "Se asignará el CABYS sugerido a los productos pendientes de cada categoría. Revisalos después.", icon: "question", showCancelButton: true, confirmButtonText: "Asignar", cancelButtonText: "Cancelar" })
+                .then(function (r) { if (r.isConfirmed) ejecutar(); });
+        } else if (confirm("¿Asignar CABYS por categoría?")) ejecutar();
+    });
+
     $(document).on("click", "#hdaRefrescar", function () { recargar(); });
 })(jQuery);

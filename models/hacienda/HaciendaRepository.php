@@ -108,6 +108,42 @@ class HaciendaRepository
         return $this->con->SQ("UPDATE fe_certificados SET activo = :activo WHERE idcertificado = :id", array(':activo' => $activo ? 1 : 0, ':id' => (int) $id));
     }
 
+    public function secuenciaInfo($tipo)
+    {
+        $config = $this->config();
+        $ambiente = $config['ambiente'] ?? 'staging';
+        $row = $this->con->SQR_ONEROW_PARAMS(
+            "SELECT ultimo FROM fe_secuencias WHERE ambiente = :ambiente AND tipo = :tipo AND sucursal = :sucursal AND terminal = :terminal",
+            array(':ambiente' => $ambiente, ':tipo' => $tipo, ':sucursal' => $config['sucursal'] ?? '001', ':terminal' => $config['terminal'] ?? '00001')
+        );
+        $ultimo = (int) ($row['data']['ultimo'] ?? 0);
+        return array('ambiente' => $ambiente, 'tipo' => $tipo, 'ultimo' => $ultimo, 'siguiente' => $ultimo + 1);
+    }
+
+    public function configurarSecuencia($tipo, $modo, $valor)
+    {
+        $config = $this->config();
+        $ambiente = $config['ambiente'] ?? 'staging';
+        $sucursal = $config['sucursal'] ?? '001';
+        $terminal = $config['terminal'] ?? '00001';
+        $valor = (int) $valor;
+        if (!in_array($tipo, array('FE', 'TE', 'NC', 'ND'), true)) return array('estado' => false, 'error' => 'Tipo inválido.');
+        if (!in_array($modo, array('ultimo', 'siguiente'), true)) return array('estado' => false, 'error' => 'Modo inválido.');
+        if ($valor < 0 || $valor > 9999999999) return array('estado' => false, 'error' => 'El consecutivo debe estar entre 0 y 9999999999.');
+        if ($modo === 'siguiente' && $valor < 1) return array('estado' => false, 'error' => 'El siguiente consecutivo debe ser al menos 1.');
+        $nuevoUltimo = $modo === 'ultimo' ? $valor : ($valor - 1);
+        $info = $this->secuenciaInfo($tipo);
+        if ($nuevoUltimo < (int) $info['ultimo']) {
+            return array('estado' => false, 'error' => 'No se puede retroceder el consecutivo. El último usado ya es ' . $info['ultimo'] . '.');
+        }
+        $this->con->SQ(
+            "INSERT INTO fe_secuencias (ambiente, tipo, sucursal, terminal, ultimo) VALUES (:ambiente, :tipo, :sucursal, :terminal, :ultimo)
+             ON DUPLICATE KEY UPDATE ultimo = VALUES(ultimo)",
+            array(':ambiente' => $ambiente, ':tipo' => $tipo, ':sucursal' => $sucursal, ':terminal' => $terminal, ':ultimo' => $nuevoUltimo)
+        );
+        return array('estado' => true, 'ultimo' => $nuevoUltimo, 'siguiente' => $nuevoUltimo + 1);
+    }
+
     public function siguienteSecuencia($tipo)
     {
         $config = $this->config();
@@ -412,6 +448,34 @@ class HaciendaRepository
             }
         }
         return null;
+    }
+
+    public function sugerenciasPorCategoria($aplicar = false)
+    {
+        $catalogo = $this->cabysSugeridos();
+        $categorias = $this->con->SQND("SELECT c.idcategoria, c.descripcion AS categoria,
+                COUNT(p.idproducto) AS pendientes
+            FROM categoria c
+            INNER JOIN producto p ON p.idcategoria = c.idcategoria
+                AND (p.cabys IS NULL OR p.cabys = '') AND p.estado = 1
+            GROUP BY c.idcategoria, c.descripcion ORDER BY c.descripcion ASC")['data'] ?? array();
+        $resultado = array();
+        foreach ($categorias as $cat) {
+            $sug = $this->sugerirCabys(array('descripcion' => $cat['categoria'], 'descripcion_short' => '', 'marca' => '', 'estilo' => ''), $catalogo);
+            if (!$sug) continue;
+            $resultado[] = array(
+                'idcategoria' => (int) $cat['idcategoria'],
+                'categoria' => $cat['categoria'],
+                'pendientes' => (int) $cat['pendientes'],
+                'cabys' => $sug['codigo'],
+                'categoria_cabys' => $sug['categoria'],
+                'descripcion_cabys' => $sug['descripcion'],
+            );
+            if ($aplicar) {
+                $this->con->SQ("UPDATE producto SET cabys = :cabys WHERE idcategoria = :cat AND (cabys IS NULL OR cabys = '') AND estado = 1", array(':cabys' => $sug['codigo'], ':cat' => (int) $cat['idcategoria']));
+            }
+        }
+        return $resultado;
     }
 
     public function asignarCabysSugeridos($aplicar = false, $limite = 500)

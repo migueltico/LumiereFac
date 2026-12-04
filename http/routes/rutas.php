@@ -104,6 +104,8 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::post('/hacienda/generar', 'haciendaController@generar');
     route::post('/hacienda/cabys', 'haciendaController@guardarCabys');
     route::post('/hacienda/cabysSugeridos', 'haciendaController@cabysSugeridos');
+    route::post('/hacienda/configurarSecuencia', 'haciendaController@configurarSecuencia');
+    route::post('/hacienda/cabysPorCategoria', 'haciendaController@cabysPorCategoria');
     route::post('/hacienda/cabysBuscar', 'haciendaController@buscarCabys');
     route::post('/hacienda/cabysValidar', 'haciendaController@validarCabys');
     route::post('/hacienda/cabysAgregar', 'haciendaController@agregarCabysCatalogo');

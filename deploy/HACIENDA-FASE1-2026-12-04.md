@@ -127,6 +127,48 @@ es:
 El sistema ya cubre los tres primeros pasos; la importación CSV masiva queda
 como siguiente mejora si se necesita cargar un archivo externo.
 
+## Modo de facturación y consecutivos
+
+La configuración tiene un selector claro:
+
+- **No usar factura electrónica:** las facturas siguen siendo internas y no
+  consumen consecutivo fiscal.
+- **Solo envío manual:** se generan y firman, pero el contador decide cuándo
+  enviar.
+- **Manual + automático:** además del envío manual, las facturas se encolan
+  para que el worker las envíe.
+
+### Configurar el punto de partida
+
+Si ya se facturó por fuera, en **Consecutivos** se elige explícitamente:
+
+- **Último consecutivo ya usado:** si se pone `11`, la próxima será `12`.
+- **Siguiente consecutivo a usar:** si se pone `12`, la próxima será `12`.
+
+El sistema muestra el último usado y el próximo en todo momento. No permite
+retroceder ni reutilizar un consecutivo. Hay una secuencia independiente por
+tipo (FE, TE, NC, ND), ambiente, sucursal y terminal.
+
+## Asignación CABYS
+
+El catálogo incluye códigos para ropa, calzado, fajas, accesorios, joyería,
+belleza y accesorios en general. La pantalla permite:
+
+- Buscar en Hacienda por texto.
+- Validar un código exacto antes de agregarlo.
+- Agregar códigos extra al catálogo.
+- Asignar por categoría de producto con vista previa.
+- Asignar por descripción con vista previa.
+- Asignar manualmente en el formulario del producto.
+
+Cada producto lleva **un** CABYS. El catálogo puede tener varias alternativas
+para una misma categoría (por ejemplo, blusa normal, escolar o n.c.p.); la
+asignación automática es sugerida y revisable.
+
+Para miles de productos se usan asignación por categoría, sugerencias masivas
+y revisión de excepciones; no se escriben uno por uno. La importación CSV
+masiva queda como siguiente mejora.
+
 ## Cómo se usa
 
 1. Facturación → Hacienda.

@@ -4,6 +4,8 @@ $certificados = $certificados ?? array();
 $documentos = $documentos ?? array();
 $productos_sin_cabys = $productos_sin_cabys ?? array();
 $catalogo_cabys = $catalogo_cabys ?? array();
+$secuencias = $secuencias ?? array();
+$categorias_cabys = $categorias_cabys ?? array();
 $activo = null;
 foreach ($certificados as $cert) {
     if ((int) $cert['activo'] === 1) { $activo = $cert; break; }
@@ -72,18 +74,19 @@ foreach ($certificados as $cert) {
                                 </select>
                             </div>
                             <div class="form-group col-md-4">
-                                <label class="d-block">Habilitar</label>
-                                <div class="custom-control custom-switch">
-                                    <input type="checkbox" class="custom-control-input" id="hdaHabilitado" name="habilitado" <?= !empty($config['habilitado']) ? 'checked' : '' ?>>
-                                    <label class="custom-control-label" for="hdaHabilitado">Módulo activo</label>
-                                </div>
+                                <label>Modo de facturación</label>
+                                <?php
+                                $modoActual = empty($config['habilitado']) ? 'disabled' : (!empty($config['envio_automatico']) ? 'auto' : 'manual');
+                                ?>
+                                <select class="form-control form-control-sm" id="hdaModo" name="modo">
+                                    <option value="disabled" <?= $modoActual === 'disabled' ? 'selected' : '' ?>>No usar factura electrónica</option>
+                                    <option value="manual" <?= $modoActual === 'manual' ? 'selected' : '' ?>>Solo envío manual</option>
+                                    <option value="auto" <?= $modoActual === 'auto' ? 'selected' : '' ?>>Manual + automático</option>
+                                </select>
                             </div>
                             <div class="form-group col-md-4">
-                                <label class="d-block">Envío</label>
-                                <div class="custom-control custom-switch">
-                                    <input type="checkbox" class="custom-control-input" id="hdaAuto" name="envio_automatico" <?= !empty($config['envio_automatico']) ? 'checked' : '' ?>>
-                                    <label class="custom-control-label" for="hdaAuto">Automático (requiere worker)</label>
-                                </div>
+                                <label class="d-block">&nbsp;</label>
+                                <small class="text-muted">Si está deshabilitado, las facturas siguen siendo internas y no consumen consecutivo fiscal.</small>
                             </div>
                         </div>
                         <div class="form-row">
@@ -238,6 +241,26 @@ foreach ($certificados as $cert) {
     <?php endif; ?>
 
     <div class="card mb-3">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+            <div><strong>CABYS por categoría</strong> <small class="text-muted">Facilita asignar cientos de productos que comparten categoría.</small></div>
+            <div><button type="button" class="btn btn-sm btn-outline-secondary" id="hdaPreviewCategoria">Vista previa</button> <button type="button" class="btn btn-sm btn-outline-primary" id="hdaAsignarCategoria">Asignar por categoría</button></div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Categoría</th><th>Pendientes</th><th>CABYS sugerido</th><th>Descripción</th></tr></thead>
+                    <tbody>
+                    <?php if (empty($categorias_cabys)) : ?><tr><td colspan="4" class="text-center text-muted py-3">No hay categorías con productos pendientes y sugerencia automática.</td></tr><?php endif; ?>
+                    <?php foreach (array_slice($categorias_cabys, 0, 20) as $cat) : ?>
+                        <tr><td><?= htmlspecialchars($cat['categoria'], ENT_QUOTES, 'UTF-8') ?></td><td><?= (int) $cat['pendientes'] ?></td><td><small><?= htmlspecialchars($cat['cabys'], ENT_QUOTES, 'UTF-8') ?></small></td><td><small><?= htmlspecialchars($cat['descripcion_cabys'], ENT_QUOTES, 'UTF-8') ?></small></td></tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
         <div class="card-header"><strong>Catálogo CABYS</strong> <small class="text-muted">Además de los códigos sugeridos, podés buscar y validar cualquier código de Hacienda.</small></div>
         <div class="card-body">
             <div class="form-row align-items-end">
@@ -280,6 +303,39 @@ foreach ($certificados as $cert) {
                     </table>
                 </div>
             <?php endif; ?>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header"><strong>Consecutivos</strong> <small class="text-muted">Hacienda no permite repetir un consecutivo. Configurá el punto de partida si ya facturaste por fuera.</small></div>
+        <div class="card-body">
+            <div class="table-responsive mb-3">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Tipo</th><th>Último usado</th><th>Próximo a usar</th></tr></thead>
+                    <tbody>
+                    <?php foreach (array('FE' => 'Factura', 'TE' => 'Tiquete', 'NC' => 'Nota crédito', 'ND' => 'Nota débito') as $cod => $nombre) : $sec = $secuencias[$cod] ?? array('ultimo' => 0, 'siguiente' => 1); ?>
+                        <tr><td><?= $nombre ?></td><td><?= (int) $sec['ultimo'] ?></td><td><strong><?= (int) $sec['siguiente'] ?></strong></td></tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <div class="form-row align-items-end">
+                <div class="form-group col-md-2"><label>Tipo</label>
+                    <select class="form-control form-control-sm" id="hdaSecTipo">
+                        <option value="FE">Factura</option><option value="TE">Tiquete</option><option value="NC">Nota crédito</option><option value="ND">Nota débito</option>
+                    </select>
+                </div>
+                <div class="form-group col-md-4"><label>¿Qué número estás configurando?</label>
+                    <select class="form-control form-control-sm" id="hdaSecModo">
+                        <option value="ultimo">Último consecutivo ya usado</option>
+                        <option value="siguiente">Siguiente consecutivo a usar</option>
+                    </select>
+                </div>
+                <div class="form-group col-md-2"><label>Número</label><input type="number" min="0" class="form-control form-control-sm" id="hdaSecValor" value="1"></div>
+                <div class="form-group col-md-2"><label class="d-block">&nbsp;</label><button type="button" class="btn btn-sm btn-primary btn-block" id="hdaSecGuardar"><i class="bi bi-save"></i> Guardar</button></div>
+                <div class="form-group col-md-2"><small id="hdaSecPreview" class="text-muted">La próxima será la 2</small></div>
+            </div>
+            <div class="alert alert-light border py-2 small mb-0">Si elegís <strong>“Último usado”</strong> y ponés 11, la próxima será la 12. Si elegís <strong>“Siguiente a usar”</strong> y ponés 12, la próxima será la 12. El sistema no permite retroceder un consecutivo.</div>
         </div>
     </div>
 

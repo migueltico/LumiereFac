@@ -99,8 +99,14 @@ INSERT INTO cabys_sugeridos (codigo, descripcion, categoria, palabras_clave, imp
 ('2952001000000','Calzado de madera, calzado especial diverso y calzado, n.c.p., para hombre','calzado','zapato hombre,zapatos hombre,calzado hombre',13.00,180),
 ('2934002010000','Calzado tipo tenis, con parte superior de materias textiles, para mujer','calzado','tenis mujer,zapatilla mujer,calzado deportivo mujer',13.00,190),
 ('2934001010000','Calzado tipo tenis, con parte superior de materias textiles, para hombre','calzado','tenis hombre,zapatilla hombre,calzado deportivo hombre',13.00,200),
-('2820799019900','Complementos (accesorios) de vestir, n.c.p.','accesorio','accesorio,accesorios,adorno,joyeria,bisuteria,aretes,collar,pulsera',13.00,210),
-('2820999000000','Prendas y accesorios de vestir, n.c.p.','general','ropa,prenda,prendas,moda,varios,general,chaleco',13.00,900)
+('2820799019900','Complementos (accesorios) de vestir, n.c.p.','accesorio','accesorio,accesorios,adorno',13.00,210),
+('2820999000000','Prendas y accesorios de vestir, n.c.p.','general','ropa,prenda,prendas,moda,varios,general,chaleco',13.00,900),
+('2820301020000','Abrigos y chaquetas, para mujer o niña, excepto impermeables','abrigo','abrigo,abrigos,chaqueta,chaquetas,jacket,blazer',13.00,220),
+('2820502010000','Traje de baño, para mujer o niña','baño','traje de baño,traje de bano,vestido de baño,vestido de bano,swimwear,bikini,bañador,banador',13.00,230),
+('3899799990000','Joyas de fantasía (aretes, collares, gargantillas, pulseras, prendedores, entre otros), de otros materiales, n.c.p.','joyeria','joyeria,bisuteria,collar,collares,aretes,pulsera,pulseras,anillo,anillos,prendedor',13.00,240),
+('3532399009900','Preparaciones de perfumería, tocador o cosmética, n.c.p.','belleza','belleza,cosmetico,cosmeticos,maquillaje,perfume,crema,labial,base',13.00,250),
+('2820302000000','Conjunto de vestir para mujer o niña','conjunto','conjunto,conjuntos,set,outfit,enterizo',13.00,260),
+('2820902000000','Prendas de vestir, para mujer o niña, n.c.p.','general-mujer','hoddie,hoodie,sudadera,sueter,prenda mujer,ropa mujer',13.00,280)
 ON DUPLICATE KEY UPDATE
     descripcion = VALUES(descripcion),
     categoria = VALUES(categoria),
