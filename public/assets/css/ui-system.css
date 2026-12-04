@@ -2472,7 +2472,7 @@ hr {
     position: relative;
     width: 100%;
 }
-.report-chart-lg { height: 310px; }
+.report-chart-lg { height: 340px; }
 .report-chart-md { height: 235px; }
 .report-summary { display: grid; gap: .15rem; }
 .report-summary-row {

@@ -44,6 +44,7 @@ $(document).ready(function () {
 
                 fill: false,
                 responsive: true,
+                maintainAspectRatio: false,
                 legend: {
                     position: 'right',
                     labels: { boxWidth: 10, fontSize: 11 }
@@ -80,6 +81,7 @@ $(document).ready(function () {
 
                 fill: false,
                 responsive: true,
+                maintainAspectRatio: false,
                 legend: {
                     position: 'bottom'
 
