@@ -2991,11 +2991,11 @@ function abrirCaja() {
 	let user = parseInt(cb.options[cb.selectedIndex].value);
 	if (user !== 0 && !isNaN(monto)) {
 		Swal.fire({
-			title: "¿Crear esta caja?",
-			text: "La caja se creará como pendiente. Después podés abrirla o cancelarla desde la lista de cajas.",
+			title: "¿Crear caja pendiente?",
+			text: "La caja NO se abre ahora. Queda creada como pendiente; para habilitarla después tenés que usar \"Abrir caja\".",
 			icon: "question",
 			showCancelButton: true,
-			confirmButtonText: "Sí, crear caja",
+			confirmButtonText: "Crear pendiente",
 			cancelButtonText: "Cancelar",
 			confirmButtonColor: "#1f83c4",
 			cancelButtonColor: "#6e8193",
@@ -3013,8 +3013,8 @@ function abrirCaja() {
 						loadPage(null, "/facturacion/cajas");
 						Swal.fire({
 							position: "top",
-							title: `Caja creada`,
-							text: "Quedó pendiente. Usá \"Abrir caja\" cuando la vayas a habilitar.",
+							title: `Caja pendiente creada`,
+							text: "No se abrió. Usá \"Abrir caja\" cuando la vayas a habilitar.",
 							icon: "success",
 							confirmButtonText: "OK",
 							timer: 3200,

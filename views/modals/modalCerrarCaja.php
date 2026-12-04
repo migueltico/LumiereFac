@@ -62,12 +62,6 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="col-12">
-                            <div class="form-group">
-                                <label for="exampleFormControlTextarea1">Comentario</label>
-                                <textarea class="form-control" id="caja_comentario" name='comentario' rows="4"></textarea>
-                            </div>
-                        </div>
                         <div class="col-12 mb-2">
                             <button type="button" class="btn btn-sm btn-outline-secondary" data-toggle="collapse" data-target="#cajaMovimientosPanel" aria-expanded="false">
                                 <i class="bi bi-cash-stack"></i> Movimientos de caja (opcional)
@@ -103,6 +97,12 @@
                                         <button type="button" class="btn btn-sm btn-outline-primary" id="btnAgregarMovimientoCaja">Agregar movimiento</button>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label for="exampleFormControlTextarea1">Comentario</label>
+                                <textarea class="form-control" id="caja_comentario" name='comentario' rows="4"></textarea>
                             </div>
                         </div>
                     </div>
