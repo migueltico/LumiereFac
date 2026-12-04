@@ -3212,6 +3212,42 @@ $("#bodyContent").on("click", ".productosPendienteBtn", function (e) {
 $("#bodyContent").on("click", ".facturaChangeState", function (e) {
 	facturaChangeState(parseInt(this.dataset.id));
 });
+$("#bodyContent").on("click", ".cancelarPendienteFac", function () {
+	const id = parseInt(this.dataset.id);
+	if (!id) return;
+	Swal.fire({
+		title: "¿Cancelar factura pendiente?",
+		text: "Se marcará como cancelada y sus productos volverán al stock.",
+		icon: "warning",
+		showCancelButton: true,
+		confirmButtonText: "Sí, cancelar",
+		cancelButtonText: "Volver",
+		confirmButtonColor: "#c74444",
+		cancelButtonColor: "#6e8193",
+	}).then((resultado) => {
+		if (!resultado.isConfirmed) return;
+		const formData = new FormData();
+		formData.append("id", id);
+		fetch("/facturacion/pendientes/cancelar", { method: "POST", body: formData })
+			.then((resp) => resp.json())
+			.then((resp) => {
+				if (resp.error === "00000") {
+					loadPage(null, "/facturacion/pendientes");
+					Swal.fire({
+						position: "top",
+						title: "Factura cancelada",
+						text: "El stock fue devuelto.",
+						icon: "success",
+						confirmButtonText: "OK",
+						timer: 2200,
+					});
+					return;
+				}
+				Swal.fire("No se pudo cancelar", resp.msg || "Intentá nuevamente.", "error");
+			})
+			.catch(() => Swal.fire("Error", "No se pudo cancelar la factura.", "error"));
+	});
+});
 $("#bodyContent").on("click", "#btncerrarCajaFinal", function (e) {
 	cerrarCajaFinal(parseInt(this.dataset.id));
 });

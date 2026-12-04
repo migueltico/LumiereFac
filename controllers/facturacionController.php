@@ -557,6 +557,24 @@ class facturacionController extends view
         $data['productos'] = $result['data'];
         echo view::renderElement('facturacion/tablaProductosPendientes', $data);
     }
+    public function cancelarFacturaPendiente()
+    {
+        if (empty($_SESSION['permisos']['fac_pend_cancelar']) && stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') === false) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'FAC_PERMISO', 'msg' => 'No tenés permiso para cancelar facturas pendientes.'));
+            return;
+        }
+        $id = (int) ($_POST['id'] ?? 0);
+        $result = fac::cancelarFacturaPendiente($id);
+        if (($result['error'] ?? '') === '00000') {
+            cache::clear();
+            admin::saveLog('Cancelar', 'Facturacion', 'Se canceló la factura pendiente #' . $id, json_encode(array('id' => $id)), (int) $_SESSION['id']);
+        }
+        header('Content-Type: application/json');
+        echo json_encode($result);
+    }
+
     public function changeStateFac()
     {
         if (empty($_SESSION['permisos']['fac_pend_cancelar']) && stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') === false) {

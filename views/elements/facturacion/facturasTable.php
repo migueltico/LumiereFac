@@ -51,8 +51,13 @@ $tipoPendiente = function ($tipo) use ($tipos) {
                         <td>
                             <div class="btn-group btn-group-sm" role="group" aria-label="Acciones de factura">
                                 <?php if ((int) $factura['tipo'] === 2 && !(int) $factura['cancelado']) : ?>
-                                    <button type="button" class="btn btn-outline-primary BtncancelPendingFac" title="Cancelar antes del envío" data-id="<?= (int) $factura['consecutivo'] ?>">
+                                    <button type="button" class="btn btn-outline-primary BtncancelPendingFac" title="Registrar pago antes del envío" data-id="<?= (int) $factura['consecutivo'] ?>">
                                         <i class="bi bi-cash-coin"></i>
+                                    </button>
+                                <?php endif; ?>
+                                <?php if ((int) $factura['fac_estado'] === 0) : ?>
+                                    <button type="button" class="btn btn-outline-danger cancelarPendienteFac" title="Cancelar factura pendiente y devolver stock" data-id="<?= (int) $factura['consecutivo'] ?>">
+                                        <i class="bi bi-x-circle"></i>
                                     </button>
                                 <?php endif; ?>
                                 <button type="button" class="btn btn-outline-secondary productosPendienteBtn" title="Ver productos" data-id="<?= (int) $factura['consecutivo'] ?>">

@@ -860,6 +860,77 @@ class facturacionModel
         );
         return $data;
     }
+
+    /**
+     * Cancela una factura de envío o un apartado todavía pendiente y
+     * devuelve al stock todas sus líneas. Es idempotente por estado.
+     */
+    public static function cancelarFacturaPendiente($id)
+    {
+        $id = (int) $id;
+        if ($id <= 0) {
+            return array('error' => 'FAC_CANCEL_INVALIDO', 'msg' => 'Factura inválida.');
+        }
+        $con = new conexion();
+        $txStarted = $con->beginTransaction();
+        try {
+            $factura = $con->SQR_ONEROW_PARAMS(
+                "SELECT consecutivo, tipo, estado FROM facturas
+                 WHERE consecutivo = :id AND estado = 0 AND tipo IN (2, 3)
+                 LIMIT 1 FOR UPDATE",
+                array(':id' => $id)
+            );
+            if ((int) ($factura['rows'] ?? 0) !== 1) {
+                throw new \RuntimeException('La factura no está pendiente o no se puede cancelar.');
+            }
+            if ((int) $factura['data']['tipo'] === 3) {
+                $abonos = $con->SQR_ONEROW_PARAMS(
+                    "SELECT COUNT(*) total FROM recibos WHERE idfactura = :id",
+                    array(':id' => $id)
+                );
+                if ((int) ($abonos['data']['total'] ?? 0) > 0) {
+                    throw new \RuntimeException('El apartado tiene abonos. Gestioná la devolución del saldo antes de cancelarlo.');
+                }
+            }
+
+            $detalles = $con->SQND_PARAMS(
+                "SELECT idproducto, cantidad FROM detalle_factura WHERE idfactura = :id",
+                array(':id' => $id)
+            );
+            if (empty($detalles['data'])) {
+                throw new \RuntimeException('La factura no tiene productos para devolver al stock.');
+            }
+            foreach ($detalles['data'] as $detalle) {
+                $idproducto = (int) $detalle['idproducto'];
+                $cantidad = (int) $detalle['cantidad'];
+                $devolucionStock = $con->SQ(
+                    "UPDATE producto SET stock = stock + :cantidad WHERE idproducto = :id",
+                    array(':cantidad' => $cantidad, ':id' => $idproducto)
+                );
+                if (!self::sentenciaOk($devolucionStock)) {
+                    throw new \RuntimeException('No se pudo devolver el stock del producto ' . $idproducto . '.');
+                }
+            }
+
+            $cambioEstado = $con->SQ(
+                "UPDATE facturas SET estado = 2 WHERE consecutivo = :id AND estado = 0",
+                array(':id' => $id)
+            );
+            if (!self::sentenciaOk($cambioEstado)) {
+                throw new \RuntimeException('No se pudo marcar la factura como cancelada.');
+            }
+
+            if ($txStarted) {
+                $con->commit();
+            }
+            return array('error' => '00000', 'fac' => $id, 'msg' => 'Factura cancelada y stock devuelto.');
+        } catch (\Throwable $e) {
+            if ($txStarted) {
+                $con->rollBack();
+            }
+            return array('error' => 'FAC_CANCEL_ERROR', 'msg' => $e->getMessage());
+        }
+    }
     public static function setAbrirCaja($data)
     {
         $con = new conexion();
