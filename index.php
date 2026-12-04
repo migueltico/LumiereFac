@@ -10,8 +10,19 @@ if ($_SERVER['SERVER_NAME'] == "soporte-lumiere.com") {
 } else {
     set_include_path('/var/www/lumiere');
 }
-// each client should remember their session id for EXACTLY 30 hour
+// Al desplegar esta versión se invalida todo el mundo: el nombre nuevo de
+// cookie hace que las PHPSESSID existentes dejen de ser reconocidas y además
+// se vence explícitamente la cookie vieja en el navegador.
 ini_set('session.use_strict_mode', '1');
+if (isset($_COOKIE['PHPSESSID'])) {
+    setcookie('PHPSESSID', '', array(
+        'expires' => time() - 3600,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ));
+}
+session_name('LUMIERESESSID');
 session_set_cookie_params(array(
     'lifetime' => 120000,
     'path' => '/',
