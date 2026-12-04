@@ -174,6 +174,20 @@ Para miles de productos se usan asignación por categoría, sugerencias masivas
 y revisión de excepciones; no se escriben uno por uno. La importación CSV
 masiva queda como siguiente mejora.
 
+## Permisos por rol
+
+La pantalla **Permisos de Rol** incluye categorías separadas:
+
+- **Hacienda / Facturación electrónica:** ver módulo, configurar emisor y
+  certificado, generar/enviar/consultar, CABYS y consecutivos.
+- **Correo:** configurar y probar correo.
+- **Notas:** ver y emitir/anular notas.
+- **Compras:** ver módulo y registrar compras/proveedores.
+
+Los roles anteriores que solo tienen `hacienda_modulo` conservan acceso
+completo por compatibilidad. Los roles nuevos pueden recibir permisos
+granulares. El rol Administrador sigue teniendo acceso total.
+
 ## Interfaz de Hacienda
 
 La pantalla de Hacienda está separada en pestañas para no mezclar configuración,

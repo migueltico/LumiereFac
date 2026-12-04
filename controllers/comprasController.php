@@ -9,13 +9,15 @@ class comprasController extends view
 {
     private function puedeVer()
     {
-        return !empty($_SESSION['permisos']['inv_modulo'])
+        return !empty($_SESSION['permisos']['compras_modulo'])
+            || !empty($_SESSION['permisos']['inv_modulo'])
             || stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') !== false;
     }
 
     private function puedeCrear()
     {
-        return !empty($_SESSION['permisos']['inv_crear'])
+        return !empty($_SESSION['permisos']['compras_crear'])
+            || !empty($_SESSION['permisos']['inv_crear'])
             || stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') !== false;
     }
 

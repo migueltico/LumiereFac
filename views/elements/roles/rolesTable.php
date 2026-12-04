@@ -5,7 +5,7 @@
             <div class="card" style="max-width: 100%;">
                 <div class="card-header"><strong style="font-size:1.2rem">Admin</strong></div>
                 <div class="card-body row">
-                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>General 2</strong>
+                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>General</strong>
                         <div class="card p-3 textcolorhover">
                             <label class="text-success" for="general_modulo"><input type="checkbox" class="mr-2" name="general_modulo" id="general_modulo">Ver modulo</label>
                             <label class="text-primary" for="general_guardar"><input type="checkbox" class="mr-2" name="general_guardar" id="general_guardar">Guardar cambios</label>
@@ -195,9 +195,48 @@
                             <label class="text-primary" for="notas_crear"><input type="checkbox" class="mr-2" name="notas_crear" id="notas_crear">Emitir y anular notas</label>
                         </div>
                     </label>
-                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Hacienda</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-12 mb-3" style="max-width: 100%;">
+            <div class="card" style="max-width: 100%;">
+                <div class="card-header"><strong style="font-size:1.2rem">Hacienda / Facturación electrónica</strong></div>
+                <div class="card-body row">
+                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Acceso y configuración</strong>
                         <div class="card p-3 textcolorhover">
-                            <label class="text-success" for="hacienda_modulo"><input type="checkbox" class="mr-2" name="hacienda_modulo" id="hacienda_modulo">Configurar y emitir</label>
+                            <label class="text-success" for="hacienda_modulo"><input type="checkbox" class="mr-2" name="hacienda_modulo" id="hacienda_modulo">Ver módulo</label>
+                            <label class="text-primary" for="hacienda_config"><input type="checkbox" class="mr-2" name="hacienda_config" id="hacienda_config">Configurar emisor y certificado</label>
+                            <label class="text-primary" for="hacienda_secuencias"><input type="checkbox" class="mr-2" name="hacienda_secuencias" id="hacienda_secuencias">Configurar consecutivos</label>
+                        </div>
+                    </label>
+                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Comprobantes</strong>
+                        <div class="card p-3 textcolorhover">
+                            <label class="text-primary" for="hacienda_emitir"><input type="checkbox" class="mr-2" name="hacienda_emitir" id="hacienda_emitir">Generar, enviar y consultar</label>
+                        </div>
+                    </label>
+                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>CABYS</strong>
+                        <div class="card p-3 textcolorhover">
+                            <label class="text-primary" for="hacienda_cabys"><input type="checkbox" class="mr-2" name="hacienda_cabys" id="hacienda_cabys">Catálogo y asignación CABYS</label>
+                        </div>
+                    </label>
+                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Correo</strong>
+                        <div class="card p-3 textcolorhover">
+                            <label class="text-primary" for="hacienda_correo"><input type="checkbox" class="mr-2" name="hacienda_correo" id="hacienda_correo">Configurar y probar correo</label>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-12 mb-3" style="max-width: 100%;">
+            <div class="card" style="max-width: 100%;">
+                <div class="card-header"><strong style="font-size:1.2rem">Compras</strong></div>
+                <div class="card-body row">
+                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Compras y proveedores</strong>
+                        <div class="card p-3 textcolorhover">
+                            <label class="text-success" for="compras_modulo"><input type="checkbox" class="mr-2" name="compras_modulo" id="compras_modulo">Ver módulo</label>
+                            <label class="text-primary" for="compras_crear"><input type="checkbox" class="mr-2" name="compras_crear" id="compras_crear">Registrar compras y proveedores</label>
                         </div>
                     </label>
                 </div>

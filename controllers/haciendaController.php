@@ -10,13 +10,22 @@ use models\adminModel as admin;
 
 class haciendaController
 {
-    private function permitido()
+    private function permitido($permiso = null)
     {
         if (!empty($_SESSION['permisos']['ADMIN']) || ($_SESSION['rolname'] ?? '') === 'Administrador') return true;
-        foreach (array('hacienda_modulo', 'historial_diario_modulo', 'facturacion_modulo') as $perm) {
-            if (!empty($_SESSION['permisos'][$perm])) return true;
+        $modulo = false;
+        foreach (array('hacienda_modulo', 'hacienda_config', 'hacienda_emitir', 'hacienda_cabys', 'hacienda_secuencias', 'hacienda_correo', 'historial_diario_modulo', 'facturacion_modulo') as $perm) {
+            if (!empty($_SESSION['permisos'][$perm])) { $modulo = true; break; }
         }
-        return false;
+        if (!$modulo) return false;
+        if ($permiso === null) return true;
+        if (!empty($_SESSION['permisos'][$permiso])) return true;
+        // Compatibilidad: un rol anterior con solo hacienda_modulo conserva el acceso completo.
+        $granulares = array('hacienda_config', 'hacienda_emitir', 'hacienda_cabys', 'hacienda_secuencias', 'hacienda_correo');
+        foreach ($granulares as $g) {
+            if (!empty($_SESSION['permisos'][$g])) return false;
+        }
+        return !empty($_SESSION['permisos']['hacienda_modulo']);
     }
 
     private function denegar()
@@ -50,7 +59,7 @@ class haciendaController
 
     public function guardarConfig()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_config')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             $repo = new HaciendaRepository();
@@ -73,7 +82,7 @@ class haciendaController
 
     public function subirCertificado()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_config')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             if (empty($_FILES['certificado']) || ($_FILES['certificado']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
@@ -98,7 +107,7 @@ class haciendaController
 
     public function guardarCabys()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_cabys')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             $repo = new HaciendaRepository();
@@ -116,7 +125,7 @@ class haciendaController
 
     public function guardarEmail()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_correo')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             $res = (new HaciendaRepository())->saveEmailConfig($_POST, (int) ($_SESSION['id'] ?? 0));
@@ -130,7 +139,7 @@ class haciendaController
 
     public function probarEmail()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_correo')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             $destino = trim((string) ($_POST['email_test_to'] ?? ''));
@@ -145,7 +154,7 @@ class haciendaController
 
     public function habilitarEmail()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_correo')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             $res = (new HaciendaRepository())->setEmailHabilitado(!empty($_POST['habilitado']));
@@ -159,7 +168,7 @@ class haciendaController
 
     public function enviarEmail()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_emitir')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             $res = (new \models\hacienda\HaciendaMailService())->enviarDocumento((int) ($_POST['idfe'] ?? 0), trim((string) ($_POST['correo'] ?? '')));
@@ -173,7 +182,7 @@ class haciendaController
 
     public function pdfDocumento()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_emitir')) { $this->denegar(); return; }
         try {
             $pdf = (new \models\hacienda\HaciendaPdf())->generar((int) ($_GET['idfe'] ?? 0));
             header('Content-Type: application/pdf');
@@ -187,7 +196,7 @@ class haciendaController
 
     public function configurarSecuencia()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_secuencias')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             $res = (new HaciendaRepository())->configurarSecuencia($_POST['tipo'] ?? 'FE', $_POST['modo'] ?? 'siguiente', $_POST['valor'] ?? 0);
@@ -201,7 +210,7 @@ class haciendaController
 
     public function cabysPorCategoria()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_cabys')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             $aplicar = !empty($_POST['aplicar']);
@@ -215,7 +224,7 @@ class haciendaController
 
     public function buscarCabys()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_cabys')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             echo json_encode((new HaciendaRepository())->buscarCabysHacienda($_POST['q'] ?? ''));
@@ -227,7 +236,7 @@ class haciendaController
 
     public function validarCabys()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_cabys')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             echo json_encode((new HaciendaRepository())->consultarCabysHacienda($_POST['codigo'] ?? ''));
@@ -239,7 +248,7 @@ class haciendaController
 
     public function agregarCabysCatalogo()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_cabys')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             $res = (new HaciendaRepository())->agregarCabysManual($_POST['codigo'] ?? '', $_POST['categoria'] ?? '', $_POST['palabras'] ?? '', (int) ($_SESSION['id'] ?? 0));
@@ -253,7 +262,7 @@ class haciendaController
 
     public function eliminarCabysCatalogo()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_cabys')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             (new HaciendaRepository())->eliminarCabysManual((int) ($_POST['idcabys'] ?? 0));
@@ -266,7 +275,7 @@ class haciendaController
 
     public function cabysSugeridos()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_cabys')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             $aplicar = !empty($_POST['aplicar']);
@@ -280,7 +289,7 @@ class haciendaController
 
     public function generar()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_emitir')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             $tipo = strtoupper((string) ($_POST['tipo'] ?? 'FE'));
@@ -305,7 +314,7 @@ class haciendaController
 
     public function enviar()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_emitir')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             $result = (new HaciendaService())->enviar((int) ($_POST['idfe'] ?? 0));
@@ -318,7 +327,7 @@ class haciendaController
 
     public function consultar()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_emitir')) { $this->denegar(); return; }
         header('Content-Type: application/json; charset=utf-8');
         try {
             $result = (new HaciendaService())->consultar((int) ($_POST['idfe'] ?? 0));
@@ -331,7 +340,7 @@ class haciendaController
 
     public function descargar()
     {
-        if (!$this->permitido()) { $this->denegar(); return; }
+        if (!$this->permitido('hacienda_emitir')) { $this->denegar(); return; }
         $repo = new HaciendaRepository();
         $doc = $repo->documento((int) ($_GET['idfe'] ?? 0));
         if (!$doc) { http_response_code(404); echo 'Documento no encontrado.'; return; }

@@ -84,12 +84,14 @@ function setPermisos() {
             body: formData
         }).then(resp => resp.json())
         .then(resp => {
+            document.querySelectorAll('#permisosForm input[type="checkbox"]').forEach(function (cb) {
+                cb.checked = false;
+            });
             if (resp !== "" && resp !== null) {
-
-                Object.keys(resp).map(key => {
-                    let elem = document.getElementById(key)
-                    elem.checked = true
-                })
+                Object.keys(resp).forEach(function (key) {
+                    let elem = document.getElementById(key);
+                    if (elem) elem.checked = true;
+                });
             }
         })
 }
