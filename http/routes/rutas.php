@@ -102,6 +102,9 @@ route::middleware(['loginMiddleware@updateSession'], function () {
         route::post('/cajas/cancelar', 'facturacionController@cancelarCajaPendiente');
         route::post('/cajas/abrirCajaEstado', 'facturacionController@abrirCajaEstado');
         route::post('/cajas/obtenerEstadoCajaEstado', 'facturacionController@obtenerEstadoCajaEstado');
+        route::post('/cajas/movimientos/listar', 'facturacionController@movimientosCajaListar');
+        route::post('/cajas/movimientos/agregar', 'facturacionController@movimientosCajaAgregar');
+        route::post('/cajas/movimientos/eliminar', 'facturacionController@movimientosCajaEliminar');
         route::post('/cajas/cerrarcajafinal', 'facturacionController@cerrarcajafinal');
         route::post('/apartados/getApartadosHasClient', 'facturacionController@getApartadosHasClient');
         route::post('/apartados/getProductsFromApartado', 'facturacionController@getProductsFromApartado');

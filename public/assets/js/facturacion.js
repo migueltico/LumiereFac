@@ -3063,7 +3063,72 @@ function AbrirCajaEstado(id) {
 		});
 }
 
+let cajaCierreActual = 0;
+
+function cargarMovimientosCaja(id) {
+	cajaCierreActual = id;
+	const formData = new FormData();
+	formData.append("idcaja", id);
+	fetch("/facturacion/cajas/movimientos/listar", { method: "POST", body: formData })
+		.then((resp) => resp.json())
+		.then((resp) => {
+			const cont = document.getElementById("listaMovimientosCaja");
+			if (!cont) return;
+			const filas = (resp.data || []).map((mov) => `
+				<div class="d-flex justify-content-between align-items-center border rounded px-2 py-1 mb-1 bg-white">
+					<span><span class="badge ${mov.tipo === 'ingreso' ? 'badge-success' : 'badge-danger'}">${mov.tipo === 'ingreso' ? 'Ingreso' : 'Egreso'}</span>
+					<strong>${escapeHtml(mov.categoria)}</strong>
+					₡${formatearMonto(mov.monto)}${mov.referencia ? ' · ' + escapeHtml(mov.referencia) : ''}</span>
+					<button type="button" class="btn btn-sm btn-outline-danger eliminarMovimientoCaja" data-id="${mov.idmovimiento}" title="Quitar"><i class="bi bi-x"></i></button>
+				</div>`).join("");
+			const neto = Number(resp.neto || 0);
+			cont.innerHTML = filas || '<div class="text-muted small">Sin movimientos registrados.</div>';
+			if (resp.data && resp.data.length) {
+				cont.innerHTML += `<div class="small text-muted mt-1">Neto de movimientos: ₡${formatearMonto(neto)}</div>`;
+			}
+		});
+}
+
+$("#bodyContent").on("click", "#btnAgregarMovimientoCaja", function () {
+	const monto = parseFloat((document.getElementById("movCajaMonto").value || "0").replace(/,/g, ""));
+	if (!cajaCierreActual || !monto || monto <= 0) {
+		Swal.fire("Movimiento inválido", "Ingresá un monto mayor a cero.", "error");
+		return;
+	}
+	const formData = new FormData();
+	formData.append("idcaja", cajaCierreActual);
+	formData.append("tipo", document.getElementById("movCajaTipo").value);
+	formData.append("categoria", document.getElementById("movCajaCategoria").value);
+	formData.append("monto", monto);
+	formData.append("referencia", document.getElementById("movCajaReferencia").value);
+	fetch("/facturacion/cajas/movimientos/agregar", { method: "POST", body: formData })
+		.then((resp) => resp.json())
+		.then((resp) => {
+			if (resp.error !== "00000") {
+				Swal.fire("No se pudo guardar", resp.msg || "Intentá nuevamente.", "error");
+				return;
+			}
+			document.getElementById("movCajaMonto").value = "";
+			document.getElementById("movCajaReferencia").value = "";
+			cargarMovimientosCaja(cajaCierreActual);
+		});
+});
+
+$("#bodyContent").on("click", ".eliminarMovimientoCaja", function () {
+	const id = this.dataset.id;
+	const formData = new FormData();
+	formData.append("id", id);
+	formData.append("idcaja", cajaCierreActual);
+	fetch("/facturacion/cajas/movimientos/eliminar", { method: "POST", body: formData })
+		.then((resp) => resp.json())
+		.then((resp) => {
+			if (resp.error === "00000") cargarMovimientosCaja(cajaCierreActual);
+			else Swal.fire("No se pudo quitar", resp.msg || "Intentá nuevamente.", "error");
+		});
+});
+
 function btnCerrarCajaEstado(id, monto) {
+	cargarMovimientosCaja(id);
 	let formData = new FormData();
 	formData.append("idcaja", id);
 	fetch("/facturacion/cajas/obtenerEstadoCajaEstado", {

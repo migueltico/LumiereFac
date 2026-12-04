@@ -33,6 +33,7 @@ $columnas = $mostrarTotal ? 10 : 9;
                     $fecha = !empty($caja['fecha_init']) ? date("d-M-Y", strtotime($caja['fecha_init'])) : '';
                     $timestamp = !empty($caja['fecha_init']) ? strtotime($caja['fecha_init']) : 0;
                     $comentario = trim((string) ($caja['comentario'] ?? ''));
+                    $motivo = trim((string) ($caja['motivo_diferencia'] ?? ''));
                     $diferencia = (float) ($caja['diferencia'] ?? 0);
                     ?>
                     <tr>
@@ -49,6 +50,9 @@ $columnas = $mostrarTotal ? 10 : 9;
                             <strong><?= number_format($diferencia, 2, ".", ",") ?></strong>
                         </td>
                         <td class="cajas-comentario" data-value="<?= htmlspecialchars($comentario, ENT_QUOTES, 'UTF-8') ?>">
+                            <?php if ($motivo !== '') : ?>
+                                <span class="badge badge-light border mr-1"><?= htmlspecialchars($motivo, ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
                             <?= $comentario === '' ? '<i class="text-muted">Sin comentarios</i>' : nl2br(htmlspecialchars($comentario, ENT_QUOTES, 'UTF-8')) ?>
                         </td>
                         <td class="text-center" data-value="<?= $timestamp ?>"><?= $fecha ?></td>

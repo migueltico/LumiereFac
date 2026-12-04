@@ -41,10 +41,62 @@
                                 <input type="hidden" name="diferencia" id="inputDiff">
                             </div>
                         </div>
+                        <div class="col-lg-6 col-md-6 col-sm-12">
+                            <div class="form-group">
+                                <label for="caja_motivo">Motivo de diferencia <small class="text-muted">(opcional)</small></label>
+                                <select class="custom-select" id="caja_motivo" name="motivo">
+                                    <option value="">Sin clasificar</option>
+                                    <option value="Correos">Correos / envíos</option>
+                                    <option value="Factura duplicada">Factura duplicada</option>
+                                    <option value="Devolución">Devolución</option>
+                                    <option value="Método de pago">Método de pago equivocado</option>
+                                    <option value="Gasto operativo">Gasto operativo</option>
+                                    <option value="Vuelto">Vuelto / menudo</option>
+                                    <option value="Otro">Otro</option>
+                                </select>
+                            </div>
+                        </div>
                         <div class="col-12">
                             <div class="form-group">
                                 <label for="exampleFormControlTextarea1">Comentario</label>
                                 <textarea class="form-control" id="caja_comentario" name='comentario' rows="4"></textarea>
+                            </div>
+                        </div>
+                        <div class="col-12 mb-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-toggle="collapse" data-target="#cajaMovimientosPanel" aria-expanded="false">
+                                <i class="bi bi-cash-stack"></i> Movimientos de caja (opcional)
+                            </button>
+                            <div class="collapse mt-2" id="cajaMovimientosPanel">
+                                <div class="alert alert-light border small mb-2">
+                                    Registrá aquí correos, gasolina, compras u otros egresos/ingresos. Se descuentan del total esperado.
+                                </div>
+                                <div id="listaMovimientosCaja" class="mb-2"></div>
+                                <div class="row">
+                                    <div class="col-lg-2 col-md-3 col-6 mb-1">
+                                        <select class="custom-select custom-select-sm" id="movCajaTipo">
+                                            <option value="egreso">Egreso</option>
+                                            <option value="ingreso">Ingreso</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-lg-2 col-md-3 col-6 mb-1">
+                                        <select class="custom-select custom-select-sm" id="movCajaCategoria">
+                                            <option value="Correos">Correos</option>
+                                            <option value="Gasolina">Gasolina</option>
+                                            <option value="Compras">Compras</option>
+                                            <option value="Devolución">Devolución</option>
+                                            <option value="Otro">Otro</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-lg-2 col-md-3 col-6 mb-1">
+                                        <input type="text" class="form-control form-control-sm" id="movCajaMonto" placeholder="Monto">
+                                    </div>
+                                    <div class="col-lg-3 col-md-3 col-6 mb-1">
+                                        <input type="text" class="form-control form-control-sm" id="movCajaReferencia" placeholder="Referencia (opcional)">
+                                    </div>
+                                    <div class="col-lg-3 col-md-3 col-6 mb-1">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" id="btnAgregarMovimientoCaja">Agregar movimiento</button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>

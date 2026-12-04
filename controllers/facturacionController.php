@@ -854,6 +854,60 @@ class facturacionController extends view
         header('Content-Type: application/json');
         echo json_encode($result);
     }
+    public function movimientosCajaListar()
+    {
+        if (!$this->puedeFacturacion('caja_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
+        $idcaja = (int) ($_POST['idcaja'] ?? 0);
+        $movimientos = fac::getMovimientosCaja($idcaja);
+        $movimientos['neto'] = fac::totalMovimientosCaja($idcaja);
+        header('Content-Type: application/json');
+        echo json_encode($movimientos);
+    }
+
+    public function movimientosCajaAgregar()
+    {
+        if (!$this->puedeFacturacion('caja_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
+        $data = array(
+            ':idcaja' => (int) ($_POST['idcaja'] ?? 0),
+            ':tipo' => (string) ($_POST['tipo'] ?? 'egreso'),
+            ':categoria' => (string) ($_POST['categoria'] ?? ''),
+            ':monto' => (float) ($_POST['monto'] ?? 0),
+            ':referencia' => (string) ($_POST['referencia'] ?? ''),
+            ':comentario' => (string) ($_POST['comentario'] ?? ''),
+            ':idusuario' => (int) ($_SESSION['id'] ?? 0),
+        );
+        $result = fac::agregarMovimientoCaja($data);
+        if (($result['error'] ?? '') === '00000') {
+            cache::clear();
+            admin::saveLog('Nuevo', 'Caja', 'Movimiento de caja ' . $data[':categoria'] . ' por ₡' . $data[':monto'], json_encode($data), (int) $_SESSION['id']);
+        }
+        header('Content-Type: application/json');
+        echo json_encode($result);
+    }
+
+    public function movimientosCajaEliminar()
+    {
+        if (!$this->puedeFacturacion('caja_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
+        $result = fac::eliminarMovimientoCaja(
+            (int) ($_POST['id'] ?? 0),
+            (int) ($_POST['idcaja'] ?? 0)
+        );
+        if (($result['error'] ?? '') === '00000') {
+            cache::clear();
+        }
+        header('Content-Type: application/json');
+        echo json_encode($result);
+    }
+
     public function updateTotalFacturadoCajas()
     {
         if (empty($_SESSION['permisos']['caja_ver_total_facturado']) && stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') === false) {
@@ -915,7 +969,8 @@ class facturacionController extends view
             if (!isset($estadoCaja['efectivo'], $estadoCaja['tarjeta'], $estadoCaja['transferencia'])) {
                 throw new \RuntimeException('No se pudieron calcular los totales de la caja.');
             }
-            $totalSistema = (float) $estadoCaja['efectivo'] + (float) $estadoCaja['tarjeta'] + (float) $estadoCaja['transferencia'];
+            $movimientosNeto = fac::totalMovimientosCaja($idCaja);
+            $totalSistema = (float) $estadoCaja['efectivo'] + (float) $estadoCaja['tarjeta'] + (float) $estadoCaja['transferencia'] + $movimientosNeto;
             $totalContado = $efectivo + $tarjeta + $transferencia;
 
             $data[':efectivo'] = $efectivo;
@@ -923,6 +978,9 @@ class facturacionController extends view
             $data[':transferencia'] = $transferencia;
             $data[':diferencia'] = $totalContado - $totalSistema;
             $data[':comentario'] = (string) ($_POST['comentario'] ?? '');
+            $motivosPermitidos = array('', 'Correos', 'Factura duplicada', 'Devolución', 'Método de pago', 'Gasto operativo', 'Vuelto', 'Otro');
+            $motivo = trim((string) ($_POST['motivo'] ?? ''));
+            $data[':motivo'] = in_array($motivo, $motivosPermitidos, true) ? $motivo : '';
             $data[':total_facturado'] = $totalSistema;
             $data[':id'] = $idCaja;
 

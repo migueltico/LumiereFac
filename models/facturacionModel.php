@@ -1200,7 +1200,7 @@ class facturacionModel
         }
         $sql = "SELECT c.idcaja, u.nombre, c.caja_base, c.efectivo, c.tarjetas,
                        c.transferencias, c.total_facturado, c.diferencia, c.comentario,
-                       c.fecha_init, c.estado" . $filtro . " ORDER BY c.idcaja DESC";
+                       c.motivo_diferencia, c.fecha_init, c.estado" . $filtro . " ORDER BY c.idcaja DESC";
         if ((int) $limit > 0) {
             $limit = (int) $limit;
             $offset = max(0, (int) $offset);
@@ -1215,7 +1215,7 @@ class facturacionModel
     public static function cerrarCajafinal($datos)
     {
         $con = new conexion();
-        $data = $con->SQ("UPDATE cajas SET total_facturado = :total_facturado, efectivo=:efectivo, tarjetas=:tarjeta, transferencias=:transferencia, diferencia =:diferencia, comentario =:comentario, estado =3 WHERE idcaja=:id ", $datos);
+        $data = $con->SQ("UPDATE cajas SET total_facturado = :total_facturado, efectivo=:efectivo, tarjetas=:tarjeta, transferencias=:transferencia, diferencia =:diferencia, comentario =:comentario, motivo_diferencia =:motivo, estado =3 WHERE idcaja=:id ", $datos);
         return $data;
     }
     public static function cajaAsignada($datos)
