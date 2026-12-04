@@ -3017,7 +3017,6 @@ function abrirCaja() {
 	if (user !== 0 && !isNaN(monto)) {
 		Swal.fire({
 			title: "¿Crear caja?",
-			text: "Quedará pendiente.",
 			icon: "question",
 			showCancelButton: true,
 			confirmButtonText: "Crear",
@@ -3039,7 +3038,6 @@ function abrirCaja() {
 						Swal.fire({
 							position: "top",
 							title: `Caja creada`,
-							text: "Queda pendiente.",
 							icon: "success",
 							confirmButtonText: "OK",
 							timer: 3200,

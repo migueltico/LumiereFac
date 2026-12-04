@@ -9,12 +9,6 @@
             </div>
             <div class="modal-body">
                 <form id="cajas_form_addcaja">
-                    <div class="col-12">
-                        <div class="alert alert-info py-2">
-                            La caja quedará pendiente.
-                        </div>
-                    </div>
-
                     <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12">
                         <div class="col-12">
                             <div class="input-group input-group mb-3">
