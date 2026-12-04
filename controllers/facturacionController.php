@@ -640,6 +640,29 @@ class facturacionController extends view
         echo json_encode($result);
     }
 
+    public function actualizarReferenciaSinpe()
+    {
+        if (!$this->puedeFacturacion('fac_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
+        $fac = (int) ($_POST['id'] ?? 0);
+        $referencia = trim((string) ($_POST['referencia'] ?? ''));
+        $result = fac::actualizarReferenciaSinpe($fac, $referencia);
+        if (($result['error'] ?? '') === '00000') {
+            cache::clear();
+            admin::saveLog(
+                'Actualizar',
+                'Facturacion',
+                'Se completó la referencia SINPE de la factura #' . $fac,
+                json_encode(array('fac' => $fac, 'referencia' => $referencia)),
+                (int) $_SESSION['id']
+            );
+        }
+        header('Content-Type: application/json');
+        echo json_encode($result);
+    }
+
     public function changeStateFac()
     {
         if (empty($_SESSION['permisos']['fac_pend_cancelar']) && stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') === false) {

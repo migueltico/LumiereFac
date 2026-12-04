@@ -21,6 +21,12 @@
                 $extra_tarjetas .= ", " . $tarjeta[0];
             }
         }
+        $referenciaSinpe = trim((string) ($factura['referencia_transferencia'] ?? ''));
+        // Solo las facturas nuevas marcadas explícitamente como pendientes.
+        // Las referencias vacías o '0' históricas no deben llenar la pantalla
+        // de botones de SINPE.
+        $sinpePendiente = (int) ($factura['transferencia'] ?? 0) === 1
+            && strtoupper($referenciaSinpe) === 'PENDIENTE';
         ?>
         <div class="card factura-item">
             <div class="factura-resumen">
@@ -39,6 +45,11 @@
                 </div>
                 <span class="factura-resumen-total">₡<?= number_format((float) $factura['total'], 2, '.', ',') ?></span>
                 <div class="factura-resumen-acciones">
+                    <?php if ($sinpePendiente) : ?>
+                        <button type="button" class="btn btn-sm btn-outline-warning completarSinpeBtn" data-id="<?= (int) $factura['consecutivo'] ?>" title="Agregar la referencia SINPE pendiente">
+                            <i class="bi bi-upc-scan"></i> Completar SINPE
+                        </button>
+                    <?php endif; ?>
                     <button type="button" class="btn btn-sm btn-outline-primary verDetalleFactura">
                         <i class="bi bi-eye"></i> Ver detalle
                     </button>
@@ -61,7 +72,7 @@
                         <div class="col-3">
                             <p><strong>Cliente:</strong> <?= $factura['cliente']  ?></p>
                             <p><strong>Tarjetas:</strong> <?= $tarjetas  ?></p>
-                            <p><strong>Transferencia:</strong> <?= $transferencia  ?></p>
+                            <p><strong>SINPE / Transferencia:</strong> <span class="sinpe-referencia"><?= htmlspecialchars($sinpePendiente ? 'PENDIENTE' : $transferencia, ENT_QUOTES, 'UTF-8')  ?></span></p>
                         </div>
                         <div class="col-3">
                             <p><strong>Descuento:</strong> <?= number_format($factura['descuento'], 2, '.', ',') ?></p>

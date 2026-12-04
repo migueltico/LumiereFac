@@ -1859,7 +1859,90 @@ hr {
         border: 1px solid #b9dfc6;
     }
 
-    /* Paginación del footer: un poco más ancha y legible */
+    /* Resumen previo al cobro */
+.fac-resumen-cliente {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+    padding: .7rem .85rem;
+    margin-bottom: .85rem;
+    border: 1px solid var(--ui-border);
+    border-radius: 9px;
+    background: #f7fbfe;
+    font-size: .82rem;
+}
+.fac-resumen-tabla {
+    max-height: 240px;
+    overflow: auto;
+    border: 1px solid var(--ui-border);
+    border-radius: 9px;
+    margin-bottom: .85rem;
+}
+.fac-resumen-tabla table {
+    margin: 0;
+    font-size: .78rem;
+}
+.fac-resumen-tabla thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #eef6fb;
+    color: var(--ui-ink-soft);
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+}
+.fac-resumen-linea {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .32rem 0;
+    font-size: .84rem;
+    color: var(--ui-ink-soft);
+    border-bottom: 1px dashed #e7eef5;
+}
+.fac-resumen-linea strong {
+    color: var(--ui-ink);
+}
+.fac-resumen-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin: .8rem 0;
+    padding: .8rem .9rem;
+    border-radius: 10px;
+    background: #eaf6fd;
+    border: 1px solid #c9e6f6;
+    font-size: 1rem;
+}
+.fac-resumen-total strong {
+    font-size: 1.35rem;
+    color: var(--ui-primary-700);
+}
+.fac-resumen-pago {
+    margin-top: .7rem;
+    padding: .7rem .85rem;
+    border: 1px solid var(--ui-border);
+    border-radius: 9px;
+    background: #fff;
+    font-size: .82rem;
+}
+.fac-resumen-pago > span:first-child {
+    display: block;
+    margin-bottom: .35rem;
+    font-weight: 700;
+    color: var(--ui-ink-soft);
+}
+.fac-resumen-pagos {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+.fac-resumen-pagos li {
+    margin-bottom: .22rem;
+}
+
+/* Paginación del footer: un poco más ancha y legible */
     .modal-footer-pagination .pagination {
         gap: .28rem;
     }

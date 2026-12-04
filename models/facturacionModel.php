@@ -865,6 +865,139 @@ class facturacionModel
      * Cancela una factura de envío o un apartado todavía pendiente y
      * devuelve al stock todas sus líneas. Es idempotente por estado.
      */
+    public static function getMovimientosCaja($idcaja)
+    {
+        $con = new conexion();
+        return $con->SQND_PARAMS(
+            "SELECT idmovimiento, tipo, categoria, monto, referencia, comentario, fecha
+             FROM movimientos_caja
+             WHERE idcaja = :idcaja AND estado = 1
+             ORDER BY idmovimiento DESC",
+            array(':idcaja' => (int) $idcaja)
+        );
+    }
+
+    public static function totalMovimientosCaja($idcaja)
+    {
+        $con = new conexion();
+        $result = $con->SQR_ONEROW_PARAMS(
+            "SELECT COALESCE(SUM(CASE WHEN tipo = 'ingreso' THEN monto ELSE -monto END), 0) AS neto
+             FROM movimientos_caja
+             WHERE idcaja = :idcaja AND estado = 1",
+            array(':idcaja' => (int) $idcaja)
+        );
+        return (float) ($result['data']['neto'] ?? 0);
+    }
+
+    public static function agregarMovimientoCaja($data)
+    {
+        $idcaja = (int) ($data[':idcaja'] ?? 0);
+        $tipo = (string) ($data[':tipo'] ?? '');
+        $categoria = trim((string) ($data[':categoria'] ?? ''));
+        $monto = (float) ($data[':monto'] ?? 0);
+        $categorias = array('Correos', 'Gasolina', 'Compras', 'Devolución', 'Otro');
+        if ($idcaja <= 0 || !in_array($tipo, array('ingreso', 'egreso'), true)
+            || !in_array($categoria, $categorias, true) || $monto <= 0) {
+            return array('error' => 'CAJA_MOV_DATOS', 'msg' => 'Movimiento de caja inválido.');
+        }
+        $con = new conexion();
+        $caja = $con->SQR_ONEROW_PARAMS(
+            "SELECT idcaja FROM cajas WHERE idcaja = :id AND estado = 1 LIMIT 1",
+            array(':id' => $idcaja)
+        );
+        if ((int) ($caja['rows'] ?? 0) !== 1) {
+            return array('error' => 'CAJA_MOV_CERRADA', 'msg' => 'La caja ya está cerrada.');
+        }
+        $insert = $con->SQ(
+            "INSERT INTO movimientos_caja (idcaja, tipo, categoria, monto, referencia, comentario, idusuario)
+             VALUES (:idcaja, :tipo, :categoria, :monto, :referencia, :comentario, :idusuario)",
+            array(
+                ':idcaja' => $idcaja,
+                ':tipo' => $tipo,
+                ':categoria' => $categoria,
+                ':monto' => round($monto, 2),
+                ':referencia' => trim((string) ($data[':referencia'] ?? '')),
+                ':comentario' => trim((string) ($data[':comentario'] ?? '')),
+                ':idusuario' => (int) ($data[':idusuario'] ?? 0),
+            )
+        );
+        if (!self::sentenciaOk($insert)) {
+            return array('error' => 'CAJA_MOV_ERROR', 'msg' => 'No se pudo guardar el movimiento.');
+        }
+        return array('error' => '00000', 'id' => (int) ($insert['lastID'] ?? 0), 'msg' => 'Movimiento guardado.');
+    }
+
+    public static function eliminarMovimientoCaja($id, $idcaja)
+    {
+        $con = new conexion();
+        $result = $con->SQ(
+            "UPDATE movimientos_caja
+             SET estado = 0
+             WHERE idmovimiento = :id AND idcaja = :idcaja AND estado = 1",
+            array(':id' => (int) $id, ':idcaja' => (int) $idcaja)
+        );
+        if (!self::sentenciaOk($result)) {
+            return array('error' => 'CAJA_MOV_ERROR', 'msg' => 'No se pudo quitar el movimiento.');
+        }
+        return array('error' => '00000', 'msg' => 'Movimiento eliminado.');
+    }
+
+    /**
+     * Completa la referencia de una factura cobrada por SINPE/transferencia
+     * que quedó registrada como pendiente.
+     */
+    public static function actualizarReferenciaSinpe($fac, $referencia)
+    {
+        $fac = (int) $fac;
+        $referencia = trim((string) $referencia);
+        if ($fac <= 0 || $referencia === '' || strlen($referencia) > 80) {
+            return array('error' => 'SINPE_DATOS', 'msg' => 'Número de factura o referencia inválidos.');
+        }
+        $con = new conexion();
+        $txStarted = $con->beginTransaction();
+        try {
+            $factura = $con->SQR_ONEROW_PARAMS(
+                "SELECT consecutivo, transferencia, referencia_transferencia
+                 FROM facturas WHERE consecutivo = :fac LIMIT 1 FOR UPDATE",
+                array(':fac' => $fac)
+            );
+            if ((int) ($factura['rows'] ?? 0) !== 1) {
+                throw new \RuntimeException('La factura no existe.');
+            }
+            if ((int) $factura['data']['transferencia'] !== 1) {
+                throw new \RuntimeException('La factura no fue pagada por SINPE/transferencia.');
+            }
+            $actual = trim((string) ($factura['data']['referencia_transferencia'] ?? ''));
+            if ($actual !== '' && $actual !== '0' && strtoupper($actual) !== 'PENDIENTE') {
+                throw new \RuntimeException('Esta factura ya tiene una referencia registrada.');
+            }
+            $update = $con->SQ(
+                "UPDATE facturas SET referencia_transferencia = :referencia WHERE consecutivo = :fac",
+                array(':referencia' => $referencia, ':fac' => $fac)
+            );
+            if (!self::sentenciaOk($update)) {
+                throw new \RuntimeException('No se pudo guardar la referencia de la factura.');
+            }
+            // Si el SINPE fue un abono de apartado, actualizar también sus recibos
+            // que estén pendientes o vacíos.
+            $con->SQ(
+                "UPDATE recibos SET referencia_transferencia = :referencia
+                 WHERE idfactura = :fac AND transferencia = 1
+                   AND (referencia_transferencia IS NULL OR TRIM(referencia_transferencia) IN ('', '0', 'PENDIENTE', 'pendiente'))",
+                array(':referencia' => $referencia, ':fac' => $fac)
+            );
+            if ($txStarted) {
+                $con->commit();
+            }
+            return array('error' => '00000', 'fac' => $fac, 'msg' => 'Referencia SINPE actualizada.');
+        } catch (\Throwable $e) {
+            if ($txStarted) {
+                $con->rollBack();
+            }
+            return array('error' => 'SINPE_ERROR', 'msg' => $e->getMessage());
+        }
+    }
+
     public static function cancelarFacturaPendiente($id)
     {
         $id = (int) $id;

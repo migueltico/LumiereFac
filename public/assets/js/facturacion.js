@@ -997,7 +997,8 @@ $("#bodyContent").on("click", "#PrintFactBtn", function (e) {
 	pagoContraEntrega.checked = false;
 	$(".tarjertaInputs_tarjeta").val("");
 	$(".transferenciaInputs_referencia").val("");
-	$(".transferenciaInputs_banco").val(0);
+	$(".transferenciaInputs_banco").val("SINPE");
+	$("#sinpeReferenciaPendiente").prop("checked", false);
 	if (hasClass(btn_Envio, "active")) {
 		btn_pagoContraEntrega.style.display = "block";
 	} else {
@@ -1258,11 +1259,118 @@ function getProductsRowsForFac(
 		wasPayTarjeta: hasTarjeta,
 		requestId: obtenerIdFactura(),
 	};
-	setTimeout(() => {
-		//Temporizador para evitar doble factura
-		printFact(finalJson);
-	}, 700);
+	mostrarResumenPago(finalJson);
 }
+let resumenPendiente = null;
+
+function metodosPagoResumen(datos) {
+	const salida = [];
+	(datos.methodPay || []).forEach((entrada) => {
+		const metodo = entrada && entrada.methods ? entrada.methods : entrada;
+		if (!metodo || !metodo.tipo) return;
+		salida.push({
+			tipo: metodo.tipo,
+			monto: metodo.monto,
+			banco: metodo.banco || "",
+			referencia: metodo.referencia || "",
+			tarjeta: metodo.tarjeta || "",
+			extraCards: metodo.extraCards || [],
+		});
+	});
+	return salida;
+}
+
+function mostrarResumenPago(datos) {
+	resumenPendiente = datos;
+	const tipo = Number(datos.tipoVenta);
+	const tipoTexto = tipo === 2 ? "Envío" : tipo === 3 ? "Apartado" : "Local";
+	const caja = document.getElementById("id_caja_fac_input");
+	const cliente = document.getElementById("fac_cliente_input");
+	const filas = (Array.isArray(datos.items) ? datos.items : []).map((item) => `
+		<tr>
+			<td>${escapeHtml(item.descripcion || "")}</td>
+			<td class="text-center">${escapeHtml(item.talla || "")}</td>
+			<td class="text-center">${escapeHtml(item.cantidad || 0)}</td>
+			<td class="text-right">₡${formatearMonto(item.total_iva || 0)}</td>
+		</tr>`).join("");
+	const metodos = metodosPagoResumen(datos).map((metodo) => {
+		let detalle = "";
+		if (metodo.tipo === "tarjeta") {
+			detalle = metodo.tarjeta ? ` · Tarjeta ${escapeHtml(metodo.tarjeta)}` : "";
+			if (metodo.extraCards.length) detalle += ` · ${metodo.extraCards.length} tarjeta(s) adicional(es)`;
+		} else if (metodo.tipo === "transferencia") {
+			detalle = ` · ${escapeHtml(metodo.banco || "SINPE")}`;
+			if (String(metodo.referencia).toUpperCase() === "PENDIENTE" || !metodo.referencia) {
+				detalle += ' · <span class="badge badge-warning">Referencia pendiente</span>';
+			} else {
+				detalle += ` · Ref. ${escapeHtml(metodo.referencia)}`;
+			}
+		}
+		const etiqueta = metodo.tipo === "transferencia" ? "SINPE / Transferencia" : metodo.tipo.charAt(0).toUpperCase() + metodo.tipo.slice(1);
+		return `<li><strong>${escapeHtml(etiqueta)}:</strong> ₡${formatearMonto(metodo.monto || 0)}${detalle}</li>`;
+	}).join("");
+	const pagosHtml = metodos
+		? `<ul class="fac-resumen-pagos mb-0">${metodos}</ul>`
+		: (datos.hasPay ? '<span class="text-muted">Pago contra entrega / pendiente</span>' : '<span class="text-muted">Sin pago registrado</span>');
+	const saldoHtml = datos.hasSaldo
+		? `<div class="fac-resumen-linea"><span>Saldo a favor aplicado</span><strong>₡${formatearMonto(datos.saldo || 0)}</strong></div>
+		   <div class="fac-resumen-linea"><span>Saldo restante</span><strong>₡${formatearMonto(datos.new_saldo || 0)}</strong></div>`
+		: "";
+	const envio = Number(String(datos.monto_envio || 0).replace(",", "")) || 0;
+	const subtotalConDescuento = Number(String(datos.subtotal_descuento || 0).replace(/,/g, "")) || 0;
+	const descuento = Number(String(datos.descuento || 0).replace(/,/g, "")) || 0;
+	const subtotalAntesDescuento = subtotalConDescuento + descuento;
+	const html = `
+		<div class="fac-resumen-cliente">
+			<span><strong>Cliente:</strong> ${escapeHtml(datos.nameCliente || (cliente ? cliente.value : ""))}</span>
+			<span><strong>Tipo:</strong> ${tipoTexto}</span>
+			<span><strong>Caja:</strong> #${escapeHtml(caja ? caja.value : "")}</span>
+		</div>
+		<div class="table-responsive fac-resumen-tabla">
+			<table class="table table-sm mb-2">
+				<thead><tr><th>Producto</th><th class="text-center">Talla</th><th class="text-center">Cant.</th><th class="text-right">Total</th></tr></thead>
+				<tbody>${filas || '<tr><td colspan="4" class="text-center text-muted">Sin productos</td></tr>'}</tbody>
+			</table>
+		</div>
+		<div class="fac-resumen-linea"><span>Subtotal</span><strong>₡${formatearMonto(subtotalAntesDescuento)}</strong></div>
+		<div class="fac-resumen-linea"><span>Descuento</span><strong>${descuento > 0 ? "−₡" + formatearMonto(descuento) : "₡" + formatearMonto(0)}</strong></div>
+		<div class="fac-resumen-linea"><span>IVA</span><strong>₡${formatearMonto(datos.iva || 0)}</strong></div>
+		<div class="fac-resumen-linea"><span>Envío</span><strong>₡${formatearMonto(envio)}</strong></div>
+		${saldoHtml}
+		<div class="fac-resumen-total"><span>Total a cobrar</span><strong>₡${formatearMonto(datos.total || 0)}</strong></div>
+		<div class="fac-resumen-pago"><span>Forma de pago</span>${pagosHtml}</div>`;
+	$("#facResumenContenido").html(html);
+	$("#FacSendModal").modal("hide");
+	$("#FacResumenModal").modal("show");
+}
+
+function liberarResumenPago() {
+	resumenPendiente = null;
+	resetFactBlockeo();
+}
+
+$(document).on("click", "#btnEditarResumenPago", function () {
+	$("#FacResumenModal").modal("hide");
+	liberarResumenPago();
+	$("#FacSendModal").modal("show");
+});
+$(document).on("click", "#btnConfirmarResumenPago", function () {
+	if (!resumenPendiente) return;
+	const datos = resumenPendiente;
+	resumenPendiente = null;
+	$(this).prop("disabled", true);
+	$("#FacResumenModal").modal("hide");
+	$("#FacSendModal").modal("hide");
+	printFact(datos);
+	setTimeout(() => $("#btnConfirmarResumenPago").prop("disabled", false), 600);
+});
+$(document).on("hidden.bs.modal", "#FacResumenModal", function () {
+	if (resumenPendiente) {
+		liberarResumenPago();
+		$("#FacSendModal").modal("show");
+	}
+});
+
 function resetFactBlockeo() {
 	let fac_active_btn = localStorage.getItem("fac_active_btn");
 	if (fac_active_btn == 1) {
@@ -1586,27 +1694,32 @@ function verificaCamposPago(inputClass, multi) {
 			)[0].options[BnSelected].text;
 			let referencia = document.getElementsByClassName(
 				`${inputClass}_referencia`
-			)[0].value;
+			)[0].value.trim();
 			let Trmonto = document.getElementsByClassName(
 				`${inputClass}_monto`
 			)[0].value;
+			let sinpePendiente = document.getElementById("sinpeReferenciaPendiente")
+				? document.getElementById("sinpeReferenciaPendiente").checked
+				: false;
+			if (!banco || banco === "Seleccione") {
+				banco = "SINPE";
+			}
 			if (
-				banco.length > 0 &&
-				banco !== "Seleccione" &&
-				referencia.length > 0 &&
-				Trmonto.length > 0
+				Trmonto.length > 0 &&
+				(referencia.length > 0 || sinpePendiente)
 			) {
 				let methods = {
 					tipo: "transferencia",
 					monto: parseFloat(Trmonto.replace(",", "")).toFixed(2),
 					banco,
-					referencia,
+					referencia: referencia.length > 0 ? referencia : "PENDIENTE",
+					sinpePendiente,
 					montoWithFormat: Trmonto,
 				};
 				_PAGA_CON +=
 					_PAGA_CON.length > 0
-						? `;Transferencia,${methods.monto}`
-						: `Transferencia,${methods.monto}`;
+						? `;SINPE/Transferencia,${methods.monto}`
+						: `SINPE/Transferencia,${methods.monto}`;
 				return {
 					state: true,
 					methods,
@@ -1621,103 +1734,71 @@ function verificaCamposPago(inputClass, multi) {
 }
 
 function printFact(datos) {
-	// habilitarBotonFac();
-	// return
-	let pagos = _PAGA_CON.split(";");
-	let Texto = "";
-	let total = 0;
-	pagos.map((pago) => {
-		let text = pago.split(",");
-		Texto += `<li>${text[0]}: ${text[1]}</li>`;
-		total += parseFloat(text[1]);
-	});
-
-	let finalTexto = `<ul>${Texto}</ul><p><b>Total: <b>${total.toFixed(
-		2
-	)}</p>`;
-	Swal.fire({
-		title: "Verifica el tipo de Pago y Montos",
-		html: finalTexto,
-		showCancelButton: true,
-		confirmButtonColor: "#3085d6",
-		cancelButtonColor: "#d33",
-		confirmButtonText: "Continuar!",
-	}).then((result) => {
-		if (result.isConfirmed) {
-			let body = "";
-			let headers = {
-				"Content-Type": "application/json",
-			};
-			// El botón permanece deshabilitado y el bloqueo activo hasta que el
-			// servidor responda. Antes se rehabilitaba aquí y esa era la ventana
-			// por la que se colaban las facturas duplicadas.
-			$("#btnMakeFact").prop("disabled", true);
-			let Okprint = document.getElementById("SendFactBoolean");
-			fetch("/facturacion/facturaVenta", {
-				method: "POST",
-				headers: headers,
-				body: JSON.stringify(datos),
-			})
-				.then(async (resp) => {
-					if (!resp.ok) {
-						let detalle = "";
-						try {
-							const cuerpo = await resp.json();
-							detalle = cuerpo && (cuerpo.detalle || cuerpo.msg) ? (cuerpo.detalle || cuerpo.msg) : "";
-						} catch (error) { }
-						throw new Error(detalle || ("HTTP " + resp.status));
-					}
-					return resp.text();
-				})
-				.then((resp) => {
-					if (Okprint.checked) {
-						$(`#FacSendModal`).modal("toggle");
-						let h = resp;
-						let d = $("<div>")
-							.addClass("printContainer")
-							.html(h)
-							.appendTo("html");
-						window.print();
-						d.remove();
-					} else {
-						$(`#FacSendModal`).modal("toggle");
-						Swal.fire({
-							position: "top",
-							title: "Factura",
-							text: "Factura generada correctamente",
-							icon: "success",
-							confirmButtonText: "OK",
-							timer: 2500,
-							timerProgressBar: true,
-						});
-						Okprint.checked = true;
-						_PAGA_CON = "";
-					}
-					resetFactScreen();
-				})
-				.catch((error) => {
-					// Si falla la red/el servidor se libera el bloqueo para
-					// reintentar, reutilizando el mismo token de idempotencia.
-					$("#btnMakeFact").prop("disabled", false);
-					localStorage.setItem("fac_active_btn", 0);
-					Swal.fire({
-						position: "top",
-						title: "No se pudo generar la factura",
-						text: error && error.message
-							? `La factura fue revertida: ${error.message}`
-							: "No se confirmó la factura. Revisa la conexión e intenta de nuevo.",
-						icon: "error",
-						confirmButtonText: "OK",
-					});
+	// La revisión y confirmación ya se hicieron en el resumen previo.
+	// No abrir un segundo diálogo después de confirmar.
+	let headers = {
+		"Content-Type": "application/json",
+	};
+	$("#btnMakeFact").prop("disabled", true);
+	let Okprint = document.getElementById("SendFactBoolean");
+	fetch("/facturacion/facturaVenta", {
+		method: "POST",
+		headers: headers,
+		body: JSON.stringify(datos),
+	})
+		.then(async (resp) => {
+			if (!resp.ok) {
+				let detalle = "";
+				try {
+					const cuerpo = await resp.json();
+					detalle = cuerpo && (cuerpo.detalle || cuerpo.msg) ? (cuerpo.detalle || cuerpo.msg) : "";
+				} catch (error) { }
+				throw new Error(detalle || ("HTTP " + resp.status));
+			}
+			return resp.text();
+		})
+		.then((resp) => {
+			if (Okprint.checked) {
+				$(`#FacSendModal`).modal("toggle");
+				let h = resp;
+				let d = $("<div>")
+					.addClass("printContainer")
+					.html(h)
+					.appendTo("html");
+				window.print();
+				d.remove();
+			} else {
+				$(`#FacSendModal`).modal("toggle");
+				Swal.fire({
+					position: "top",
+					title: "Factura",
+					text: "Factura generada correctamente",
+					icon: "success",
+					confirmButtonText: "OK",
+					timer: 2500,
+					timerProgressBar: true,
 				});
-		} else {
-			localStorage.setItem("fac_active_btn", 0);
-			_PAGA_CON = "";
+				Okprint.checked = true;
+				_PAGA_CON = "";
+			}
+			resetFactScreen();
+		})
+		.catch((error) => {
+			// Si falla la red/el servidor se libera el bloqueo para
+			// reintentar, reutilizando el mismo token de idempotencia.
 			$("#btnMakeFact").prop("disabled", false);
-		}
-	});
-}
-function habilitarBotonFac() {
+			localStorage.setItem("fac_active_btn", 0);
+			Swal.fire({
+				position: "top",
+				title: "No se pudo generar la factura",
+				text: error && error.message
+					? `La factura fue revertida: ${error.message}`
+					: "No se confirmó la factura. Revisa la conexión e intenta de nuevo.",
+				icon: "error",
+				confirmButtonText: "OK",
+			});
+		});
+}function habilitarBotonFac() {
 	$("#btnMakeFact").prop("disabled", false);
 	localStorage.setItem("fac_active_btn", 0);
 	fac_active_btn = false;
@@ -3211,6 +3292,46 @@ $("#bodyContent").on("click", ".productosPendienteBtn", function (e) {
 $("#bodyContent").on("click", ".facturaChangeState", function (e) {
 	facturaChangeState(parseInt(this.dataset.id));
 });
+$("#bodyContent").on("click", ".completarSinpeBtn", function () {
+	const id = parseInt(this.dataset.id);
+	if (!id) return;
+	Swal.fire({
+		title: "Referencia SINPE pendiente",
+		text: "Ingresá la referencia o comprobante de la factura #" + id,
+		input: "text",
+		inputPlaceholder: "Ej. 123456789",
+		showCancelButton: true,
+		confirmButtonText: "Guardar referencia",
+		cancelButtonText: "Cancelar",
+		inputValidator: (value) => {
+			if (!value || !value.trim()) return "La referencia no puede quedar vacía.";
+			if (value.trim().length > 80) return "La referencia es demasiado larga.";
+			return null;
+		},
+	}).then((resultado) => {
+		if (!resultado.isConfirmed) return;
+		const formData = new FormData();
+		formData.append("id", id);
+		formData.append("referencia", resultado.value.trim());
+		fetch("/facturacion/pendientes/referenciaSinpe", { method: "POST", body: formData })
+			.then((resp) => resp.json())
+			.then((resp) => {
+				if (resp.error === "00000") {
+					Swal.fire({
+						position: "top",
+						title: "Referencia actualizada",
+						icon: "success",
+						confirmButtonText: "OK",
+						timer: 2000,
+					});
+					loadPage(null, "/facturacion/historial/diario");
+					return;
+				}
+				Swal.fire("No se pudo guardar", resp.msg || "Intentá nuevamente.", "error");
+			})
+			.catch(() => Swal.fire("Error", "No se pudo guardar la referencia SINPE.", "error"));
+	});
+});
 $("#bodyContent").on("click", ".cancelarPendienteFac", function () {
 	const id = parseInt(this.dataset.id);
 	if (!id) return;
@@ -3875,6 +3996,7 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 	});
 	$(document).ready(inicializarCajas);
 })();
+
 
 
 

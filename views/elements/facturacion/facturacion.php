@@ -222,6 +222,7 @@
     <?php include_once(self::modal('modalSearchClient')) ?>
     <?php include_once(self::modal('modalAddCliente')) ?>
     <?php include_once(self::modal('modalFacSend')) ?>
+    <?php include_once(self::modal('modalResumenPago')) ?>
     <?php include_once(self::modal('modalAbonarApartado')) ?>
     <?php include_once(self::modal('modalReprintFac')) ?>
     <?php include_once(self::modal('modalDetalleFactura')) ?>

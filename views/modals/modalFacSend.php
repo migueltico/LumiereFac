@@ -77,7 +77,7 @@
                 </div>
                 <div class="card">
                     <div class="cardHeaderSwitch">
-                        <h5 class="">Transferencia</h5>
+                        <h5 class="">SINPE / Transferencia</h5>
                         <div class="inputGroupFact">
                             <input class="fact_rbRadiosBtns" type="radio" name="tipoVenta" data-inputval="transferenciaInputs" id="fact_rbRadioTarjeta">
                             <div class="custom-control custom-switch fact_switchBtns">
@@ -90,20 +90,20 @@
                         <div class="row">
                             <div class="input-group mb-3 mt-3 col-lg-3 col-md-6 col-sm-12">
                                 <div class="input-group-prepend">
-                                    <label class="input-group-text" for="inputGroupSelect01">Banco</label>
+                                    <label class="input-group-text" for="inputGroupSelect01">Banco / entidad</label>
                                 </div>
                                 <select class="custom-select transferenciaInputs_banco" id="inputGroupSelect01">
-                                    <option selected value="0">Seleccione</option>
-                                    <option value="1">BCR</option>
-                                    <option value="2">BNCR</option>
-                                    <option value="3">BAC</option>
+                                    <option selected value="SINPE">SINPE</option>
+                                    <option value="BCR">BCR</option>
+                                    <option value="BNCR">BNCR</option>
+                                    <option value="BAC">BAC</option>
                                 </select>
                             </div>
                             <div class="input-group mb-3 mt-3 col-lg-4 col-md-6 col-sm-12">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"># Referencia</span>
                                 </div>
-                                <input type="text" class="form-control transferenciaInputs_referencia" placeholder="">
+                                <input type="text" class="form-control transferenciaInputs_referencia" placeholder="Comprobante o referencia">
                             </div>
                             <div class="input-group mb-3 mt-3 col-lg-4 col-md-6 col-sm-12">
                                 <div class="input-group-prepend">
@@ -111,7 +111,12 @@
                                 </div>
                                 <input type="text" class="form-control lbMontoToPay transferenciaInputs_monto" value="0.00">
                             </div>
-
+                        </div>
+                        <div class="custom-control custom-checkbox mt-1">
+                            <input type="checkbox" class="custom-control-input" id="sinpeReferenciaPendiente">
+                            <label class="custom-control-label" for="sinpeReferenciaPendiente">
+                                Referencia pendiente: la factura se registra como pagada y la referencia se agrega después.
+                            </label>
                         </div>
                     </div>
                 </div>

@@ -95,6 +95,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
         route::post('/pendientes/productos', 'facturacionController@pendientesProductos');
         route::post('/pendientes/changeStateFac', 'facturacionController@changeStateFac');
         route::post('/pendientes/cancelar', 'facturacionController@cancelarFacturaPendiente');
+        route::post('/pendientes/referenciaSinpe', 'facturacionController@actualizarReferenciaSinpe');
         route::post('/cajas', 'facturacionController@cajas');
         route::post('/cajas/filtrar', 'facturacionController@cajasFiltrar');
         route::post('/cajas/abrirCaja', 'facturacionController@abrirCaja');
