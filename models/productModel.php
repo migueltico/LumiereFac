@@ -132,11 +132,14 @@ class productModel
             $productoModificado = [];
             if ($result['error'] == "00000") {
                 foreach ($productos as $producto) {
-                    $codigo = $producto['codigo'];
-                    $cantidad = $producto['cantidad'];
+                    $codigo = (string) ($producto['codigo'] ?? '');
+                    $cantidad = (int) ($producto['cantidad'] ?? 0);
+                    if ($codigo === '' || $cantidad <= 0) {
+                        return array('error' => 'TRASLADO_DATOS', 'dbTraslate' => 'FAIL');
+                    }
                     $resultP = $con->SQ(
                         "UPDATE producto SET stock = stock - :cantidad WHERE codigo = :codigo",
-                        array(':cantidad' => (int) $cantidad, ':codigo' => (string) $codigo)
+                        array(':cantidad' => $cantidad, ':codigo' => $codigo)
                     );
 
                     if ($resultP['error'] != "00000") {
@@ -205,6 +208,27 @@ class productModel
         $aceptado = $db  == $dbTraslado ? 1 : 2;
         $estado = $aceptado == 2 ? 3 : 4;
         $con = new conexion();
+        $actual = $con->SQR_ONEROW_PARAMS(
+            "SELECT * FROM traslados WHERE uniqId = :id LIMIT 1",
+            array(':id' => (string) $id)
+        );
+        $estadoActualTraslado = (int) ($actual['data']['estado'] ?? 0);
+        if ((int) ($actual['rows'] ?? 0) !== 1
+            || !in_array($estadoActualTraslado, array(1, 3), true)
+            || (int) $actual['data']['aceptado'] !== 0) {
+            return array('error' => 'TRASLADO_ESTADO', 'msg' => 'El traslado ya fue procesado o no está pendiente.', 'dbNow' => null);
+        }
+        // Los códigos y cantidades salen del traslado guardado, no del POST.
+        $productosGuardados = json_decode((string) $actual['data']['productos'], true);
+        if (!is_array($productosGuardados) || empty($productosGuardados)) {
+            return array('error' => 'TRASLADO_PRODUCTOS', 'msg' => 'El traslado no tiene productos válidos.', 'dbNow' => null);
+        }
+        $codigos = array();
+        foreach ($productosGuardados as $producto) {
+            $codigos[] = (int) ($producto['codigo'] ?? 0)
+                . '@@' . (int) ($producto['cantidad'] ?? 0)
+                . '@@' . (string) ($producto['descripcion'] ?? '');
+        }
         $result = $con->SQ("UPDATE traslados SET aceptado = :aceptado, estado = :estado WHERE uniqId = :id", array(':aceptado' => $aceptado, ':estado' => $estado, ':id' => (string) $id));
         $data = [];
         $arrayArticulos = [];
@@ -303,6 +327,13 @@ class productModel
         $aceptado = $db  == $dbTraslado ? 1 : 2;
         $estado = 3;
         $con = new conexion();
+        $actual = $con->SQR_ONEROW_PARAMS(
+            "SELECT estado, aceptado FROM traslados WHERE uniqId = :id LIMIT 1",
+            array(':id' => (string) $id)
+        );
+        if ((int) ($actual['rows'] ?? 0) !== 1 || (int) $actual['data']['estado'] !== 1 || (int) $actual['data']['aceptado'] !== 0) {
+            return array('error' => 'TRASLADO_ESTADO', 'msg' => 'Solo se puede devolver un traslado pendiente.', 'dbNow' => null);
+        }
         $result = $con->SQ("UPDATE traslados SET aceptado = 0, estado = :estado WHERE uniqId = :id", array(':estado' => $estado, ':id' => (string) $id));
         $data = [];
         $data['dbNow'] = $result;
@@ -330,6 +361,18 @@ class productModel
         //Si pone 2 es por que somos la DB origen y el check es para aceptar una DEVOLUCION
         $db = $GLOBALS["DB_NAME"][$_SESSION['db']];
         $con = new conexion();
+        $actual = $con->SQR_ONEROW_PARAMS(
+            "SELECT * FROM traslados WHERE uniqId = :id LIMIT 1",
+            array(':id' => (string) $id)
+        );
+        if ((int) ($actual['rows'] ?? 0) !== 1 || (int) $actual['data']['estado'] !== 1 || (int) $actual['data']['aceptado'] !== 0) {
+            return array('error' => 'TRASLADO_ESTADO', 'msg' => 'Solo se pueden cancelar traslados pendientes.', 'dbNow' => null);
+        }
+        $productosGuardados = json_decode((string) $actual['data']['productos'], true);
+        $codigos = array();
+        foreach ((array) $productosGuardados as $producto) {
+            $codigos[] = (int) ($producto['codigo'] ?? 0) . '@@' . (int) ($producto['cantidad'] ?? 0);
+        }
         $result = $con->SQ("DELETE FROM traslados WHERE uniqId = :id", array(':id' => (string) $id));
         $data = [];
         $data['dbNow'] = $result;
