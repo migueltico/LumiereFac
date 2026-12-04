@@ -55,62 +55,63 @@ exceder los 128 MB de PHP.
 - No se registran PIN, contraseña ATV ni tokens en logs.
 - Las credenciales de staging usadas en las pruebas se eliminaron de local.
 
-## Prueba realizada
+## Resultado final en staging
 
-- Token OAuth2 de staging: OK.
-- Certificado de staging: se pudo abrir y firmar.
-- Factura real de Lumiere 1000017865: XML generado, firmado y enviado.
-- Hacienda respondió HTTP 202 y luego **rechazado únicamente porque el
-  certificado de staging está revocado**.
-  - La firma y el XML pasaron la validación previa: el rechazo es por
-    “El certificado empleado se encuentra revocado”.
-  - No es un error de Lumiere. Hace falta un certificado de pruebas vigente
-    emitido por Hacienda.
-- FE, TE, NC y ND: XML estructural generado y parseado correctamente.
-- Página `/hacienda`: sin errores de consola, responsive a 1400 y 1024.
-- Configuración, carga de certificado, generación y consulta: probados por
-  endpoint y por servicio.
+Con el certificado nuevo y las credenciales ATV correctas, usando los datos
+registrales reales del emisor (tomados del RUT), Hacienda aceptó los cuatro
+comprobantes:
+
+| Tipo | Estado | Clave |
+|---|---|---|
+| Factura electrónica | **aceptado** | `50604122600020667069200100001010000000701107028406` |
+| Tiquete electrónico | **aceptado** | `50604122600020667069200100001040000000501176970191` |
+| Nota de crédito | **aceptado** | `50604122600020667069200100001030000000701162103435` |
+| Nota de débito | **aceptado** | `50604122600020667069200100001020000000701140317332` |
+
+Los cuatro son de sandbox y no tienen validez fiscal.
+
+### Por qué se necesitan los datos reales del emisor
+
+Aunque sea sandbox, Hacienda valida el comprobante contra el padrón del
+contribuyente autenticado. No basta con firmar: debe coincidir el emisor, la
+actividad económica y el domicilio fiscal. Con datos aleatorios Hacienda
+responde con errores como:
+
+- `-37` provincia/cantón/distrito no concuerdan con el padrón.
+- `-407` código de actividad no registrado para el contribuyente.
+- `-16` envío extemporáneo.
+
+Por eso se usaron los datos del RUT: Alajuela, Grecia, Puente de Piedra,
+actividad `6201.0` y la dirección registrada.
+
+### Correcciones de XML que salieron de la prueba
+
+- Orden de `Identificacion` / `NombreComercial` en emisor y receptor.
+- `Telefono` como estructura `CodigoPais` / `NumTelefono`.
+- Nodo `Impuesto` obligatorio incluso en líneas exentas.
+- Nombres XSD `TotalServNoSujeto`, `TotalMercNoSujeta`, `TotalNoSujeto`.
+- Clasificación de líneas gravadas/exentas por monto de impuesto.
+- CABYS de prueba con tarifa 13% y totales de factura/IVA cuadrados.
+- Códigos de referencia NC `01` y ND `04`.
+- La nota debe usar el mismo receptor que la factura original; ahora el sistema
+  lo valida antes de firmar.
+
+### Seguridad
+
+- El `.p12`, el PIN y las credenciales se usaron solo en local.
+- No se guardaron en el repositorio ni en logs.
+- Los datos temporales de la prueba se restauraron y se eliminaron.
+- No se tocó producción.
 
 ## Pendientes antes de producción
 
-1. Obtener un certificado de staging vigente (el actual está revocado).
-2. Cargar CABYS reales por producto; mientras tanto se usa el código genérico
-   `8314300000000` para no bloquear el flujo.
-3. Validar una factura aceptada con el certificado nuevo.
-4. Validar NC/ND contra una factura aceptada.
-5. Definir si se usará factura o tiquete según el tipo de cliente.
-6. Activar el worker solo después de validar aceptación.
+1. Cargar el CABYS real de cada producto; el código genérico es solo para pruebas.
+2. Emitir el certificado de producción del emisor real; el certificado actual es personal de sandbox.
+3. Probar con una factura real de Lumiere, no con datos temporalmente ajustados.
+4. Definir cuándo se emite factura y cuándo tiquete según el cliente.
+5. Activar el worker y el envío automático después de validar en producción.
+6. Agregar PDF/QR y envío por correo como siguientes mejoras.
 7. No desplegar a producción sin aprobación.
-
-## Certificado del repo de referencia
-
-Se buscaron todos los `.p12` disponibles en `C:\Proyectos\Xynap` (fuera de
-`node_modules`). Hay tres copias del mismo archivo:
-
-- `invoice-service/certificates/certificado.p12`
-- `Xynap core Factura electronica/API/certificates/certificado.p12`
-- `xynap-appointments-qa/apps/invoice-service/certificates/certificado.p12`
-
-Las tres tienen el mismo SHA-256. El certificado es personal
-(`CPF-02-0641-0175` / KEYLIN MARINA ESQUIVEL CASTRILLO) y fue facilitado para
-usar el sandbox de Hacienda. Para pruebas **no se requiere que el emisor sea
-Lumiere**; el emisor de la prueba se ajustó exactamente al titular del
-certificado para descartar diferencias de identidad.
-
-La prueba se hizo con ese emisor exacto, firma PHP y envío a staging. Hacienda
-respondió HTTP 202 y luego:
-
-> La firma del comprobante electrónico no es válida (El certificado empleado
-> se encuentra revocado).
-
-Conclusión:
-
-- No es un problema de nombre ni de identidad: el emisor de la prueba coincidía
-  con el certificado.
-- El firmador PHP y el XML funcionan; Hacienda validó la firma.
-- El bloqueo es que Hacienda tiene ese certificado como **revocado**.
-- Para seguir probando hace falta un certificado de sandbox vigente. Para
-  producción sí se necesitará el certificado de Lumiere o del emisor real.
 
 ## Automatización de notas
 
@@ -132,28 +133,3 @@ php tools/test_hacienda_core.php
 ```
 
 Verifica claves, consecutivos, XML de FE/TE/NC/ND, referencias y cifrado de secretos. No usa certificado ni envía a Hacienda.
-
-## Prueba con certificado nuevo
-
-Se probó el certificado nuevo del sandbox (persona física, vigente) con sus
-credenciales ATV correspondientes. Hacienda ya reconoce al emisor y la firma.
-Durante la prueba se corrigieron estos puntos del XML:
-
-- Orden de `Identificacion` / `NombreComercial` en emisor y receptor.
-- `Telefono` como estructura con `CodigoPais` y `NumTelefono`.
-- Nodos `Impuesto` obligatorios incluso en líneas exentas.
-- Nombres XSD `TotalServNoSujeto`, `TotalMercNoSujeta`, `TotalNoSujeto`.
-- Clasificación de líneas gravadas/exentas por monto de impuesto, no por la
-  existencia del nodo.
-- Referencia y códigos de NC (`01`) y ND (`04`).
-
-La validación llegó hasta los datos registrales del emisor:
-
-> Los datos suministrados en provincia, cantón y distrito del emisor no
-> concuerdan con la información registrada en la Dirección General de
-> Tributación.
-
-La actividad económica registrada del contribuyente de prueba es `6201.0`
-(consultada en la API pública de Hacienda). Falta cargar la ubicación fiscal
-exacta del emisor (provincia, cantón, distrito y otras señas) para completar
-la aceptación. El XML ya no falla por firma, identidad, esquema ni totales.

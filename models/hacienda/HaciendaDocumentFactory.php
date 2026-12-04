@@ -24,6 +24,12 @@ class HaciendaDocumentFactory
         if (!$data) throw new \RuntimeException('La factura no existe.');
         $factura = $data['factura'];
         if ((int) $factura['estado'] === 2) throw new \RuntimeException('No se puede emitir una factura anulada.');
+        if (trim((string) ($this->config['codigo_actividad'] ?? '')) === '') {
+            throw new \RuntimeException('Configurá el código de actividad económica antes de emitir.');
+        }
+        if (trim((string) ($this->config['otras_senas'] ?? '')) === '' && trim((string) ($factura['emisor_direccion'] ?? '')) === '') {
+            throw new \RuntimeException('Configurá la ubicación fiscal del emisor antes de emitir.');
+        }
 
         $secuencia = $this->repo->siguienteSecuencia($tipo);
         $key = HaciendaKey::generar($factura['fecha'], $factura['cedula_juridica'], $tipo, $secuencia['sucursal'], $secuencia['terminal'], $secuencia['consecutivo']);
@@ -65,6 +71,11 @@ class HaciendaDocumentFactory
         if ((int) $nota['estado'] !== 1) throw new \RuntimeException('La nota está anulada.');
         $origen = $this->repo->documentoAceptadoFactura($nota['idfactura_ref']);
         if (!$origen) throw new \RuntimeException('La factura de referencia todavía no tiene un comprobante aceptado por Hacienda.');
+        $facturaOrigen = $this->repo->facturaParaComprobante($nota['idfactura_ref']);
+        if (!$facturaOrigen) throw new \RuntimeException('La factura de referencia no existe.');
+        if ((int) $nota['idcliente'] !== (int) $facturaOrigen['factura']['idcliente']) {
+            throw new \RuntimeException('La nota debe usar el mismo cliente que la factura original.');
+        }
 
         $secuencia = $this->repo->siguienteSecuencia($tipo);
         $key = HaciendaKey::generar($nota['fecha'], $data['nota']['cedula_juridica'], $tipo, $secuencia['sucursal'], $secuencia['terminal'], $secuencia['consecutivo']);
