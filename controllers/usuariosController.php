@@ -243,8 +243,8 @@ class usuariosController extends view
             return;
         }
         $users = users::confirmPassNow($id);
-        $pass = $users['data']['password'];
-        $users['data']['ok'] = $pass == $hash ? true : false;
+        $pass = (string) ($users['data']['password'] ?? '');
+        $users['data']['ok'] = hash_equals($pass, $hash);
         unset($users['data']['password']);
         header('Content-Type: application/json');
         echo json_encode($users);
@@ -326,6 +326,12 @@ class usuariosController extends view
         }
         if ($npass === '' || $cpass !== $npass) {
             echo json_encode(array('error' => "001200", 'msg' => 'Las contraseñas no coinciden.'));
+            return;
+        }
+        if (strlen($npass) < 6) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => "001201", 'msg' => 'La contraseña debe tener al menos 6 caracteres.'));
             return;
         }
 
