@@ -60,6 +60,16 @@ class conexion
 			// puede revertir/compensar y el manejador global responde 500.
 			throw new \RuntimeException('No se pudo conectar con la base de datos.', 0, $e);
 		}
+
+		// MySQL suele correr en UTC, mientras la aplicación y las fechas
+		// visibles usan Costa Rica (UTC-6). Esto alinea NOW(),
+		// CURRENT_TIMESTAMP y la lectura de columnas TIMESTAMP con la fecha
+		// real del negocio. Costa Rica no aplica horario de verano.
+		try {
+			$this->con->exec("SET time_zone = '-06:00'");
+		} catch (\Throwable $e) {
+			throw new \RuntimeException('No se pudo configurar la zona horaria de la base de datos.', 0, $e);
+		}
 	}
 	/**
 	 * Inicia una transacción y la marca como compartida por este request.

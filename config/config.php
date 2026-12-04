@@ -2,6 +2,8 @@
 
 namespace config;
 
+date_default_timezone_set('America/Costa_Rica');
+
 $archivo = "./env.ini";
 
 $contenido = parse_ini_file($archivo, true);
