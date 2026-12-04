@@ -29,6 +29,7 @@ foreach ($argumentos as $arg) {
 
 $migraciones = array(
     'notas' => 'sql/2026-12-04_notas-credito-debito.sql',
+    'proveedores' => 'sql/2026-12-04_proveedores.sql',
     'compras' => 'sql/2026-12-04_compras-inventario.sql',
     'indices' => 'sql/2026-12-04_indices-rendimiento-v2.sql',
     'tiendas' => 'sql/2026-12-04_multitienda-base.sql',

@@ -93,6 +93,8 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::post('/inventario/compras', 'comprasController@index');
     route::post('/inventario/compras/getCompras', 'comprasController@getCompras');
     route::post('/inventario/compras/buscarProducto', 'comprasController@buscarProducto');
+    route::post('/inventario/compras/getProveedores', 'comprasController@getProveedores');
+    route::post('/inventario/compras/crearProveedor', 'comprasController@crearProveedor');
     route::post('/inventario/compras/crear', 'comprasController@crear');
     route::post('/inventario/compras/detalle', 'comprasController@detalle');
     //+++++++++++ FACTURACION +++++++++++//
@@ -142,6 +144,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::post('/notas/detalle', 'notasController@detalle');
     route::post('/notas/anular', 'notasController@anular');
     route::get('/notas/imprimir', 'notasController@imprimir');
+    route::get('/facturacion/xmlFactura', 'facturacionController@xmlFactura');
     //+++++++++++ CLIENTES +++++++++++//
     route::group('clientes', function () {
         route::post('/lista', 'clientesController@index');

@@ -112,10 +112,12 @@
     function limpiarCompra() {
         lineas = [];
         productos = [];
-        ["compraProveedor", "compraNumeroFactura", "compraObservaciones", "compraBuscarProducto"].forEach(function (id) {
+        ["compraNumeroFactura", "compraObservaciones", "compraBuscarProducto"].forEach(function (id) {
             const el = document.getElementById(id);
             if (el) el.value = "";
         });
+        const proveedor = document.getElementById("compraProveedorId");
+        if (proveedor && proveedor.options.length) proveedor.selectedIndex = 0;
         const fecha = document.getElementById("compraFecha");
         if (fecha) fecha.value = fechaCR();
         const iva = document.getElementById("compraConIva");
@@ -211,10 +213,10 @@
     }
 
     async function guardarCompra() {
-        const proveedor = document.getElementById("compraProveedor")?.value.trim() || "";
+        const idproveedor = Number(document.getElementById("compraProveedorId")?.value || 0);
         const fecha = document.getElementById("compraFecha")?.value || "";
-        if (proveedor === "" || !fecha) {
-            Swal.fire("Datos incompletos", "Ingresá el proveedor y la fecha de la compra.", "warning");
+        if (idproveedor <= 0 || !fecha) {
+            Swal.fire("Datos incompletos", "Seleccioná el proveedor y la fecha de la compra.", "warning");
             return;
         }
         if (!lineas.length) {
@@ -229,7 +231,7 @@
         if (boton) boton.disabled = true;
         try {
             const formData = new FormData();
-            formData.append("proveedor", proveedor);
+            formData.append("idproveedor", idproveedor);
             formData.append("numero_factura", document.getElementById("compraNumeroFactura")?.value || "");
             formData.append("fecha", fecha);
             formData.append("observaciones", document.getElementById("compraObservaciones")?.value || "");
@@ -278,6 +280,50 @@
         document.getElementById("compraFechaFin").value = `${y}-${String(m).padStart(2, "0")}-${new Date(y, m, 0).getDate()}`;
         cargarCompras(1, true);
     }
+
+    $(document).on("click", "#btnNuevoProveedor", function () {
+        ["proveedorNombre", "proveedorCedula", "proveedorTelefono", "proveedorEmail"].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (el) el.value = "";
+        });
+        $("#proveedorModal").modal("show");
+    });
+
+    async function guardarProveedor() {
+        const nombre = document.getElementById("proveedorNombre")?.value.trim() || "";
+        if (!nombre) {
+            Swal.fire("Proveedor", "Ingresá el nombre del proveedor.", "warning");
+            return;
+        }
+        const boton = document.getElementById("btnGuardarProveedor");
+        if (boton) boton.disabled = true;
+        try {
+            const formData = new FormData();
+            formData.append("nombre", nombre);
+            formData.append("cedula", document.getElementById("proveedorCedula")?.value || "");
+            formData.append("telefono", document.getElementById("proveedorTelefono")?.value || "");
+            formData.append("email", document.getElementById("proveedorEmail")?.value || "");
+            const respuesta = await fetch("/inventario/compras/crearProveedor", { method: "POST", body: formData });
+            const json = await respuesta.json();
+            if (!respuesta.ok || !json.estado) throw new Error(json.error || "No se pudo guardar el proveedor.");
+            const select = document.getElementById("compraProveedorId");
+            if (select) {
+                const option = document.createElement("option");
+                option.value = json.data.idproveedor;
+                option.textContent = json.data.nombre;
+                select.appendChild(option);
+                select.value = json.data.idproveedor;
+            }
+            $("#proveedorModal").modal("hide");
+            Swal.fire("Proveedor guardado", json.data.nombre, "success");
+        } catch (error) {
+            Swal.fire("Proveedor", error.message, "error");
+        } finally {
+            if (boton) boton.disabled = false;
+        }
+    }
+
+    $(document).on("click", "#btnGuardarProveedor", guardarProveedor);
 
     $(document).on("click", "#btnEntradaCompra", function (e) {
         e.preventDefault();

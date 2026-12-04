@@ -13,6 +13,8 @@ Base: `8ef3b6b` (estado de producción al crear la rama).
 - Nota de crédito automática al registrar una devolución (best-effort; no bloquea la devolución).
 - Entradas de inventario por compra con proveedor, factura, líneas, costo y actualización de stock.
 - Movimientos de inventario (`movimientos_inventario`) para trazabilidad.
+- Catálogo de proveedores con **Proveedor ocasional** por defecto.
+- Descarga XML preliminar por factura, basada en el esquema Hacienda v4.4 (sin firma ni envío).
 - Índices de rendimiento y limpieza conservadora de tablas legacy vacías.
 - Permisos de rol para el módulo de notas.
 - Script de migración multi-base.
@@ -23,6 +25,7 @@ Archivos:
 
 - `sql/2026-12-04_notas-credito-debito.sql`
 - `sql/2026-12-04_compras-inventario.sql`
+- `sql/2026-12-04_proveedores.sql`
 - `sql/2026-12-04_indices-rendimiento-v2.sql`
 - `sql/2026-12-04_multitienda-base.sql`
 - `sql/2026-12-04_limpieza-segura.sql` (manual, opcional)

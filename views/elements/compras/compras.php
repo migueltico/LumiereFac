@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/comprasHelpers.php';
 $filtros = $filtros ?? array();
+$proveedores = $proveedores ?? array();
 ?>
 <div class="compras-hub">
     <div class="compras-head">
@@ -54,7 +55,20 @@ $filtros = $filtros ?? array();
             </div>
             <div class="modal-body">
                 <div class="compra-form-grid">
-                    <label class="compras-campo"><span>Proveedor</span><input type="text" class="form-control form-control-sm" id="compraProveedor" maxlength="120" placeholder="Nombre del proveedor"></label>
+                    <label class="compras-campo"><span>Proveedor</span>
+                        <div class="input-group input-group-sm">
+                            <select class="form-control" id="compraProveedorId">
+                                <?php if (empty($proveedores)) : ?>
+                                    <option value="1">Proveedor ocasional</option>
+                                <?php else : ?>
+                                    <?php foreach ($proveedores as $proveedor) : ?>
+                                        <option value="<?= (int) $proveedor['idproveedor'] ?>" <?= (int) $proveedor['idproveedor'] === 1 ? 'selected' : '' ?>><?= comprasEsc($proveedor['nombre']) ?></option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                            <div class="input-group-append"><button type="button" class="btn btn-outline-primary" id="btnNuevoProveedor" title="Registrar proveedor"><i class="bi bi-plus-lg"></i></button></div>
+                        </div>
+                    </label>
                     <label class="compras-campo"><span>N° factura proveedor</span><input type="text" class="form-control form-control-sm" id="compraNumeroFactura" maxlength="60" placeholder="Opcional"></label>
                     <label class="compras-campo"><span>Fecha</span><input type="date" class="form-control form-control-sm" id="compraFecha" value="<?= date('Y-m-d') ?>"></label>
                     <label class="compras-campo"><span>IVA incluido</span><span class="compras-check"><input type="checkbox" id="compraConIva" checked> Calcular IVA 13%</span></label>
@@ -88,6 +102,23 @@ $filtros = $filtros ?? array();
     </div>
 </div>
 <?php endif; ?>
+
+<div class="modal fade" id="proveedorModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Nuevo proveedor</h5><button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span>&times;</span></button></div>
+            <div class="modal-body">
+                <div class="compra-form-grid">
+                    <label class="compras-campo"><span>Nombre *</span><input type="text" class="form-control form-control-sm" id="proveedorNombre" maxlength="120"></label>
+                    <label class="compras-campo"><span>Cédula</span><input type="text" class="form-control form-control-sm" id="proveedorCedula" maxlength="50"></label>
+                    <label class="compras-campo"><span>Teléfono</span><input type="text" class="form-control form-control-sm" id="proveedorTelefono" maxlength="50"></label>
+                    <label class="compras-campo"><span>Correo</span><input type="email" class="form-control form-control-sm" id="proveedorEmail" maxlength="100"></label>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancelar</button><button type="button" class="btn btn-primary" id="btnGuardarProveedor"><i class="bi bi-check2"></i> Guardar proveedor</button></div>
+        </div>
+    </div>
+</div>
 
 <div class="modal fade" id="compraDetalleModal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered" role="document">

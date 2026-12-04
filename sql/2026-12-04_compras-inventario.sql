@@ -5,6 +5,7 @@
 CREATE TABLE IF NOT EXISTS compras (
     idcompra BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     idsucursal INT NOT NULL DEFAULT 1,
+    idproveedor INT NOT NULL DEFAULT 1,
     proveedor_nombre VARCHAR(120) NOT NULL,
     numero_factura VARCHAR(60) DEFAULT NULL,
     fecha DATE NOT NULL,

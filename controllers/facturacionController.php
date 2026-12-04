@@ -9,6 +9,7 @@ use models\usuariosModel as user;
 use models\adminModel as admin;
 use models\clientesModel as cliente;
 use models\facturacionModel as fac;
+use models\facturaXmlModel as xmlFac;
 use models\notasModel as notas;
 use config\conexion;
 //Funciones de ayuda
@@ -705,6 +706,26 @@ class facturacionController extends view
         header('Content-Type: application/json');
         echo json_encode($result);
     }
+    public function xmlFactura()
+    {
+        if (!$this->puedeFacturacion('historial_diario_modulo')) {
+            $this->denegarFacturacion('No tenés permiso para descargar XML de facturas.');
+            return;
+        }
+        $fac = (int) ($_GET['fac'] ?? 0);
+        $xml = xmlFac::generar($fac);
+        if ($xml === null) {
+            http_response_code(404);
+            header('Content-Type: text/plain; charset=utf-8');
+            echo 'La factura no existe.';
+            return;
+        }
+        header('Content-Type: application/xml; charset=utf-8');
+        header('Content-Disposition: attachment; filename="factura-' . $fac . '-borrador-v4.4.xml"');
+        header('Cache-Control: no-store');
+        echo $xml;
+    }
+
     public function devolucion()
     {
         if (!$this->puedeFacturacion('Apartados_cancelar')) {

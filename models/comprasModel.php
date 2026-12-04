@@ -79,6 +79,48 @@ class comprasModel
         return $compra;
     }
 
+    public static function getProveedores()
+    {
+        $con = new conexion();
+        return $con->SQND(
+            "SELECT idproveedor, nombre, cedula, telefono, email, es_mock
+             FROM proveedores WHERE estado = 1
+             ORDER BY es_mock ASC, nombre ASC"
+        )['data'] ?? array();
+    }
+
+    public static function crearProveedor($datos)
+    {
+        $nombre = trim((string) ($datos['nombre'] ?? ''));
+        if ($nombre === '' || mb_strlen($nombre) > 120) {
+            return array('estado' => false, 'error' => 'El nombre del proveedor es obligatorio.');
+        }
+        $con = new conexion();
+        $existe = $con->SQR_ONEROW_PARAMS(
+            "SELECT idproveedor FROM proveedores WHERE LOWER(nombre) = LOWER(:nombre) LIMIT 1",
+            array(':nombre' => $nombre)
+        );
+        if (!empty($existe['data'])) {
+            return array('estado' => true, 'data' => $existe['data']);
+        }
+        $insert = $con->SQ(
+            "INSERT INTO proveedores (nombre, cedula, telefono, email, contacto, es_mock, estado, creado_por)
+             VALUES (:nombre, :cedula, :telefono, :email, :contacto, 0, 1, :usuario)",
+            array(
+                ':nombre' => $nombre,
+                ':cedula' => trim((string) ($datos['cedula'] ?? '')) ?: null,
+                ':telefono' => trim((string) ($datos['telefono'] ?? '')) ?: null,
+                ':email' => trim((string) ($datos['email'] ?? '')) ?: null,
+                ':contacto' => trim((string) ($datos['contacto'] ?? '')) ?: null,
+                ':usuario' => (int) ($_SESSION['id'] ?? 0),
+            )
+        );
+        if (!self::ok($insert)) return array('estado' => false, 'error' => 'No se pudo guardar el proveedor.');
+        $id = (int) $con->con->lastInsertId();
+        admin::saveLog('Nuevo', 'Compras', 'Se creó el proveedor ' . $nombre, json_encode(array('idproveedor' => $id)), (int) ($_SESSION['id'] ?? 0));
+        return array('estado' => true, 'data' => array('idproveedor' => $id, 'nombre' => $nombre, 'es_mock' => 0));
+    }
+
     public static function buscarProducto($texto)
     {
         $texto = trim((string) $texto);
@@ -102,6 +144,7 @@ class comprasModel
 
     public static function crearCompra($entrada, $items)
     {
+        $idproveedor = (int) ($entrada['idproveedor'] ?? 1);
         $proveedor = trim((string) ($entrada['proveedor'] ?? ''));
         $numeroFactura = trim((string) ($entrada['numero_factura'] ?? ''));
         $fecha = trim((string) ($entrada['fecha'] ?? ''));
@@ -111,8 +154,8 @@ class comprasModel
         $idsucursal = (int) ($_SESSION['idsucursal'] ?? 1);
 
         $fechaObj = \DateTime::createFromFormat('Y-m-d', $fecha);
-        if ($proveedor === '' || !$fechaObj || $fechaObj->format('Y-m-d') !== $fecha) {
-            return array('estado' => false, 'error' => 'Completá el proveedor y una fecha válida.');
+        if (!$fechaObj || $fechaObj->format('Y-m-d') !== $fecha) {
+            return array('estado' => false, 'error' => 'Completá una fecha válida.');
         }
         if (!is_array($items) || empty($items)) {
             return array('estado' => false, 'error' => 'Agregá al menos un producto a la compra.');
@@ -133,6 +176,24 @@ class comprasModel
                     if ($tx) $con->commit();
                     return array('estado' => true, 'duplicada' => true, 'data' => $existente['data']);
                 }
+            }
+
+            $proveedorDb = $con->SQR_ONEROW_PARAMS(
+                "SELECT idproveedor, nombre FROM proveedores WHERE idproveedor = :id AND estado = 1 LIMIT 1",
+                array(':id' => $idproveedor)
+            );
+            if (empty($proveedorDb['data'])) {
+                $proveedorDb = $con->SQR_ONEROW_PARAMS(
+                    "SELECT idproveedor, nombre FROM proveedores WHERE idproveedor = 1 LIMIT 1",
+                    array()
+                );
+            }
+            if (!empty($proveedorDb['data'])) {
+                $idproveedor = (int) $proveedorDb['data']['idproveedor'];
+                $proveedor = (string) $proveedorDb['data']['nombre'];
+            } elseif ($proveedor === '') {
+                $proveedor = 'Proveedor ocasional';
+                $idproveedor = 1;
             }
 
             $normalizados = array();
@@ -175,13 +236,14 @@ class comprasModel
             $idusuario = (int) ($_SESSION['id'] ?? 0);
             $insertar = $con->SQ(
                 "INSERT INTO compras
-                 (idsucursal, proveedor_nombre, numero_factura, fecha, subtotal, impuesto, total,
+                 (idsucursal, idproveedor, proveedor_nombre, numero_factura, fecha, subtotal, impuesto, total,
                   estado, observaciones, idusuario, request_id)
                  VALUES
-                 (:sucursal, :proveedor, :factura, :fecha, :subtotal, :impuesto, :total,
+                 (:sucursal, :idproveedor, :proveedor, :factura, :fecha, :subtotal, :impuesto, :total,
                   1, :observaciones, :usuario, :request_id)",
                 array(
                     ':sucursal' => $idsucursal,
+                    ':idproveedor' => $idproveedor,
                     ':proveedor' => $proveedor,
                     ':factura' => $numeroFactura !== '' ? $numeroFactura : null,
                     ':fecha' => $fecha,

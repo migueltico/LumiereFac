@@ -70,6 +70,7 @@ class comprasController extends view
         $data = $datos;
         $data['filtros'] = $filtros;
         $data['puedeCrear'] = $this->puedeCrear();
+        $data['proveedores'] = compras::getProveedores();
         echo view::renderElement('compras/compras', $data);
     }
 
@@ -92,6 +93,22 @@ class comprasController extends view
         $texto = trim((string) ($_POST['texto'] ?? ''));
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(array('ok' => true, 'data' => compras::buscarProducto($texto)));
+    }
+
+    public function getProveedores()
+    {
+        if (!$this->puedeVer()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('ok' => true, 'data' => compras::getProveedores()));
+    }
+
+    public function crearProveedor()
+    {
+        if (!$this->puedeCrear()) { $this->denegar('No tenés permiso para registrar proveedores.'); return; }
+        $resultado = compras::crearProveedor($_POST);
+        header('Content-Type: application/json; charset=utf-8');
+        if (empty($resultado['estado'])) http_response_code(422);
+        echo json_encode($resultado);
     }
 
     public function crear()
