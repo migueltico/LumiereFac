@@ -20,14 +20,29 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 class reportesController extends view
 
 {
+  private function puedeReportes($permiso = 'reportes_modulo')
+  {
+    return !empty($_SESSION['permisos'][$permiso])
+      || stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') !== false;
+  }
+
+  private function denegarReportes()
+  {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(array('error' => true, 'msg' => 'No tenés permiso para ver este reporte.'));
+  }
+
   public function index()
   {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $icon = help::icon();
     $data["icons"] =  $icon['icons'];
     echo view::renderElement('facturacion/facturacionReportes', $data);
   }
   public function rxCajas()
   {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $dateInit = $_POST['dateInit'];
     $dateEnd = $_POST['dateEnd'];
     $datos = reports::rxfacDia($dateInit, $dateEnd);
@@ -36,6 +51,7 @@ class reportesController extends view
   }
   public function rxfacDia()
   {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $icon = help::icon();
     $data["icons"] =  $icon['icons'];
     $dateInit = $_POST['dateInit'];
@@ -46,6 +62,7 @@ class reportesController extends view
   }
   public function rxfacDiaDetalle()
   {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $icon = help::icon();
     $data["icons"] =  $icon['icons'];
     $dateInit = $_POST['dateInit'];
@@ -79,6 +96,7 @@ class reportesController extends view
   }
   public function rxfacDiaDetalleExcel()
   {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $spreadsheet = new Spreadsheet();
 
     // Set document properties
@@ -226,6 +244,7 @@ class reportesController extends view
 
   public function rxfacDiaDetalleMetodoPago()
   {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $icon = help::icon();
     $data["icons"] =  $icon['icons'];
     $dateInit = $_POST['dateInit'];
@@ -260,6 +279,7 @@ class reportesController extends view
   }
   public function rxfacDiaDetallePDF()
   {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $dateInit = $_POST['dateInit'];
     $dateEnd = $_POST['dateEnd'];
     $datos = reports::rxfacDiaDetalle($dateInit, $dateEnd);
@@ -291,6 +311,7 @@ class reportesController extends view
   }
   public function rxfacDiaDetalleMetodoPagoPDF()
   {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $dateInit = $_POST['dateInit'];
     $dateEnd = $_POST['dateEnd'];
     $metodo = $_POST['metodo'];
@@ -323,6 +344,7 @@ class reportesController extends view
   }
   public function rxfacDiaPDF()
   {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $dateInit = $_POST['dateInit'];
     $dateEnd = $_POST['dateEnd'];
     $datos = reports::rxfacDia($dateInit, $dateEnd);
@@ -331,6 +353,7 @@ class reportesController extends view
   }
   public function rxFacturasXCliente()
   {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $icon = help::icon();
     $data["icons"] =  $icon['icons'];
     $dateInit = $_POST['dateInit'];
@@ -341,6 +364,7 @@ class reportesController extends view
   }
   public function rxFacturasXClientePDF()
   {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $dateInit = $_POST['dateInit'];
     $dateEnd = $_POST['dateEnd'];
     $datos = reports::rxFacturasXCliente($dateInit, $dateEnd);
@@ -354,6 +378,7 @@ class reportesController extends view
 
   public function ReportesFacturacion()
   {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $reporte = $_POST['tipoReporte'];
     switch ($reporte) {
       case 1:
@@ -384,6 +409,7 @@ class reportesController extends view
   //
   public function Rxtipo()
   {
+    if (!$this->puedeReportes()) { $this->denegarReportes(); return; }
     $data = json_decode(file_get_contents("php://input"), true);
     $datos['items'] = $data;
     //print_r($data);
@@ -391,6 +417,7 @@ class reportesController extends view
   }
   public function etiquetasTallaEstilo()
   {
+    if (!$this->puedeReportes('impr_modulo')) { $this->denegarReportes(); return; }
     ob_start();
     $data = json_decode(file_get_contents("php://input"), true);
     $datos['items'] = $data;
@@ -408,6 +435,7 @@ class reportesController extends view
   }
   public function etiquetasTallaEstiloPost()
   {
+    if (!$this->puedeReportes('impr_modulo')) { $this->denegarReportes(); return; }
     $data = json_decode(file_get_contents("php://input"), true);
     $datos['items'] = $data;
     //print_r($data);
