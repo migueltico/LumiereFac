@@ -3603,3 +3603,33 @@ hr {
 .nota-detalle-datos strong { font-size: 14px; }
 .nota-detalle-resumen > div { font-size: 14px; }
 .nota-detalle-resumen .nota-detalle-total-linea { font-size: 16px; }
+
+/* ------------------------------ Correo: estado y switch ------------------------------ */
+.hda-email-state {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    border: 1px solid #e1eaf2;
+    border-radius: 10px;
+    background: #f8fbfd;
+}
+.hda-email-state.is-on { border-color: #bfe3d4; background: #f3fbf7; }
+.hda-email-state-text { display: flex; flex-direction: column; gap: 2px; }
+.hda-email-state-text strong { color: #173f5f; font-size: 14px; }
+.hda-email-state-text small { color: #6e8193; font-size: 12px; max-width: 760px; }
+.hda-email-toggle { margin: 0; padding-left: 52px; min-height: 24px; }
+.hda-email-toggle .custom-control-label { color: #355066; font-size: 13px; font-weight: 650; }
+.hda-email-toggle .custom-control-label::before { width: 40px; height: 22px; border-radius: 22px; left: -52px; top: 0; }
+.hda-email-toggle .custom-control-label::after { width: 18px; height: 18px; border-radius: 18px; left: -49px; top: 2px; }
+.hda-email-toggle .custom-control-input:checked ~ .custom-control-label::before { border-color: #18875e; background-color: #18875e; }
+.hda-email-toggle .custom-control-input:checked ~ .custom-control-label::after { transform: translateX(18px); }
+.hda-email-toggle .custom-control-input:disabled ~ .custom-control-label { color: #8a9aab; }
+.hda-email-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+@media (max-width: 575.98px) {
+    .hda-email-state { align-items: flex-start; flex-direction: column; }
+    .hda-email-actions { justify-content: stretch; }
+    .hda-email-actions .btn { flex: 1 1 auto; }
+}

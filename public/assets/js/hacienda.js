@@ -319,18 +319,23 @@
             .finally(function () { boton.disabled = false; });
     });
 
-    $(document).on("click", "#hdaEmailHabilitar", function () {
-        const boton = this;
+    $(document).on("change", "#hdaEmailToggle", function () {
+        const toggle = this;
+        const activar = toggle.checked;
         const fd = new FormData();
-        fd.append("habilitado", boton.dataset.habilitado === "1" ? "0" : "1");
+        fd.append("habilitado", activar ? "1" : "0");
+        toggle.disabled = true;
         post("/hacienda/habilitarEmail", fd)
             .then(function (r) {
-                if (!r.ok || !r.json.estado) throw new Error(r.json.error || "No se pudo habilitar.");
-                aviso("Correo", boton.dataset.habilitado === "1" ? "Correo deshabilitado." : "Correo habilitado.", "success");
+                if (!r.ok || !r.json.estado) throw new Error(r.json.error || "No se pudo cambiar el envío.");
+                aviso("Correo", activar ? "Envío de correos activado." : "Envío de correos desactivado.", "success");
                 recargar();
             })
-            .catch(function (e) { aviso("Correo", e.message, "error"); })
-            .finally(function () { boton.disabled = false; });
+            .catch(function (e) {
+                toggle.checked = !activar;
+                toggle.disabled = false;
+                aviso("Correo", e.message, "error");
+            });
     });
 
     $(document).on("click", ".hdaEnviarEmail", function () {

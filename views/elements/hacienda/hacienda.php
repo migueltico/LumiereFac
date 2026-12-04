@@ -197,13 +197,28 @@ foreach ($certificados as $cert) {
     <div class="hda-pane" data-pane="correo">
     <div class="card mb-3">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
-            <div><strong>Correo al cliente</strong> <small class="text-muted">SMTP con remitente propio. El envío automático queda apagado hasta validar.</small></div>
-            <div>
-                <span class="badge <?= !empty($config['email_validado']) ? 'badge-success' : 'badge-secondary' ?>"><?= !empty($config['email_validado']) ? 'Validado' : 'Sin validar' ?></span>
-                <span class="badge <?= !empty($config['email_habilitado']) ? 'badge-success' : 'badge-secondary' ?>"><?= !empty($config['email_habilitado']) ? 'Habilitado' : 'Deshabilitado' ?></span>
-            </div>
+            <div><strong>Correo al cliente</strong> <small class="text-muted">SMTP con remitente propio. Configurá, probá y después activá el envío.</small></div>
+            <span class="badge <?= !empty($config['email_validado']) ? 'badge-success' : 'badge-secondary' ?>"><?= !empty($config['email_validado']) ? 'Correo validado' : 'Sin validar' ?></span>
         </div>
         <div class="card-body">
+            <div class="hda-email-state <?= !empty($config['email_habilitado']) ? 'is-on' : '' ?>">
+                <div class="hda-email-state-text">
+                    <strong>Envío de correos: <?= !empty($config['email_habilitado']) ? 'Activo' : 'Inactivo' ?></strong>
+                    <small>
+                        <?php if (empty($config['email_validado'])) : ?>
+                            Guardá la configuración y enviá el test. El switch se habilita cuando el test sea exitoso.
+                        <?php elseif (empty($config['email_habilitado'])) : ?>
+                            El correo está listo. Activá el switch para que los comprobantes se puedan enviar.
+                        <?php else : ?>
+                            Los comprobantes aceptados se enviarán al cliente según la opción automática de abajo.
+                        <?php endif; ?>
+                    </small>
+                </div>
+                <div class="custom-control custom-switch hda-email-toggle">
+                    <input type="checkbox" class="custom-control-input" id="hdaEmailToggle" <?= !empty($config['email_habilitado']) ? 'checked' : '' ?> <?= empty($config['email_validado']) ? 'disabled' : '' ?>>
+                    <label class="custom-control-label" for="hdaEmailToggle"><?= !empty($config['email_habilitado']) ? 'Activo' : 'Inactivo' ?></label>
+                </div>
+            </div>
             <form id="hdaEmailForm">
                 <div class="form-row">
                     <div class="form-group col-md-3"><label>Servidor SMTP</label><input class="form-control form-control-sm" name="email_host" value="<?= htmlspecialchars($config['email_host'] ?? 'mail.smtp2go.com', ENT_QUOTES, 'UTF-8') ?>" placeholder="mail.smtp2go.com"></div>
@@ -222,11 +237,10 @@ foreach ($certificados as $cert) {
                     <div class="form-group col-md-3"><div class="custom-control custom-checkbox"><input type="checkbox" class="custom-control-input" id="hdaEmailXml" name="email_adjuntar_xml" <?= !empty($config['email_adjuntar_xml']) ? 'checked' : '' ?>><label class="custom-control-label" for="hdaEmailXml">Adjuntar XML</label></div></div>
                     <div class="form-group col-md-3"><div class="custom-control custom-checkbox"><input type="checkbox" class="custom-control-input" id="hdaEmailPdf" name="email_adjuntar_pdf" <?= !empty($config['email_adjuntar_pdf']) ? 'checked' : '' ?>><label class="custom-control-label" for="hdaEmailPdf">Adjuntar PDF</label></div></div>
                     <div class="form-group col-md-3"><div class="custom-control custom-checkbox"><input type="checkbox" class="custom-control-input" id="hdaEmailAuto" name="email_automatico" <?= !empty($config['email_automatico']) ? 'checked' : '' ?>><label class="custom-control-label" for="hdaEmailAuto">Enviar automáticamente al aceptar</label></div></div>
-                    <div class="form-group col-md-6 text-right">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="hdaEmailGuardar"><i class="bi bi-save"></i> Guardar correo</button>
-                        <button type="button" class="btn btn-sm btn-outline-primary" id="hdaEmailProbar"><i class="bi bi-envelope-check"></i> Testear correo</button>
-                        <button type="button" class="btn btn-sm btn-outline-success" id="hdaEmailHabilitar" data-habilitado="<?= !empty($config['email_habilitado']) ? 1 : 0 ?>"><i class="bi bi-toggle-on"></i> <?= !empty($config['email_habilitado']) ? 'Deshabilitar' : 'Habilitar' ?> envío</button>
-                    </div>
+                </div>
+                <div class="hda-email-actions">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="hdaEmailGuardar"><i class="bi bi-save"></i> Guardar correo</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="hdaEmailProbar"><i class="bi bi-envelope-check"></i> Testear correo</button>
                 </div>
             </form>
             <small class="text-muted">Para SMTP2GO: servidor <code>mail.smtp2go.com</code>, puerto 587 con TLS. El remitente debe ser de un dominio verificado en el proveedor. El nombre visible puede ser “Lumiere”.</small>
