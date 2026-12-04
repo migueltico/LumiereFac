@@ -1859,7 +1859,51 @@ hr {
         border: 1px solid #b9dfc6;
     }
 
-    /* Resumen previo al cobro */
+    /* Modal de cobro más amplio y método seleccionado visible */
+#FacSendModal .fac-pago-dialog {
+    max-width: 1080px;
+    width: calc(100% - 24px);
+}
+#FacSendModal .card {
+    border: 1px solid #dfe9f2;
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+#FacSendModal .card.pago-card-seleccionado {
+    border: 2px solid var(--ui-primary);
+    box-shadow: 0 0 0 3px rgba(31, 131, 196, .12);
+}
+#FacSendModal .card.pago-card-seleccionado .cardHeaderSwitch {
+    background: var(--ui-primary);
+    color: #fff;
+}
+#FacSendModal .card.pago-card-seleccionado .cardHeaderSwitch::after {
+    content: "Seleccionado";
+    display: inline-block;
+    margin-left: .6rem;
+    padding: .1rem .45rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .2);
+    color: #fff;
+    font-size: .62rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+#FacSendModal .cardHeaderSwitch {
+    padding: .8rem 1rem;
+}
+#FacSendModal .card .card-body {
+    padding: .85rem 1rem 1rem;
+}
+@media (max-width: 576px) {
+    #FacSendModal .fac-pago-dialog {
+        width: calc(100% - 12px);
+    }
+}
+
+/* Resumen previo al cobro */
 .fac-resumen-cliente {
     display: flex;
     flex-wrap: wrap;

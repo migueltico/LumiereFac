@@ -1,5 +1,5 @@
 <div class="modal fade" id="FacSendModal">
-    <div class="modal-dialog 1modal-dialog-centered  modal-lg">
+    <div class="modal-dialog 1modal-dialog-centered modal-lg fac-pago-dialog">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 id="galleryShowTitle" class="modal-title">Metodo de Pago | Monto a pagar: </h5>
@@ -99,13 +99,13 @@
                                     <option value="BAC">BAC</option>
                                 </select>
                             </div>
-                            <div class="input-group mb-3 mt-3 col-lg-4 col-md-6 col-sm-12">
+                            <div class="input-group mb-3 mt-3 col-lg-5 col-md-6 col-sm-12">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"># Referencia</span>
                                 </div>
-                                <input type="text" class="form-control transferenciaInputs_referencia" placeholder="Comprobante o referencia">
+                                <input type="text" class="form-control transferenciaInputs_referencia" placeholder="Comprobante o referencia SINPE">
                             </div>
-                            <div class="input-group mb-3 mt-3 col-lg-4 col-md-6 col-sm-12">
+                            <div class="input-group mb-3 mt-3 col-lg-3 col-md-6 col-sm-12">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text">Monto</span>
                                 </div>
@@ -126,7 +126,7 @@
                     <input type="checkbox" class="custom-control-input" checked="true" id="SendFactBoolean">
                     <label class="custom-control-label" for="SendFactBoolean">Imprimir</label>
                 </div>
-                <button type="button" id="btnMakeFact" class="btn btn-lg btn-info">Generar Venta</button>
+                <button type="button" id="btnMakeFact" class="btn btn-lg btn-info">Revisar venta</button>
                 <button type="button" class="btn btn-lg btn-secondary" data-dismiss="modal">Cerrar</button>
             </div>
         </div>

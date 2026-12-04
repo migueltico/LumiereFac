@@ -1897,6 +1897,40 @@ $("#bodyContent").on("click", ".cardHeaderSwitch", function (e) {
 	}
 });
 
+function marcarTarjetaPagoSeleccionada(card) {
+	if ($("#MultiTipoPagoFact").prop("checked")) return;
+	card = card && card.jquery ? card[0] : card;
+	if (!card) return;
+	const radio = card.querySelector(".fact_rbRadiosBtns");
+	if (!radio) return;
+	radio.checked = true;
+	$("#FacSendModal .cardHeaderSwitch").removeClass("selectedMethodPay");
+	$(card).find(".cardHeaderSwitch").first().addClass("selectedMethodPay");
+	$("#FacSendModal .card").removeClass("pago-card-seleccionado");
+	$(card).addClass("pago-card-seleccionado");
+}
+
+$(document).on("shown.bs.modal", "#FacSendModal", function () {
+	const card = document.querySelector("#FacSendModal .fact_rbRadiosBtns:checked");
+	if (card) marcarTarjetaPagoSeleccionada(card.closest(".card"));
+});
+$(document).on(
+	"click focusin",
+	"#FacSendModal .card .form-control, #FacSendModal .card select, #FacSendModal .card input[type='checkbox'], #FacSendModal .card .custom-control-label, #FacSendModal .card .input-group-text",
+	function () {
+		if ($("#MultiTipoPagoFact").prop("checked")) return;
+		const card = this.closest(".card");
+		if (card) marcarTarjetaPagoSeleccionada(card);
+	}
+);
+$(document).on("click", "#FacSendModal .cardHeaderSwitch", function () {
+	if ($("#MultiTipoPagoFact").prop("checked")) return;
+	marcarTarjetaPagoSeleccionada(this.closest(".card"));
+});
+$(document).on("change", "#FacSendModal .fact_rbRadiosBtns", function () {
+	marcarTarjetaPagoSeleccionada(this.closest(".card"));
+});
+
 ////////////////
 $(window).keypress(function (e) {
 	let FactMain = document.getElementById("bodyFactMain");
@@ -2924,11 +2958,11 @@ function abrirCaja() {
 	let user = parseInt(cb.options[cb.selectedIndex].value);
 	if (user !== 0 && !isNaN(monto)) {
 		Swal.fire({
-			title: "¿Deseas abrir esta caja?",
-			text: "Se va a crear y abrir la caja con el monto inicial indicado.",
+			title: "¿Crear esta caja?",
+			text: "La caja se creará como pendiente. Después podés abrirla o cancelarla desde la lista de cajas.",
 			icon: "question",
 			showCancelButton: true,
-			confirmButtonText: "Sí, abrir caja",
+			confirmButtonText: "Sí, crear caja",
 			cancelButtonText: "Cancelar",
 			confirmButtonColor: "#1f83c4",
 			cancelButtonColor: "#6e8193",
@@ -2946,16 +2980,17 @@ function abrirCaja() {
 						loadPage(null, "/facturacion/cajas");
 						Swal.fire({
 							position: "top",
-							title: `Se creó la caja correctamente`,
+							title: `Caja creada`,
+							text: "Quedó pendiente. Usá \"Abrir caja\" cuando la vayas a habilitar.",
 							icon: "success",
 							confirmButtonText: "OK",
-							timer: 2500,
+							timer: 3200,
 							timerProgressBar: true,
 						});
 					} else {
 						Swal.fire({
 							position: "top",
-							title: "No se pudo abrir la caja",
+							title: "No se pudo crear la caja",
 							text: resp.msg || "Revisá los datos e intentá de nuevo.",
 							icon: "error",
 							confirmButtonText: "OK",
@@ -2963,7 +2998,7 @@ function abrirCaja() {
 					}
 				})
 				.catch(() => {
-					Swal.fire("Error", "No se pudo abrir la caja.", "error");
+					Swal.fire("Error", "No se pudo crear la caja.", "error");
 				});
 		});
 	} else {
