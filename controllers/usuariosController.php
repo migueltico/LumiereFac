@@ -63,6 +63,10 @@ class usuariosController extends view
 
     public function index($var)
     {
+        if (!$this->tienePermisoUsuario('usuarios_modulo')) {
+            $this->denegarUsuario();
+            return;
+        }
         $icon = help::icon();
         list($users, $pagina, $porPagina, $busqueda) = $this->listadoUsuarios();
         $rols = rols::getRols();
@@ -77,6 +81,10 @@ class usuariosController extends view
 
     public function tabla($var)
     {
+        if (!$this->tienePermisoUsuario('usuarios_modulo')) {
+            $this->denegarUsuario();
+            return;
+        }
         $icon = help::icon();
         list($users, $pagina, $porPagina, $busqueda) = $this->listadoUsuarios();
         $data["icons"] =  $icon['icons'];
@@ -144,7 +152,17 @@ class usuariosController extends view
     }
     public function editUserPerfil($var)
     {
-        $user = trim($_POST['usuario']);
+        // El perfil solo puede modificar al usuario autenticado, aunque el
+        // formulario envíe otro id.
+        $idSesion = (int) ($_SESSION['id'] ?? 0);
+        $user = trim((string) ($_POST['usuario'] ?? ''));
+        $nombre = trim((string) ($_POST['nombre'] ?? ''));
+        if ($idSesion <= 0 || $nombre === '' || $user === '') {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'USUARIO_DATOS', 'msg' => 'El nombre y el usuario son obligatorios.'));
+            return;
+        }
         $newUser = false;
         $same = true;
         $olduser = $_SESSION['usuario'];
@@ -153,11 +171,11 @@ class usuariosController extends view
             $same = false;
             $newUser = $confirmUser['rows'] == 0 ? true : false;
         }
-        $datos[':id'] = $_POST['id'];
-        $datos[':nombre'] = trim($_POST['nombre']);
-        $datos[':email'] = $_POST['correo'];
-        $datos[':telefono'] = $_POST['telefono'];
-        $datos[':direccion'] = $_POST['direccion'];
+        $datos[':id'] = $idSesion;
+        $datos[':nombre'] = $nombre;
+        $datos[':email'] = trim((string) ($_POST['correo'] ?? ''));
+        $datos[':telefono'] = trim((string) ($_POST['telefono'] ?? ''));
+        $datos[':direccion'] = trim((string) ($_POST['direccion'] ?? ''));
         $user = $newUser ? $user : $olduser;
         $datos[':usuario'] = $user;
         $users = users::editUserPerfil($datos);
@@ -177,8 +195,29 @@ class usuariosController extends view
     }
     public function updatePass($var)
     {
-        $hash = hash('sha256', trim($_POST['newpass']));
-        $datos[':id'] = $_POST['id'];
+        $id = (int) ($_POST['id'] ?? 0);
+        $idSesion = (int) ($_SESSION['id'] ?? 0);
+        if ($id <= 0) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'USUARIO_ID', 'msg' => 'Usuario inválido.'));
+            return;
+        }
+        if ($id !== $idSesion && !$this->tienePermisoUsuario('usuarios_editar')) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'No podés cambiar la contraseña de otro usuario.'));
+            return;
+        }
+        $newpass = trim((string) ($_POST['newpass'] ?? ''));
+        if (strlen($newpass) < 6) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'USUARIO_PASS', 'msg' => 'La contraseña debe tener al menos 6 caracteres.'));
+            return;
+        }
+        $hash = hash('sha256', $newpass);
+        $datos[':id'] = $id;
         $datos[':newpassword'] = $hash;
         $users = users::updatePass($datos);
         unset($datos[':newpassword']);
@@ -194,8 +233,15 @@ class usuariosController extends view
     }
     public function confirmPassNow($var)
     {
-        $hash = hash('sha256', trim($_POST['passnow']));
-        $id = $_POST['id'];
+        // Solo se confirma la contraseña actual del usuario de la sesión.
+        $id = (int) ($_SESSION['id'] ?? 0);
+        $hash = hash('sha256', trim((string) ($_POST['passnow'] ?? '')));
+        if ($id <= 0) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'Sesión inválida.'));
+            return;
+        }
         $users = users::confirmPassNow($id);
         $pass = $users['data']['password'];
         $users['data']['ok'] = $pass == $hash ? true : false;
@@ -205,9 +251,21 @@ class usuariosController extends view
     }
     public function getUserById($var)
     {
-        $id = $_POST['id'];
+        if (!$this->tienePermisoUsuario('usuarios_modulo')) {
+            $this->denegarUsuario();
+            return;
+        }
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($id <= 0) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'USUARIO_ID', 'msg' => 'Usuario inválido.'));
+            return;
+        }
         $users = users::getUserById($id);
-        unset($users['data']['password']);
+        if (isset($users['data']['password'])) {
+            unset($users['data']['password']);
+        }
         header('Content-Type: application/json');
         echo json_encode($users);
     }
@@ -283,7 +341,14 @@ class usuariosController extends view
     public function disableUser($var)
     {
         if (!$this->tienePermisoUsuario("usuarios_eliminar")) { $this->denegarUsuario(); return; }
-        $data[':id'] = $_POST['id'];
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($id <= 0 || $id === (int) ($_SESSION['id'] ?? 0)) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'USUARIO_ID', 'msg' => 'No podés deshabilitar tu propio usuario o uno inválido.'));
+            return;
+        }
+        $data[':id'] = $id;
         $data[':estado'] = 3;
         $result = users::disableUser($data);
         header('Content-Type: application/json');
