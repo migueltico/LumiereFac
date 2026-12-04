@@ -97,6 +97,15 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::post('/inventario/compras/crearProveedor', 'comprasController@crearProveedor');
     route::post('/inventario/compras/crear', 'comprasController@crear');
     route::post('/inventario/compras/detalle', 'comprasController@detalle');
+    //+++++++++++ HACIENDA / FACTURACION ELECTRONICA +++++++++++//
+    route::post('/hacienda', 'haciendaController@index');
+    route::post('/hacienda/guardarConfig', 'haciendaController@guardarConfig');
+    route::post('/hacienda/certificado', 'haciendaController@subirCertificado');
+    route::post('/hacienda/generar', 'haciendaController@generar');
+    route::post('/hacienda/cabys', 'haciendaController@guardarCabys');
+    route::post('/hacienda/enviar', 'haciendaController@enviar');
+    route::post('/hacienda/consultar', 'haciendaController@consultar');
+    route::get('/hacienda/descargar', 'haciendaController@descargar');
     //+++++++++++ FACTURACION +++++++++++//
     route::group('facturacion', function () {
         route::post('/facturar', 'facturacionController@index', ['cajasMiddleware@cajaAsignada']);

@@ -33,6 +33,8 @@ $migraciones = array(
     'compras' => 'sql/2026-12-04_compras-inventario.sql',
     'indices' => 'sql/2026-12-04_indices-rendimiento-v2.sql',
     'tiendas' => 'sql/2026-12-04_multitienda-base.sql',
+    'hacienda' => 'sql/2026-12-04_hacienda-facturacion.sql',
+    'hacienda_cola' => 'sql/2026-12-04_hacienda-cola.sql',
 );
 
 if ($only) {

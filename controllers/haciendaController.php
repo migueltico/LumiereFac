@@ -1,0 +1,163 @@
+<?php
+
+namespace controllers;
+
+use config\view;
+use models\hacienda\HaciendaRepository;
+use models\hacienda\HaciendaService;
+use models\hacienda\HaciendaCrypto;
+use models\adminModel as admin;
+
+class haciendaController
+{
+    private function permitido()
+    {
+        if (!empty($_SESSION['permisos']['ADMIN']) || ($_SESSION['rolname'] ?? '') === 'Administrador') return true;
+        foreach (array('hacienda_modulo', 'historial_diario_modulo', 'facturacion_modulo') as $perm) {
+            if (!empty($_SESSION['permisos'][$perm])) return true;
+        }
+        return false;
+    }
+
+    private function denegar()
+    {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('estado' => false, 'error' => 'No tenés permiso para usar facturación electrónica.'));
+    }
+
+    public function index()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        $repo = new HaciendaRepository();
+        echo view::renderElement('hacienda/hacienda', array(
+            'config' => $repo->config(),
+            'certificados' => $repo->certificados(),
+            'documentos' => $repo->documentos(150),
+            'productos_sin_cabys' => $repo->productosSinCabys(12),
+        ));
+    }
+
+    public function guardarConfig()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $repo = new HaciendaRepository();
+            $config = $repo->config();
+            $result = $repo->saveConfig($_POST, (int) ($_SESSION['id'] ?? 0));
+            if (($result['error'] ?? '00000') !== '00000') throw new \RuntimeException('No se pudo guardar la configuración.');
+            admin::saveLog('Actualizar', 'Hacienda', 'Configuración de facturación electrónica actualizada', null, (int) ($_SESSION['id'] ?? 0));
+            echo json_encode(array('estado' => true));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function subirCertificado()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            if (empty($_FILES['certificado']) || ($_FILES['certificado']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+                throw new \RuntimeException('Seleccioná un archivo .p12.');
+            }
+            $file = $_FILES['certificado'];
+            if ((int) $file['size'] > 8 * 1024 * 1024) throw new \RuntimeException('El certificado supera 8 MB.');
+            $pin = trim((string) ($_POST['pin'] ?? ''));
+            if ($pin === '') throw new \RuntimeException('El PIN del certificado es obligatorio.');
+            $p12 = file_get_contents($file['tmp_name']);
+            if ($p12 === false) throw new \RuntimeException('No se pudo leer el certificado.');
+            $repo = new HaciendaRepository();
+            $result = $repo->guardarCertificado($p12, $pin, trim((string) ($_POST['alias'] ?? '')), $file['name'], (int) ($_SESSION['id'] ?? 0));
+            if (empty($result['estado'])) throw new \RuntimeException($result['error'] ?? 'No se pudo guardar el certificado.');
+            admin::saveLog('Nuevo', 'Hacienda', 'Certificado de facturación electrónica cargado', null, (int) ($_SESSION['id'] ?? 0));
+            echo json_encode(array('estado' => true, 'idcertificado' => $result['idcertificado']));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function guardarCabys()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $repo = new HaciendaRepository();
+            $result = $repo->guardarCabysProducto((int) ($_POST['idproducto'] ?? 0), (string) ($_POST['cabys'] ?? ''));
+            if (($result['error'] ?? '00000') !== '00000') throw new \RuntimeException($result['error'] ?? 'No se pudo guardar el CABYS.');
+            echo json_encode(array('estado' => true));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function generar()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $tipo = strtoupper((string) ($_POST['tipo'] ?? 'FE'));
+            $service = new HaciendaService();
+            if ($tipo === 'FE' || $tipo === 'TE') {
+                $fac = (int) ($_POST['factura'] ?? 0);
+                if ($fac <= 0) throw new \RuntimeException('Indicá el consecutivo de la factura.');
+                $result = $service->generarFactura($fac, $tipo);
+            } elseif ($tipo === 'NC' || $tipo === 'ND') {
+                $idnota = (int) ($_POST['nota'] ?? 0);
+                if ($idnota <= 0) throw new \RuntimeException('Indicá la nota interna.');
+                $result = $service->generarNota($idnota, $tipo);
+            } else {
+                throw new \RuntimeException('Tipo de comprobante no soportado.');
+            }
+            echo json_encode(array('estado' => true, 'data' => $result));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function enviar()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $result = (new HaciendaService())->enviar((int) ($_POST['idfe'] ?? 0));
+            echo json_encode($result);
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function consultar()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $result = (new HaciendaService())->consultar((int) ($_POST['idfe'] ?? 0));
+            echo json_encode($result);
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function descargar()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        $repo = new HaciendaRepository();
+        $doc = $repo->documento((int) ($_GET['idfe'] ?? 0));
+        if (!$doc) { http_response_code(404); echo 'Documento no encontrado.'; return; }
+        $tipo = $_GET['archivo'] ?? 'firmado';
+        $contenido = $tipo === 'sinfirma' ? $doc['xml_sin_firma'] : ($tipo === 'respuesta' ? $doc['respuesta_xml'] : $doc['xml_firmado']);
+        if ($contenido === null || $contenido === '') { http_response_code(404); echo 'Archivo no disponible.'; return; }
+        $ext = $tipo === 'respuesta' ? 'xml' : 'xml';
+        header('Content-Type: application/xml; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $doc['tipo'] . '-' . $doc['clave'] . '-' . $tipo . '.' . $ext . '"');
+        echo $contenido;
+    }
+}

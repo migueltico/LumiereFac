@@ -1310,6 +1310,15 @@ class facturacionController extends view
                 $con->commit();
             }
             $commitido = true;
+            // Envío automático opcional: solo encola; nunca bloquea la factura.
+            try {
+                $facParaHacienda = (int) ($result[1]['data']['fac'] ?? 0);
+                if ($facParaHacienda > 0 && (int) $result[0] === 0) {
+                    (new \models\hacienda\HaciendaRepository())->encolarFactura($facParaHacienda, 'FE');
+                }
+            } catch (\Throwable $e) {
+                // La factura ya está confirmada. La cola no debe romper la venta.
+            }
             // La factura nueva altera dashboard, cajas y apartados. No dejar
             // esos listados cacheados con datos anteriores.
             cache::clear();

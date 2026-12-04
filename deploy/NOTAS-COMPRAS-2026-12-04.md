@@ -28,6 +28,8 @@ Archivos:
 - `sql/2026-12-04_proveedores.sql`
 - `sql/2026-12-04_indices-rendimiento-v2.sql`
 - `sql/2026-12-04_multitienda-base.sql`
+- `sql/2026-12-04_hacienda-facturacion.sql`
+- `sql/2026-12-04_hacienda-cola.sql`
 - `sql/2026-12-04_limpieza-segura.sql` (manual, opcional)
 
 Aplicar en **todas las bases configuradas en `DB_NAME`**:
@@ -110,3 +112,8 @@ RENAME TABLE apartado_legacy TO apartado;
 - Definir si una nota de crédito manual debe generar saldo a favor automáticamente. Hoy la devolución mueve saldo y la nota manual solo documenta.
 - Definir la moneda del costo de compra (`precio_costo` histórico mezcla CRC/USD).
 - Definir retención y respaldo de `compras`/`notas`.
+
+
+## Variable nueva
+
+Definir `LUMIERE_FE_KEY` en el entorno antes de cargar certificados o credenciales de Hacienda. Si no existe, se usa una clave local derivada del secreto de base de datos y no debe rotarse después de cargar datos.

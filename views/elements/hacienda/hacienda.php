@@ -1,0 +1,253 @@
+<?php
+$config = $config ?? array();
+$certificados = $certificados ?? array();
+$documentos = $documentos ?? array();
+$productos_sin_cabys = $productos_sin_cabys ?? array();
+$activo = null;
+foreach ($certificados as $cert) {
+    if ((int) $cert['activo'] === 1) { $activo = $cert; break; }
+}
+?>
+<div class="container-fluid hda-wrap">
+    <div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+        <div>
+            <h3 class="mb-1"><i class="bi bi-receipt-cutoff"></i> Facturación electrónica</h3>
+            <p class="text-muted mb-0">Hacienda CR v4.4 · ambiente de <?= (($config['ambiente'] ?? 'staging') === 'production') ? 'producción' : 'pruebas' ?> · envío manual.</p>
+        </div>
+        <span class="badge <?= !empty($config['habilitado']) ? 'badge-success' : 'badge-secondary' ?>">
+            <?= !empty($config['habilitado']) ? 'Habilitado' : 'Deshabilitado' ?>
+        </span>
+    </div>
+
+    <div class="alert alert-warning small">
+        <strong>Importante:</strong> el XML se firma localmente. En modo pruebas no tiene validez fiscal. No se envía nada a producción desde esta pantalla.
+    </div>
+
+    <div class="row">
+        <div class="col-lg-7 mb-3">
+            <div class="card h-100">
+                <div class="card-header"><strong>Configuración del emisor</strong></div>
+                <div class="card-body">
+                    <form id="hdaConfigForm">
+                        <div class="form-row">
+                            <div class="form-group col-md-4">
+                                <label>Ambiente</label>
+                                <select class="form-control form-control-sm" name="ambiente" id="hdaAmbiente">
+                                    <option value="staging" <?= (($config['ambiente'] ?? 'staging') === 'staging') ? 'selected' : '' ?>>Pruebas / staging</option>
+                                    <option value="production" <?= (($config['ambiente'] ?? '') === 'production') ? 'selected' : '' ?>>Producción</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label class="d-block">Habilitar</label>
+                                <div class="custom-control custom-switch">
+                                    <input type="checkbox" class="custom-control-input" id="hdaHabilitado" name="habilitado" <?= !empty($config['habilitado']) ? 'checked' : '' ?>>
+                                    <label class="custom-control-label" for="hdaHabilitado">Módulo activo</label>
+                                </div>
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label class="d-block">Envío</label>
+                                <div class="custom-control custom-switch">
+                                    <input type="checkbox" class="custom-control-input" id="hdaAuto" name="envio_automatico" <?= !empty($config['envio_automatico']) ? 'checked' : '' ?>>
+                                    <label class="custom-control-label" for="hdaAuto">Automático (requiere worker)</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-4">
+                                <label>Proveedor de sistemas</label>
+                                <input class="form-control form-control-sm" name="proveedor_sistemas" value="<?= htmlspecialchars($config['proveedor_sistemas'] ?? 'Lumiere', ENT_QUOTES, 'UTF-8') ?>" maxlength="40">
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label>Código actividad</label>
+                                <input class="form-control form-control-sm" name="codigo_actividad" value="<?= htmlspecialchars($config['codigo_actividad'] ?? '', ENT_QUOTES, 'UTF-8') ?>" maxlength="10" placeholder="Ej. 7020.0">
+                            </div>
+                            <div class="form-group col-md-2">
+                                <label>Sucursal</label>
+                                <input class="form-control form-control-sm" name="sucursal" value="<?= htmlspecialchars($config['sucursal'] ?? '001', ENT_QUOTES, 'UTF-8') ?>" maxlength="3">
+                            </div>
+                            <div class="form-group col-md-2">
+                                <label>Terminal</label>
+                                <input class="form-control form-control-sm" name="terminal" value="<?= htmlspecialchars($config['terminal'] ?? '00001', ENT_QUOTES, 'UTF-8') ?>" maxlength="5">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-2">
+                                <label>Provincia</label>
+                                <input class="form-control form-control-sm" name="provincia" value="<?= htmlspecialchars($config['provincia'] ?? '1', ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="form-group col-md-2">
+                                <label>Cantón</label>
+                                <input class="form-control form-control-sm" name="canton" value="<?= htmlspecialchars($config['canton'] ?? '01', ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="form-group col-md-2">
+                                <label>Distrito</label>
+                                <input class="form-control form-control-sm" name="distrito" value="<?= htmlspecialchars($config['distrito'] ?? '01', ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="form-group col-md-2">
+                                <label>Barrio</label>
+                                <input class="form-control form-control-sm" name="barrio" value="<?= htmlspecialchars($config['barrio'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label>Otras señas</label>
+                                <input class="form-control form-control-sm" name="otras_senas" value="<?= htmlspecialchars($config['otras_senas'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-5">
+                                <label>Usuario ATV / Hacienda</label>
+                                <input class="form-control form-control-sm" name="usuario_hacienda" value="<?= htmlspecialchars($config['usuario_hacienda'] ?? '', ENT_QUOTES, 'UTF-8') ?>" autocomplete="off">
+                            </div>
+                            <div class="form-group col-md-5">
+                                <label>Contraseña ATV</label>
+                                <input type="password" class="form-control form-control-sm" name="password_hacienda" placeholder="<?= !empty($config['password_encrypted']) ? 'Dejar vacío para conservar' : 'Contraseña de Hacienda' ?>" autocomplete="new-password">
+                            </div>
+                            <div class="form-group col-md-2 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary btn-sm btn-block" id="hdaGuardarConfig"><i class="bi bi-save"></i> Guardar</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5 mb-3">
+            <div class="card h-100">
+                <div class="card-header"><strong>Certificado de firma</strong></div>
+                <div class="card-body">
+                    <?php if ($activo) : ?>
+                        <div class="alert alert-success py-2 mb-3">
+                            <strong>Activo:</strong> <?= htmlspecialchars($activo['alias'] ?: 'Certificado', ENT_QUOTES, 'UTF-8') ?><br>
+                            <small>Serial: <?= htmlspecialchars($activo['serial_number'] ?? '', ENT_QUOTES, 'UTF-8') ?></small><br>
+                            <small>Vence: <?= htmlspecialchars($activo['valido_hasta'] ?? '', ENT_QUOTES, 'UTF-8') ?></small>
+                        </div>
+                    <?php else : ?>
+                        <div class="alert alert-warning py-2">No hay certificado activo. Sin certificado no se puede firmar.</div>
+                    <?php endif; ?>
+                    <form id="hdaCertForm" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label>Archivo .p12</label>
+                            <input type="file" class="form-control-file form-control-sm" name="certificado" accept=".p12,.pfx,application/x-pkcs12" required>
+                        </div>
+                        <div class="form-group">
+                            <label>PIN</label>
+                            <input type="password" class="form-control form-control-sm" name="pin" autocomplete="new-password" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Alias</label>
+                            <input class="form-control form-control-sm" name="alias" maxlength="100" placeholder="Ej. Certificado producción 2026">
+                        </div>
+                        <button class="btn btn-outline-primary btn-sm" type="submit" id="hdaSubirCert"><i class="bi bi-upload"></i> Subir certificado</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header"><strong>Emitir comprobante</strong></div>
+        <div class="card-body">
+            <div class="form-row align-items-end">
+                <div class="form-group col-md-2">
+                    <label>Tipo</label>
+                    <select class="form-control form-control-sm" id="hdaTipo">
+                        <option value="FE">Factura electrónica</option>
+                        <option value="TE">Tiquete electrónico</option>
+                        <option value="NC">Nota de crédito</option>
+                        <option value="ND">Nota de débito</option>
+                    </select>
+                </div>
+                <div class="form-group col-md-3 hda-factura">
+                    <label>Consecutivo de factura</label>
+                    <input class="form-control form-control-sm" id="hdaFactura" placeholder="Ej. 1000017865">
+                </div>
+                <div class="form-group col-md-3 hda-nota d-none">
+                    <label>ID de nota interna</label>
+                    <input class="form-control form-control-sm" id="hdaNota" placeholder="Ej. 1">
+                </div>
+                <div class="form-group col-md-3">
+                    <button class="btn btn-primary btn-sm" id="hdaGenerar"><i class="bi bi-file-earmark-code"></i> Generar y firmar</button>
+                </div>
+                <div class="form-group col-md-4">
+                    <small class="text-muted">La nota de crédito/débito necesita una factura con comprobante aceptado.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <?php if (!empty($productos_sin_cabys)) : ?>
+    <div class="card mb-3">
+        <div class="card-header"><strong>CABYS pendientes</strong> <small class="text-muted">Hacienda exige 13 dígitos por producto. Mientras no se complete, se usa un código genérico.</small></div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>ID</th><th>Código</th><th>Producto</th><th>CABYS</th><th></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($productos_sin_cabys as $producto) : ?>
+                        <tr>
+                            <td><?= (int) $producto['idproducto'] ?></td>
+                            <td><small><?= htmlspecialchars($producto['codigo'] ?? '', ENT_QUOTES, 'UTF-8') ?></small></td>
+                            <td><?= htmlspecialchars($producto['descripcion_short'] ?: $producto['descripcion'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><input class="form-control form-control-sm hdaCabys" data-id="<?= (int) $producto['idproducto'] ?>" maxlength="13" placeholder="13 dígitos"></td>
+                            <td><button class="btn btn-sm btn-outline-primary hdaGuardarCabys" data-id="<?= (int) $producto['idproducto'] ?>"><i class="bi bi-check2"></i></button></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Comprobantes</strong>
+            <button class="btn btn-sm btn-outline-secondary" id="hdaRefrescar"><i class="bi bi-arrow-clockwise"></i> Refrescar</button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 hda-tabla">
+                    <thead>
+                        <tr><th>#</th><th>Tipo</th><th>Clave</th><th>Documento</th><th>Estado</th><th>HTTP</th><th>Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                    <?php if (empty($documentos)) : ?>
+                        <tr><td colspan="7" class="text-center text-muted py-4">Todavía no hay comprobantes generados.</td></tr>
+                    <?php endif; ?>
+                    <?php foreach ($documentos as $doc) : ?>
+                        <tr>
+                            <td><?= (int) $doc['idfe'] ?></td>
+                            <td><span class="badge badge-primary"><?= htmlspecialchars($doc['tipo'], ENT_QUOTES, 'UTF-8') ?></span></td>
+                            <td><small><?= htmlspecialchars($doc['clave'], ENT_QUOTES, 'UTF-8') ?></small></td>
+                            <td>
+                                <?php if (!empty($doc['factura_consecutivo'])) : ?>
+                                    <small>Factura #<?= (int) $doc['factura_consecutivo'] ?></small>
+                                <?php elseif (!empty($doc['nota_serie'])) : ?>
+                                    <small>Nota <?= htmlspecialchars($doc['nota_serie'] . '-' . $doc['nota_consecutivo'], ENT_QUOTES, 'UTF-8') ?></small>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <?php $estado = $doc['estado']; ?>
+                                <span class="badge badge-<?= in_array($estado, array('aceptado'), true) ? 'success' : (in_array($estado, array('rechazado', 'error'), true) ? 'danger' : 'warning') ?>"><?= htmlspecialchars($estado, ENT_QUOTES, 'UTF-8') ?></span>
+                            </td>
+                            <td><?= htmlspecialchars((string) ($doc['http_status'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                            <td class="text-nowrap">
+                                <?php if (!empty($doc['xml_firmado'])) : ?>
+                                    <a class="btn btn-sm btn-outline-secondary" href="/hacienda/descargar?idfe=<?= (int) $doc['idfe'] ?>&archivo=firmado" title="XML firmado"><i class="bi bi-download"></i> XML</a>
+                                <?php endif; ?>
+                                <?php if (!empty($doc['xml_sin_firma'])) : ?>
+                                    <a class="btn btn-sm btn-outline-secondary" href="/hacienda/descargar?idfe=<?= (int) $doc['idfe'] ?>&archivo=sinfirma" title="XML sin firma"><i class="bi bi-file-earmark"></i></a>
+                                <?php endif; ?>
+                                <?php if (in_array($doc['estado'], array('firmado', 'error', 'enviado'), true)) : ?>
+                                    <button class="btn btn-sm btn-outline-primary hdaEnviar" data-id="<?= (int) $doc['idfe'] ?>"><i class="bi bi-send"></i> Enviar</button>
+                                <?php endif; ?>
+                                <?php if (in_array($doc['estado'], array('enviado', 'aceptado', 'rechazado'), true)) : ?>
+                                    <button class="btn btn-sm btn-outline-info hdaConsultar" data-id="<?= (int) $doc['idfe'] ?>"><i class="bi bi-search"></i> Estado</button>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

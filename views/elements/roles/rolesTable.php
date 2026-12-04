@@ -195,6 +195,11 @@
                             <label class="text-primary" for="notas_crear"><input type="checkbox" class="mr-2" name="notas_crear" id="notas_crear">Emitir y anular notas</label>
                         </div>
                     </label>
+                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Hacienda</strong>
+                        <div class="card p-3 textcolorhover">
+                            <label class="text-success" for="hacienda_modulo"><input type="checkbox" class="mr-2" name="hacienda_modulo" id="hacienda_modulo">Configurar y emitir</label>
+                        </div>
+                    </label>
                 </div>
             </div>
         </div>

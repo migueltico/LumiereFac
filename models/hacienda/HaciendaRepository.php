@@ -1,0 +1,312 @@
+<?php
+
+namespace models\hacienda;
+
+use config\conexion;
+
+class HaciendaRepository
+{
+    private $con;
+
+    public function __construct()
+    {
+        $this->con = new conexion();
+    }
+
+    public function config()
+    {
+        $row = $this->con->SQR_ONEROW("SELECT * FROM fe_config WHERE idfeconfig = 1");
+        return $row['data'] ?? array();
+    }
+
+    public function saveConfig(array $data, $usuario = 0)
+    {
+        $config = $this->config();
+        $password = $config['password_encrypted'] ?? null;
+        if (!empty($data['password_hacienda'])) {
+            $password = HaciendaCrypto::encrypt($data['password_hacienda']);
+        }
+        $sql = "UPDATE fe_config SET ambiente = :ambiente, habilitado = :habilitado,
+                envio_manual = :manual, envio_automatico = :automatico,
+                proveedor_sistemas = :proveedor, codigo_actividad = :actividad,
+                sucursal = :sucursal, terminal = :terminal,
+                provincia = :provincia, canton = :canton, distrito = :distrito, barrio = :barrio,
+                otras_senas = :senas, usuario_hacienda = :usuario, password_encrypted = :password,
+                modificado_por = :modificado WHERE idfeconfig = 1";
+        return $this->con->SQ($sql, array(
+            ':ambiente' => $data['ambiente'] === 'production' ? 'production' : 'staging',
+            ':habilitado' => !empty($data['habilitado']) ? 1 : 0,
+            ':manual' => !empty($data['envio_manual']) ? 1 : 0,
+            ':automatico' => !empty($data['envio_automatico']) ? 1 : 0,
+            ':proveedor' => trim((string) ($data['proveedor_sistemas'] ?? 'Lumiere')) ?: 'Lumiere',
+            ':actividad' => trim((string) ($data['codigo_actividad'] ?? '')),
+            ':sucursal' => str_pad(trim((string) ($data['sucursal'] ?? '001')), 3, '0', STR_PAD_LEFT),
+            ':terminal' => str_pad(trim((string) ($data['terminal'] ?? '00001')), 5, '0', STR_PAD_LEFT),
+            ':provincia' => trim((string) ($data['provincia'] ?? '1')),
+            ':canton' => trim((string) ($data['canton'] ?? '01')),
+            ':distrito' => trim((string) ($data['distrito'] ?? '01')),
+            ':barrio' => trim((string) ($data['barrio'] ?? '')) ?: null,
+            ':senas' => trim((string) ($data['otras_senas'] ?? '')) ?: null,
+            ':usuario' => trim((string) ($data['usuario_hacienda'] ?? '')) ?: null,
+            ':password' => $password,
+            ':modificado' => (int) $usuario,
+        ));
+    }
+
+    public function certificados()
+    {
+        return $this->con->SQND("SELECT idcertificado, alias, archivo_nombre, serial_number, emisor, valido_desde, valido_hasta, activo, creado_el FROM fe_certificados ORDER BY creado_el DESC")['data'] ?? array();
+    }
+
+    public function certificadoActivo()
+    {
+        $row = $this->con->SQR_ONEROW("SELECT * FROM fe_certificados WHERE activo = 1 ORDER BY creado_el DESC LIMIT 1");
+        return $row['data'] ?? null;
+    }
+
+    public function guardarCertificado($p12, $pin, $alias, $archivo, $usuario = 0)
+    {
+        if (!openssl_pkcs12_read($p12, $bundle, $pin)) {
+            return array('estado' => false, 'error' => 'No se pudo abrir el .p12 con el PIN indicado.');
+        }
+        $parsed = openssl_x509_parse($bundle['cert']);
+        if (!$parsed) return array('estado' => false, 'error' => 'El certificado no es válido.');
+        $this->con->SQ("UPDATE fe_certificados SET activo = 0", array());
+        $insert = $this->con->SQ(
+            "INSERT INTO fe_certificados (alias, archivo_nombre, p12_encrypted, pin_encrypted, serial_number, emisor, valido_desde, valido_hasta, activo, creado_por)
+             VALUES (:alias, :archivo, :p12, :pin, :serial, :emisor, :desde, :hasta, 1, :usuario)",
+            array(
+                ':alias' => $alias ?: 'Certificado Hacienda',
+                ':archivo' => $archivo,
+                ':p12' => HaciendaCrypto::encrypt($p12),
+                ':pin' => HaciendaCrypto::encrypt($pin),
+                ':serial' => (string) ($parsed['serialNumber'] ?? ''),
+                ':emisor' => $this->issuer($parsed),
+                ':desde' => date('Y-m-d H:i:s', (int) $parsed['validFrom_time_t']),
+                ':hasta' => date('Y-m-d H:i:s', (int) $parsed['validTo_time_t']),
+                ':usuario' => (int) $usuario,
+            )
+        );
+        if (($insert['error'] ?? '00000') !== '00000') {
+            return array('estado' => false, 'error' => 'No se pudo guardar el certificado.');
+        }
+        return array('estado' => true, 'idcertificado' => (int) $this->con->con->lastInsertId());
+    }
+
+    public function activarCertificado($id, $activo = 1)
+    {
+        if ($activo) $this->con->SQ("UPDATE fe_certificados SET activo = 0", array());
+        return $this->con->SQ("UPDATE fe_certificados SET activo = :activo WHERE idcertificado = :id", array(':activo' => $activo ? 1 : 0, ':id' => (int) $id));
+    }
+
+    public function siguienteSecuencia($tipo)
+    {
+        $config = $this->config();
+        $ambiente = $config['ambiente'] ?? 'staging';
+        $sucursal = $config['sucursal'] ?? '001';
+        $terminal = $config['terminal'] ?? '00001';
+        $tx = $this->con->beginTransaction();
+        try {
+            $row = $this->con->SQR_ONEROW_PARAMS(
+                "SELECT idsecuencia, ultimo FROM fe_secuencias
+                 WHERE ambiente = :ambiente AND tipo = :tipo AND sucursal = :sucursal AND terminal = :terminal FOR UPDATE",
+                array(':ambiente' => $ambiente, ':tipo' => $tipo, ':sucursal' => $sucursal, ':terminal' => $terminal)
+            );
+            if (empty($row['data'])) {
+                $this->con->SQ(
+                    "INSERT INTO fe_secuencias (ambiente, tipo, sucursal, terminal, ultimo) VALUES (:ambiente, :tipo, :sucursal, :terminal, 1)",
+                    array(':ambiente' => $ambiente, ':tipo' => $tipo, ':sucursal' => $sucursal, ':terminal' => $terminal)
+                );
+                $consecutivo = 1;
+            } else {
+                $consecutivo = (int) $row['data']['ultimo'] + 1;
+                $this->con->SQ(
+                    "UPDATE fe_secuencias SET ultimo = :ultimo WHERE idsecuencia = :id",
+                    array(':ultimo' => $consecutivo, ':id' => (int) $row['data']['idsecuencia'])
+                );
+            }
+            if ($tx) $this->con->commit();
+            return array('consecutivo' => $consecutivo, 'sucursal' => $sucursal, 'terminal' => $terminal, 'ambiente' => $ambiente);
+        } catch (\Throwable $e) {
+            if ($tx) $this->con->rollBack();
+            throw $e;
+        }
+    }
+
+    public function guardarDocumento(array $data)
+    {
+        $result = $this->con->SQ(
+            "INSERT INTO fe_documentos (ambiente, tipo, idfactura_ref, idnota_ref, clave, consecutivo, fecha_emision, estado, xml_sin_firma, xml_firmado, creado_por)
+             VALUES (:ambiente, :tipo, :factura, :nota, :clave, :consecutivo, :fecha, :estado, :sinfirma, :firmado, :usuario)",
+            array(
+                ':ambiente' => $data['ambiente'],
+                ':tipo' => $data['tipo'],
+                ':factura' => $data['idfactura_ref'] ?: null,
+                ':nota' => $data['idnota_ref'] ?: null,
+                ':clave' => $data['clave'],
+                ':consecutivo' => $data['consecutivo'],
+                ':fecha' => $data['fecha_emision'],
+                ':estado' => $data['estado'] ?? 'generado',
+                ':sinfirma' => $data['xml_sin_firma'] ?? null,
+                ':firmado' => $data['xml_firmado'] ?? null,
+                ':usuario' => (int) ($_SESSION['id'] ?? 0),
+            )
+        );
+        if (($result['error'] ?? '00000') !== '00000') {
+            throw new \RuntimeException('No se pudo guardar el documento fiscal: ' . ($result['errorMsg'][2] ?? ''));
+        }
+        return (int) $this->con->con->lastInsertId();
+    }
+
+    public function actualizarDocumento($id, array $data)
+    {
+        $sets = array();
+        $params = array(':id' => (int) $id);
+        foreach (array('estado', 'xml_firmado', 'respuesta_xml', 'http_status', 'intentos', 'enviado_el') as $field) {
+            if (array_key_exists($field, $data)) {
+                $sets[] = $field . ' = :' . $field;
+                $params[':' . $field] = $data[$field];
+            }
+        }
+        if (!$sets) return false;
+        return $this->con->SQ("UPDATE fe_documentos SET " . implode(', ', $sets) . " WHERE idfe = :id", $params);
+    }
+
+    public function documento($id)
+    {
+        $row = $this->con->SQR_ONEROW_PARAMS("SELECT * FROM fe_documentos WHERE idfe = :id", array(':id' => (int) $id));
+        return $row['data'] ?? null;
+    }
+
+    public function documentos($limit = 100)
+    {
+        $limit = max(1, min(500, (int) $limit));
+        return $this->con->SQND("SELECT d.*, f.consecutivo AS factura_consecutivo, n.serie AS nota_serie, n.consecutivo AS nota_consecutivo
+            FROM fe_documentos d
+            LEFT JOIN facturas f ON f.consecutivo = d.idfactura_ref
+            LEFT JOIN notas_credito_debito n ON n.idnota = d.idnota_ref
+            ORDER BY d.idfe DESC LIMIT " . $limit)['data'] ?? array();
+    }
+
+    public function facturaParaComprobante($fac)
+    {
+        $fac = (int) $fac;
+        $factura = $this->con->SQR_ONEROW_PARAMS(
+            "SELECT f.*, c.nombre AS cliente_nombre, c.cedula AS cliente_cedula, c.email AS cliente_email,
+                    c.telefono AS cliente_telefono, c.direccion AS cliente_direccion,
+                    g.nombre_local, g.razon_social, g.cedula_juridica, g.telefono AS emisor_telefono,
+                    g.direccion AS emisor_direccion, g.correo_info, g.correo_venta
+             FROM facturas f
+             INNER JOIN cliente c ON c.idcliente = f.idcliente
+             CROSS JOIN generalinfo g
+             WHERE f.consecutivo = :fac LIMIT 1",
+            array(':fac' => $fac)
+        );
+        if (empty($factura['data'])) return null;
+        $detalles = $this->con->SQND_PARAMS(
+            "SELECT d.*, p.codigo, p.descripcion, p.descripcion_short, p.marca, p.estilo, p.cabys
+             FROM detalle_factura d
+             INNER JOIN producto p ON p.idproducto = d.idproducto
+             WHERE d.idfactura = :fac ORDER BY d.iddetalle_factura ASC",
+            array(':fac' => $fac)
+        );
+        return array('factura' => $factura['data'], 'detalles' => $detalles['data'] ?? array());
+    }
+
+    public function notaParaComprobante($idnota)
+    {
+        $nota = $this->con->SQR_ONEROW_PARAMS(
+            "SELECT n.*, c.nombre AS cliente_nombre, c.cedula AS cliente_cedula, c.email AS cliente_email,
+                    c.telefono AS cliente_telefono, c.direccion AS cliente_direccion,
+                    g.nombre_local, g.razon_social, g.cedula_juridica, g.telefono AS emisor_telefono,
+                    g.direccion AS emisor_direccion, g.correo_info, g.correo_venta
+             FROM notas_credito_debito n
+             INNER JOIN cliente c ON c.idcliente = n.idcliente
+             CROSS JOIN generalinfo g
+             WHERE n.idnota = :id LIMIT 1",
+            array(':id' => (int) $idnota)
+        );
+        if (empty($nota['data'])) return null;
+        $detalles = $this->con->SQND_PARAMS(
+            "SELECT d.*, p.codigo, p.descripcion, p.cabys
+             FROM detalles_notas d LEFT JOIN producto p ON p.idproducto = d.idproducto
+             WHERE d.idnota = :id ORDER BY d.iddetallenota ASC",
+            array(':id' => (int) $idnota)
+        );
+        return array('nota' => $nota['data'], 'detalles' => $detalles['data'] ?? array());
+    }
+
+    public function documentoAceptadoFactura($fac)
+    {
+        $row = $this->con->SQR_ONEROW_PARAMS(
+            "SELECT * FROM fe_documentos WHERE idfactura_ref = :fac AND tipo IN ('FE','TE') AND estado = 'aceptado' ORDER BY idfe DESC LIMIT 1",
+            array(':fac' => (int) $fac)
+        );
+        return $row['data'] ?? null;
+    }
+
+    public function encolarFactura($fac, $tipo = 'FE')
+    {
+        $config = $this->config();
+        if (empty($config['habilitado']) || empty($config['envio_automatico'])) return false;
+        $ambiente = $config['ambiente'] ?? 'staging';
+        $existe = $this->con->SQR_ONEROW_PARAMS(
+            "SELECT idcola FROM fe_cola WHERE idfactura_ref = :fac AND estado IN ('pendiente','procesando') LIMIT 1",
+            array(':fac' => (int) $fac)
+        );
+        if (!empty($existe['data'])) return false;
+        $result = $this->con->SQ(
+            "INSERT INTO fe_cola (ambiente, tipo, idfactura_ref) VALUES (:ambiente, :tipo, :fac)",
+            array(':ambiente' => $ambiente, ':tipo' => $tipo, ':fac' => (int) $fac)
+        );
+        return ($result['error'] ?? '00000') === '00000';
+    }
+
+    public function tomarCola()
+    {
+        $tx = $this->con->beginTransaction();
+        try {
+            $row = $this->con->SQR_ONEROW("SELECT * FROM fe_cola WHERE estado = 'pendiente' ORDER BY idcola ASC LIMIT 1 FOR UPDATE");
+            if (empty($row['data'])) {
+                if ($tx) $this->con->commit();
+                return null;
+            }
+            $this->con->SQ("UPDATE fe_cola SET estado = 'procesando', intentos = intentos + 1 WHERE idcola = :id", array(':id' => (int) $row['data']['idcola']));
+            if ($tx) $this->con->commit();
+            return $row['data'];
+        } catch (\Throwable $e) {
+            if ($tx) $this->con->rollBack();
+            throw $e;
+        }
+    }
+
+    public function cerrarCola($idcola, $estado, $error = null)
+    {
+        return $this->con->SQ(
+            "UPDATE fe_cola SET estado = :estado, ultimo_error = :error, procesado_el = NOW() WHERE idcola = :id",
+            array(':estado' => $estado, ':error' => $error, ':id' => (int) $idcola)
+        );
+    }
+
+    public function productosSinCabys($limit = 20)
+    {
+        $limit = max(1, min(100, (int) $limit));
+        return $this->con->SQND("SELECT idproducto, codigo, descripcion_short, descripcion
+            FROM producto WHERE (cabys IS NULL OR cabys = '') AND estado = 1
+            ORDER BY idproducto DESC LIMIT " . $limit)['data'] ?? array();
+    }
+
+    public function guardarCabysProducto($idproducto, $cabys)
+    {
+        $cabys = preg_replace('/\D+/', '', (string) $cabys);
+        if (strlen($cabys) !== 13) return array('estado' => false, 'error' => 'El código CABYS debe tener 13 dígitos.');
+        return $this->con->SQ("UPDATE producto SET cabys = :cabys WHERE idproducto = :id", array(':cabys' => $cabys, ':id' => (int) $idproducto));
+    }
+
+    private function issuer(array $parsed)
+    {
+        $parts = array();
+        foreach ((array) ($parsed['issuer'] ?? array()) as $k => $v) $parts[] = $k . '=' . $v;
+        return implode(', ', array_reverse($parts));
+    }
+}

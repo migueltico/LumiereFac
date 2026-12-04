@@ -1,0 +1,83 @@
+# Hacienda v4.4 — Fase 1 manual implementada
+
+## Alcance
+
+Factura electrónica, tiquete electrónico, nota de crédito y nota de débito,
+con generación local de clave/XML, firma XAdES-EPES, envío manual y consulta
+de estado. El XML se genera desde las facturas/notas existentes de Lumiere.
+
+## Piezas nuevas
+
+- `models/hacienda/HaciendaKey.php`: clave de 50 dígitos y consecutivo de 20.
+- `models/hacienda/HaciendaXmlBuilder.php`: XML v4.4 por tipo.
+- `models/hacienda/HaciendaSigner.php`: firma XAdES-EPES con `.p12`.
+- `models/hacienda/HaciendaClient.php`: OAuth2, envío y consulta.
+- `models/hacienda/HaciendaRepository.php`: configuración, certificados,
+  secuencias, documentos y cola.
+- `models/hacienda/HaciendaDocumentFactory.php`: factura/nota → DTO fiscal.
+- `models/hacienda/HaciendaService.php`: generar, firmar, enviar y consultar.
+- `controllers/haciendaController.php` + `views/elements/hacienda/hacienda.php`:
+  módulo manual para el encargado de contabilidad.
+- `public/assets/js/hacienda.js`: acciones de la pantalla.
+- `tools/procesar_hacienda.php`: worker CLI de la cola automática.
+- Migraciones:
+  - `sql/2026-12-04_hacienda-facturacion.sql`
+  - `sql/2026-12-04_hacienda-cola.sql`
+
+## Cómo se usa
+
+1. Facturación → Hacienda.
+2. Configurar ambiente, actividad, ubicación, usuario y contraseña ATV.
+3. Subir el certificado `.p12` con su PIN.
+4. Habilitar el módulo.
+5. Generar y firmar el comprobante.
+6. Enviarlo y consultar el estado.
+7. Descargar el XML firmado o sin firma.
+
+El envío automático queda **apagado por defecto**. Si se habilita, la factura
+solo se encola al confirmarse la venta; nunca bloquea ni revierte la factura.
+
+Worker:
+
+```bash
+php tools/procesar_hacienda.php 2
+```
+
+Recomendado: cron cada minuto, con 1 o 2 documentos por ejecución, para no
+exceder los 128 MB de PHP.
+
+## Seguridad
+
+- El certificado `.p12` y el PIN se guardan cifrados en la base.
+- El certificado no se guarda en el directorio público.
+- Para producción se debe definir `LUMIERE_FE_KEY` en el entorno. Si no existe,
+  se usa una clave local derivada del secreto de base de datos.
+- No se registran PIN, contraseña ATV ni tokens en logs.
+- Las credenciales de staging usadas en las pruebas se eliminaron de local.
+
+## Prueba realizada
+
+- Token OAuth2 de staging: OK.
+- Certificado de staging: se pudo abrir y firmar.
+- Factura real de Lumiere 1000017865: XML generado, firmado y enviado.
+- Hacienda respondió HTTP 202 y luego **rechazado únicamente porque el
+  certificado de staging está revocado**.
+  - La firma y el XML pasaron la validación previa: el rechazo es por
+    “El certificado empleado se encuentra revocado”.
+  - No es un error de Lumiere. Hace falta un certificado de pruebas vigente
+    emitido por Hacienda.
+- FE, TE, NC y ND: XML estructural generado y parseado correctamente.
+- Página `/hacienda`: sin errores de consola, responsive a 1400 y 1024.
+- Configuración, carga de certificado, generación y consulta: probados por
+  endpoint y por servicio.
+
+## Pendientes antes de producción
+
+1. Obtener un certificado de staging vigente (el actual está revocado).
+2. Cargar CABYS reales por producto; mientras tanto se usa el código genérico
+   `8314300000000` para no bloquear el flujo.
+3. Validar una factura aceptada con el certificado nuevo.
+4. Validar NC/ND contra una factura aceptada.
+5. Definir si se usará factura o tiquete según el tipo de cliente.
+6. Activar el worker solo después de validar aceptación.
+7. No desplegar a producción sin aprobación.

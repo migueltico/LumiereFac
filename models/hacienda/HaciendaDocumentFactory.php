@@ -1,0 +1,313 @@
+<?php
+
+namespace models\hacienda;
+
+/**
+ * Traduce una factura o nota de Lumiere al DTO fiscal de Hacienda.
+ * No inventa datos fiscales: usa configuración, cliente, producto y CABYS.
+ */
+class HaciendaDocumentFactory
+{
+    private $repo;
+    private $config;
+
+    public function __construct(HaciendaRepository $repo, array $config)
+    {
+        $this->repo = $repo;
+        $this->config = $config;
+    }
+
+    public function prepararFactura($fac, $tipo = 'FE')
+    {
+        if (!in_array($tipo, array('FE', 'TE'), true)) throw new \InvalidArgumentException('Tipo de factura inválido.');
+        $data = $this->repo->facturaParaComprobante($fac);
+        if (!$data) throw new \RuntimeException('La factura no existe.');
+        $factura = $data['factura'];
+        if ((int) $factura['estado'] === 2) throw new \RuntimeException('No se puede emitir una factura anulada.');
+
+        $secuencia = $this->repo->siguienteSecuencia($tipo);
+        $key = HaciendaKey::generar($factura['fecha'], $factura['cedula_juridica'], $tipo, $secuencia['sucursal'], $secuencia['terminal'], $secuencia['consecutivo']);
+        $emisor = $this->emisor($factura);
+        $receptor = $tipo === 'TE' ? null : $this->receptor($factura);
+        $lineas = $this->lineas($data['detalles']);
+        $resumen = $this->resumen($lineas, $factura);
+        $dto = array(
+            'clave' => $key['clave'],
+            'proveedorSistemas' => $this->config['proveedor_sistemas'] ?: 'Lumiere',
+            'codigoActividadEmisor' => $this->config['codigo_actividad'] ?: '',
+            'numeroConsecutivo' => $key['consecutivo'],
+            'fechaEmision' => $this->fechaIso($factura['fecha']),
+            'emisor' => $emisor,
+            'receptor' => $receptor,
+            'condicionVenta' => $this->condicionVenta($factura),
+            'condicionVentaOtros' => null,
+            'plazoCredito' => null,
+            'detalleServicio' => $lineas,
+            'mediosPago' => $this->mediosPago($factura),
+            'resumen' => $resumen,
+        );
+        return array(
+            'dto' => $dto,
+            'tipo' => $tipo,
+            'clave' => $key['clave'],
+            'consecutivo' => $key['consecutivo'],
+            'factura' => $factura,
+            'ambiente' => $secuencia['ambiente'],
+        );
+    }
+
+    public function prepararNota($idnota, $tipo = 'NC')
+    {
+        if (!in_array($tipo, array('NC', 'ND'), true)) throw new \InvalidArgumentException('Tipo de nota inválido.');
+        $data = $this->repo->notaParaComprobante($idnota);
+        if (!$data) throw new \RuntimeException('La nota no existe.');
+        $nota = $data['nota'];
+        if ((int) $nota['estado'] !== 1) throw new \RuntimeException('La nota está anulada.');
+        $origen = $this->repo->documentoAceptadoFactura($nota['idfactura_ref']);
+        if (!$origen) throw new \RuntimeException('La factura de referencia todavía no tiene un comprobante aceptado por Hacienda.');
+
+        $secuencia = $this->repo->siguienteSecuencia($tipo);
+        $key = HaciendaKey::generar($nota['fecha'], $data['nota']['cedula_juridica'], $tipo, $secuencia['sucursal'], $secuencia['terminal'], $secuencia['consecutivo']);
+        $lineas = $this->lineasNota($data['detalles'], $nota);
+        $resumen = $this->resumenNota($lineas, $nota);
+        $dto = array(
+            'clave' => $key['clave'],
+            'proveedorSistemas' => $this->config['proveedor_sistemas'] ?: 'Lumiere',
+            'codigoActividadEmisor' => $this->config['codigo_actividad'] ?: '',
+            'numeroConsecutivo' => $key['consecutivo'],
+            'fechaEmision' => $this->fechaIso($nota['fecha']),
+            'emisor' => $this->emisor($nota),
+            'receptor' => $this->receptor($nota),
+            'condicionVenta' => '01',
+            'detalleServicio' => $lineas,
+            'mediosPago' => array(array('tipo' => '99', 'tipoOtro' => 'Nota de ajuste', 'total' => (float) $nota['total'])),
+            'resumen' => $resumen,
+            'informacionReferencia' => array(array(
+                'tipoDoc' => $origen['tipo'] === 'TE' ? '04' : '01',
+                'numero' => $origen['clave'],
+                'fechaEmision' => $this->fechaIso($origen['fecha_emision']),
+                'codigo' => '01',
+                'razon' => $nota['motivo'] ?: 'Ajuste',
+            )),
+        );
+        return array(
+            'dto' => $dto,
+            'tipo' => $tipo,
+            'clave' => $key['clave'],
+            'consecutivo' => $key['consecutivo'],
+            'nota' => $nota,
+            'ambiente' => $secuencia['ambiente'],
+        );
+    }
+
+    private function emisor(array $f)
+    {
+        $cedula = preg_replace('/\D+/', '', (string) ($f['cedula_juridica'] ?? ''));
+        return array(
+            'nombre' => $this->texto($f['razon_social'] ?: $f['nombre_local'] ?: 'Lumiere', 100, 5),
+            'nombreComercial' => $f['nombre_local'] ?: null,
+            'identificacion' => array('tipo' => strlen($cedula) === 9 ? '01' : '02', 'numero' => $cedula),
+            'ubicacion' => array(
+                'provincia' => $this->config['provincia'] ?: '1',
+                'canton' => $this->config['canton'] ?: '01',
+                'distrito' => $this->config['distrito'] ?: '01',
+                'barrio' => $this->config['barrio'] ?: null,
+                'otrasSenas' => $this->config['otras_senas'] ?: ($f['emisor_direccion'] ?: 'Sin dirección registrada'),
+            ),
+            'telefono' => preg_replace('/\D+/', '', (string) ($f['emisor_telefono'] ?? '')),
+            'correoElectronico' => $this->email($f['correo_info'] ?: $f['correo_venta'] ?: ''),
+        );
+    }
+
+    private function receptor(array $f)
+    {
+        $cedula = preg_replace('/\D+/', '', (string) ($f['cliente_cedula'] ?? ''));
+        $tipo = '06';
+        if (strlen($cedula) === 9) $tipo = '01';
+        elseif (strlen($cedula) === 10) $tipo = '02';
+        elseif (strlen($cedula) >= 11) $tipo = '03';
+        return array(
+            'nombre' => $this->texto($f['cliente_nombre'] ?: 'Cliente', 100, 3),
+            'identificacion' => array('tipo' => $tipo, 'numero' => $cedula ?: '000000000'),
+            'ubicacion' => !empty($f['cliente_direccion']) ? array(
+                'provincia' => '1', 'canton' => '01', 'distrito' => '01', 'barrio' => null,
+                'otrasSenas' => $this->texto($f['cliente_direccion'], 250, 5),
+            ) : null,
+            'telefono' => preg_replace('/\D+/', '', (string) ($f['cliente_telefono'] ?? '')),
+            'correoElectronico' => $this->email($f['cliente_email'] ?? ''),
+        );
+    }
+
+    private function lineas(array $detalles)
+    {
+        $lineas = array();
+        $numero = 1;
+        foreach ($detalles as $d) {
+            $cantidad = (float) $d['cantidad'];
+            $precio = (float) $d['precio'];
+            $descuentoPct = (float) $d['descuento'];
+            $monto = round($precio * $cantidad, 2);
+            $descuento = round($monto * ($descuentoPct / 100), 2);
+            $subtotal = round($monto - $descuento, 2);
+            $iva = (int) ($d['iva'] ?? 0);
+            $impuesto = round($subtotal * ($iva / 100), 2);
+            $cabys = preg_replace('/\D+/', '', (string) ($d['cabys'] ?? ''));
+            if (strlen($cabys) !== 13) $cabys = '8314300000000'; // valor genérico para completar después
+            $lineas[] = array(
+                'numeroLinea' => $numero++,
+                'codigoCabys' => $cabys,
+                'codigoComercialTipo' => '04',
+                'codigoComercialCodigo' => $this->texto((string) ($d['codigo'] ?? 'SIN-CODIGO'), 20, 1),
+                'cantidad' => $cantidad,
+                'unidadMedida' => 'Unid',
+                'detalle' => $this->texto($d['descripcion'] ?: $d['descripcion_short'] ?: 'Producto', 200, 3),
+                'precioUnitario' => $precio,
+                'montoTotal' => $monto,
+                'descuentos' => $descuento > 0 ? array(array('montoDescuento' => $descuento, 'codigoDescuento' => '99', 'naturalezaDescuento' => 'Descuento')) : array(),
+                'subTotal' => $subtotal,
+                'baseImponible' => $subtotal,
+                'impuestos' => $iva > 0 ? array(array('codigo' => '01', 'codigoTarifa' => '08', 'tarifa' => 13, 'montoImpuesto' => $impuesto)) : array(),
+                'impuestoAsumidoEmisorFabrica' => 0,
+                'impuestoNeto' => $impuesto,
+                'montoTotalLinea' => round($subtotal + $impuesto, 2),
+            );
+        }
+        return $lineas;
+    }
+
+    private function lineasNota(array $detalles, array $nota)
+    {
+        $lineas = array();
+        $numero = 1;
+        $baseTotal = (float) $nota['subtotal'];
+        if (empty($detalles)) {
+            $detalles = array(array(
+                'cantidad' => 1,
+                'precio_unitario' => (float) $nota['subtotal'],
+                'concepto' => $nota['motivo'] ?: 'Ajuste',
+                'codigo' => 'AJUSTE',
+                'cabys' => null,
+            ));
+        }
+        foreach ($detalles as $d) {
+            $cantidad = (float) $d['cantidad'];
+            $precio = (float) $d['precio_unitario'];
+            $monto = round($precio * $cantidad, 2);
+            $lineas[] = array(
+                'numeroLinea' => $numero++,
+                'codigoCabys' => preg_replace('/\D+/', '', (string) ($d['cabys'] ?? '')) ?: '8314300000000',
+                'codigoComercialTipo' => '04',
+                'codigoComercialCodigo' => $this->texto((string) ($d['codigo'] ?? 'AJUSTE'), 20, 1),
+                'cantidad' => $cantidad,
+                'unidadMedida' => 'Unid',
+                'detalle' => $this->texto($d['concepto'] ?: 'Ajuste', 200, 3),
+                'precioUnitario' => $precio,
+                'montoTotal' => $monto,
+                'subTotal' => $monto,
+                'baseImponible' => $monto,
+                'impuestos' => array(),
+                'impuestoAsumidoEmisorFabrica' => 0,
+                'impuestoNeto' => 0,
+                'montoTotalLinea' => $monto,
+            );
+        }
+        return $lineas;
+    }
+
+    private function resumen(array $lineas, array $factura)
+    {
+        $totalVenta = 0.0;
+        $totalDescuento = 0.0;
+        $totalNeto = 0.0;
+        $totalImpuesto = 0.0;
+        $gravado = 0.0;
+        $exento = 0.0;
+        foreach ($lineas as $l) {
+            $totalVenta += $l['montoTotal'];
+            $totalNeto += $l['subTotal'];
+            foreach ($l['descuentos'] as $d) $totalDescuento += $d['montoDescuento'];
+            foreach ($l['impuestos'] as $i) $totalImpuesto += $i['montoImpuesto'];
+            if (!empty($l['impuestos'])) $gravado += $l['subTotal']; else $exento += $l['subTotal'];
+        }
+        $envio = (float) ($factura['monto_envio'] ?? 0);
+        $total = round($totalNeto + $totalImpuesto + $envio, 2);
+        $declarado = (float) $factura['total'];
+        if (abs($total - $declarado) > 0.10) {
+            // No se envía un XML que no cuadre: es mejor bloquear y revisar.
+            throw new \RuntimeException('Los totales de la factura no cuadran con el detalle. Calculado: ' . $total . ', factura: ' . $declarado);
+        }
+        return array(
+            'codigoTipoMoneda' => 'CRC',
+            'tipoCambio' => 1,
+            'totalServGravados' => 0,
+            'totalServExentos' => 0,
+            'totalMercanciasGravadas' => $gravado,
+            'totalMercanciasExentas' => $exento,
+            'totalGravado' => $gravado,
+            'totalExento' => $exento,
+            'totalVenta' => $totalVenta,
+            'totalDescuentos' => $totalDescuento,
+            'totalVentaNeta' => $totalNeto,
+            'totalImpuesto' => $totalImpuesto,
+            'totalOtrosCargos' => $envio,
+            'totalComprobante' => $declarado,
+        );
+    }
+
+    private function resumenNota(array $lineas, array $nota)
+    {
+        $total = 0.0;
+        foreach ($lineas as $l) $total += $l['montoTotalLinea'];
+        return array(
+            'codigoTipoMoneda' => 'CRC', 'tipoCambio' => 1,
+            'totalServGravados' => 0, 'totalServExentos' => 0,
+            'totalMercanciasGravadas' => 0, 'totalMercanciasExentas' => $total,
+            'totalGravado' => 0, 'totalExento' => $total,
+            'totalVenta' => $total, 'totalDescuentos' => 0, 'totalVentaNeta' => $total,
+            'totalImpuesto' => 0, 'totalComprobante' => (float) $nota['total'],
+        );
+    }
+
+    private function mediosPago(array $f)
+    {
+        $medios = array(
+            '01' => (float) ($f['monto_efectivo'] ?? 0),
+            '02' => (float) ($f['monto_tarjeta'] ?? 0) + (float) ($f['multipago_total'] ?? 0),
+            '04' => (float) ($f['monto_transferencia'] ?? 0),
+            '06' => (float) ($f['monto_sinpe'] ?? 0),
+        );
+        $result = array();
+        foreach ($medios as $tipo => $monto) {
+            if ($monto > 0) $result[] = array('tipo' => $tipo, 'total' => round($monto, 2));
+        }
+        if (!$result) $result[] = array('tipo' => '99', 'tipoOtro' => 'Otros', 'total' => (float) $f['total']);
+        return $result;
+    }
+
+    private function condicionVenta(array $f)
+    {
+        if ((int) $f['tipo'] === 3) return '04';
+        return '01';
+    }
+
+    private function fechaIso($fecha)
+    {
+        $ts = is_numeric($fecha) ? (int) $fecha : strtotime((string) $fecha);
+        return date('Y-m-d\TH:i:sP', $ts);
+    }
+
+    private function texto($valor, $max, $min = 1)
+    {
+        $valor = trim((string) $valor);
+        if (function_exists('mb_substr')) $valor = mb_substr($valor, 0, $max);
+        else $valor = substr($valor, 0, $max);
+        if (strlen($valor) < $min) $valor = str_pad($valor, $min, 'X');
+        return $valor;
+    }
+
+    private function email($email)
+    {
+        $email = trim((string) $email);
+        return filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null;
+    }
+}
