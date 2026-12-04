@@ -24,7 +24,7 @@
             'rolname' => $rolname,
         ), JSON_UNESCAPED_UNICODE) ?>;
     </script>
-    <script type="module" src="/js/app/spa.js"></script>
+    <script type="module" src="/js/app/spa.js?v=<?= @filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/app/spa.js') ?: rand(1, 1000) ?>"></script>
 </body>
 
 </html>

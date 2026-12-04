@@ -8,6 +8,14 @@
 Options +FollowSymlinks
 Options -Indexes
 
+# Evita que el navegador conserve una versión vieja del shell/componentes SPA
+# después de un despliegue.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(js|css)$">
+        Header set Cache-Control "no-cache, must-revalidate, max-age=0"
+    </FilesMatch>
+</IfModule>
+
 # Start to Rewrite
 RewriteEngine On
 
