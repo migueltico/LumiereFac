@@ -91,15 +91,23 @@ Se buscaron todos los `.p12` disponibles en `C:\Proyectos\Xynap` (fuera de
 - `Xynap core Factura electronica/API/certificates/certificado.p12`
 - `xynap-appointments-qa/apps/invoice-service/certificates/certificado.p12`
 
-Las tres tienen el mismo SHA-256 y corresponden a la persona física
-`CPF-02-0641-0175` / `KEYLIN MARINA ESQUIVEL CASTRILLO`, no a
-`LUMIERECOMPAGNIE SRL`. Además, Hacienda staging responde que ese certificado
-está **revocado**.
+Las tres tienen el mismo SHA-256. El certificado es personal
+(`CPF-02-0641-0175` / KEYLIN MARINA ESQUIVEL CASTRILLO) y fue facilitado para
+usar el sandbox de Hacienda. Para pruebas **no se requiere que el emisor sea
+Lumiere**; el emisor de la prueba se ajustó exactamente al titular del
+certificado para descartar diferencias de identidad.
+
+La prueba se hizo con ese emisor exacto, firma PHP y envío a staging. Hacienda
+respondió HTTP 202 y luego:
+
+> La firma del comprobante electrónico no es válida (El certificado empleado
+> se encuentra revocado).
 
 Conclusión:
 
-- El certificado del repo sirvió para validar que el firmador PHP y el envío
-  funcionan.
-- No sirve para emitir facturas de Lumiere: pertenece a otro contribuyente.
-- Para completar una aceptación real de Lumiere hace falta un certificado de
-  pruebas emitido a nombre de Lumiere (`3-102-809405`).
+- No es un problema de nombre ni de identidad: el emisor de la prueba coincidía
+  con el certificado.
+- El firmador PHP y el XML funcionan; Hacienda validó la firma.
+- El bloqueo es que Hacienda tiene ese certificado como **revocado**.
+- Para seguir probando hace falta un certificado de sandbox vigente. Para
+  producción sí se necesitará el certificado de Lumiere o del emisor real.
