@@ -262,6 +262,24 @@ class HaciendaRepository
         return ($result['error'] ?? '00000') === '00000';
     }
 
+    public function encolarNota($idnota, $tipo = 'NC')
+    {
+        $config = $this->config();
+        if (empty($config['habilitado']) || empty($config['envio_automatico'])) return false;
+        $nota = $this->con->SQR_ONEROW_PARAMS("SELECT idfactura_ref FROM notas_credito_debito WHERE idnota = :id", array(':id' => (int) $idnota));
+        if (empty($nota['data'])) return false;
+        $existe = $this->con->SQR_ONEROW_PARAMS(
+            "SELECT idcola FROM fe_cola WHERE idnota_ref = :id AND estado IN ('pendiente','procesando') LIMIT 1",
+            array(':id' => (int) $idnota)
+        );
+        if (!empty($existe['data'])) return false;
+        $result = $this->con->SQ(
+            "INSERT INTO fe_cola (ambiente, tipo, idfactura_ref, idnota_ref) VALUES (:ambiente, :tipo, :factura, :nota)",
+            array(':ambiente' => $config['ambiente'] ?? 'staging', ':tipo' => $tipo, ':factura' => (int) $nota['data']['idfactura_ref'], ':nota' => (int) $idnota)
+        );
+        return ($result['error'] ?? '00000') === '00000';
+    }
+
     public function tomarCola()
     {
         $tx = $this->con->beginTransaction();

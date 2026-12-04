@@ -111,3 +111,16 @@ Conclusión:
 - El bloqueo es que Hacienda tiene ese certificado como **revocado**.
 - Para seguir probando hace falta un certificado de sandbox vigente. Para
   producción sí se necesitará el certificado de Lumiere o del emisor real.
+
+## Automatización de notas
+
+La cola automática ya cubre:
+
+- Facturas (FE).
+- Tiquetes (TE).
+- Notas de crédito generadas por devolución (NC).
+- Notas de débito manuales que se encolen explícitamente (ND).
+
+El worker cierra la cola como `completado` cuando Hacienda devuelve
+`aceptado`, y como `error` con el detalle cuando falla. Si no hay certificado
+o credenciales, el error queda registrado y no se reintenta en bucle infinito.

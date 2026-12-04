@@ -746,6 +746,11 @@ class facturacionController extends view
                 );
                 if (!empty($nota['estado'])) {
                     $result['nota'] = $nota['data'];
+                    try {
+                        (new \models\hacienda\HaciendaRepository())->encolarNota((int) ($nota['data']['idnota'] ?? 0), 'NC');
+                    } catch (\Throwable $e) {
+                        // La devolución y la nota interna ya están confirmadas.
+                    }
                 } else {
                     $result['nota_error'] = $nota['error'] ?? 'No se pudo generar la nota de crédito.';
                 }

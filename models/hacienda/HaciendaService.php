@@ -110,8 +110,17 @@ class HaciendaService
                     $estado = $con['ind_estado'] ?? '';
                     $this->repo->cerrarCola($item['idcola'], $estado === 'aceptado' ? 'completado' : 'error', $estado === 'aceptado' ? null : ('Hacienda: ' . $estado . ' ' . substr((string) ($con['mensaje'] ?? ''), 0, 500)));
                     $procesados[] = array('idcola' => (int) $item['idcola'], 'idfe' => $gen['idfe'], 'estado' => $estado);
+                } elseif ($item['tipo'] === 'NC' || $item['tipo'] === 'ND') {
+                    $nota = (int) $item['idnota_ref'];
+                    $gen = $this->generarNota($nota, $item['tipo']);
+                    $env = $this->enviar($gen['idfe']);
+                    if (empty($env['estado'])) throw new \RuntimeException($env['error'] ?? 'No se pudo enviar.');
+                    $con = $this->consultar($gen['idfe']);
+                    $estado = $con['ind_estado'] ?? '';
+                    $this->repo->cerrarCola($item['idcola'], $estado === 'aceptado' ? 'completado' : 'error', $estado === 'aceptado' ? null : ('Hacienda: ' . $estado . ' ' . substr((string) ($con['mensaje'] ?? ''), 0, 500)));
+                    $procesados[] = array('idcola' => (int) $item['idcola'], 'idfe' => $gen['idfe'], 'estado' => $estado);
                 } else {
-                    throw new \RuntimeException('La cola automática de notas se habilitará en la siguiente fase.');
+                    throw new \RuntimeException('Tipo de cola no soportado.');
                 }
             } catch (\Throwable $e) {
                 $this->repo->cerrarCola($item['idcola'], 'error', substr($e->getMessage(), 0, 1000));
