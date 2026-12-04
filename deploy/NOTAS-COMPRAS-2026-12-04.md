@@ -30,6 +30,7 @@ Archivos:
 - `sql/2026-12-04_multitienda-base.sql`
 - `sql/2026-12-04_hacienda-facturacion.sql`
 - `sql/2026-12-04_hacienda-cola.sql`
+- `sql/2026-12-04_hacienda-config-cabys.sql`
 - `sql/2026-12-04_limpieza-segura.sql` (manual, opcional)
 
 Aplicar en **todas las bases configuradas en `DB_NAME`**:

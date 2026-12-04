@@ -30,6 +30,39 @@ foreach ($certificados as $cert) {
                 <div class="card-body">
                     <form id="hdaConfigForm">
                         <div class="form-row">
+                            <div class="form-group col-md-5">
+                                <label>Razón social *</label>
+                                <input class="form-control form-control-sm" name="razon_social" value="<?= htmlspecialchars($config['razon_social'] ?? '', ENT_QUOTES, 'UTF-8') ?>" maxlength="150">
+                            </div>
+                            <div class="form-group col-md-3">
+                                <label>Cédula / identificación *</label>
+                                <input class="form-control form-control-sm" name="cedula_juridica" value="<?= htmlspecialchars($config['cedula_juridica'] ?? '', ENT_QUOTES, 'UTF-8') ?>" maxlength="50" placeholder="Ej. 3-102-809405">
+                            </div>
+                            <div class="form-group col-md-2">
+                                <label>Tipo ID</label>
+                                <select class="form-control form-control-sm" name="tipo_identificacion">
+                                    <?php foreach (array('01' => 'Física', '02' => 'Jurídica', '03' => 'DIMEX', '04' => 'NITE') as $cod => $nombre) : ?>
+                                        <option value="<?= $cod ?>" <?= (($config['tipo_identificacion'] ?? '') === $cod) ? 'selected' : '' ?>><?= $cod ?> - <?= $nombre ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-2">
+                                <label>Nombre comercial</label>
+                                <input class="form-control form-control-sm" name="nombre_comercial" value="<?= htmlspecialchars($config['nombre_comercial'] ?? '', ENT_QUOTES, 'UTF-8') ?>" maxlength="150">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-4">
+                                <label>Teléfono</label>
+                                <input class="form-control form-control-sm" name="telefono" value="<?= htmlspecialchars($config['telefono'] ?? '', ENT_QUOTES, 'UTF-8') ?>" maxlength="30">
+                            </div>
+                            <div class="form-group col-md-8">
+                                <label>Correo</label>
+                                <input type="email" class="form-control form-control-sm" name="correo" value="<?= htmlspecialchars($config['correo'] ?? '', ENT_QUOTES, 'UTF-8') ?>" maxlength="150">
+                            </div>
+                        </div>
+                        <div class="alert alert-light border py-2 small">Estos datos son los del emisor del comprobante. No dependen de que el sistema se llame Lumiere; cualquier contribuyente puede configurarse aquí.</div>
+                        <div class="form-row">
                             <div class="form-group col-md-4">
                                 <label>Ambiente</label>
                                 <select class="form-control form-control-sm" name="ambiente" id="hdaAmbiente">
@@ -175,7 +208,13 @@ foreach ($certificados as $cert) {
 
     <?php if (!empty($productos_sin_cabys)) : ?>
     <div class="card mb-3">
-        <div class="card-header"><strong>CABYS pendientes</strong> <small class="text-muted">Hacienda exige 13 dígitos por producto. Mientras no se complete, se usa un código genérico.</small></div>
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+            <div><strong>CABYS pendientes</strong> <small class="text-muted">Hacienda exige 13 dígitos por producto. Cada producto lleva un código; el catálogo sugiere el más probable.</small></div>
+            <div class="mt-1">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="hdaPreviewCabys"><i class="bi bi-search"></i> Vista previa</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="hdaAsignarCabys"><i class="bi bi-magic"></i> Asignar sugeridos</button>
+            </div>
+        </div>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-sm mb-0">

@@ -103,6 +103,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::post('/hacienda/certificado', 'haciendaController@subirCertificado');
     route::post('/hacienda/generar', 'haciendaController@generar');
     route::post('/hacienda/cabys', 'haciendaController@guardarCabys');
+    route::post('/hacienda/cabysSugeridos', 'haciendaController@cabysSugeridos');
     route::post('/hacienda/enviar', 'haciendaController@enviar');
     route::post('/hacienda/consultar', 'haciendaController@consultar');
     route::get('/hacienda/descargar', 'haciendaController@descargar');

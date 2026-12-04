@@ -28,6 +28,9 @@ class HaciendaRepository
         }
         $sql = "UPDATE fe_config SET ambiente = :ambiente, habilitado = :habilitado,
                 envio_manual = :manual, envio_automatico = :automatico,
+                razon_social = :razon_social, cedula_juridica = :cedula,
+                tipo_identificacion = :tipo_identificacion, nombre_comercial = :nombre_comercial,
+                telefono = :telefono, correo = :correo,
                 proveedor_sistemas = :proveedor, codigo_actividad = :actividad,
                 sucursal = :sucursal, terminal = :terminal,
                 provincia = :provincia, canton = :canton, distrito = :distrito, barrio = :barrio,
@@ -38,6 +41,12 @@ class HaciendaRepository
             ':habilitado' => !empty($data['habilitado']) ? 1 : 0,
             ':manual' => !empty($data['envio_manual']) ? 1 : 0,
             ':automatico' => !empty($data['envio_automatico']) ? 1 : 0,
+            ':razon_social' => trim((string) ($data['razon_social'] ?? '')) ?: null,
+            ':cedula' => trim((string) ($data['cedula_juridica'] ?? '')) ?: null,
+            ':tipo_identificacion' => trim((string) ($data['tipo_identificacion'] ?? '')) ?: null,
+            ':nombre_comercial' => trim((string) ($data['nombre_comercial'] ?? '')) ?: null,
+            ':telefono' => trim((string) ($data['telefono'] ?? '')) ?: null,
+            ':correo' => trim((string) ($data['correo'] ?? '')) ?: null,
             ':proveedor' => trim((string) ($data['proveedor_sistemas'] ?? 'Lumiere')) ?: 'Lumiere',
             ':actividad' => trim((string) ($data['codigo_actividad'] ?? '')),
             ':sucursal' => str_pad(trim((string) ($data['sucursal'] ?? '001')), 3, '0', STR_PAD_LEFT),
@@ -304,6 +313,62 @@ class HaciendaRepository
             "UPDATE fe_cola SET estado = :estado, ultimo_error = :error, procesado_el = NOW() WHERE idcola = :id",
             array(':estado' => $estado, ':error' => $error, ':id' => (int) $idcola)
         );
+    }
+
+    public function cabysSugeridos()
+    {
+        return $this->con->SQND("SELECT codigo, descripcion, categoria, palabras_clave, impuesto, orden
+            FROM cabys_sugeridos WHERE activo = 1 ORDER BY orden ASC, categoria ASC")['data'] ?? array();
+    }
+
+    public function sugerirCabys(array $producto, array $catalogo)
+    {
+        $texto = trim(preg_replace('/\s+/', ' ', $this->normalizar($producto['descripcion_short'] . ' ' . $producto['descripcion'] . ' ' . ($producto['marca'] ?? '') . ' ' . ($producto['estilo'] ?? ''))));
+        foreach ($catalogo as $item) {
+            foreach (explode(',', $item['palabras_clave']) as $palabra) {
+                $palabra = trim($this->normalizar($palabra));
+                if ($palabra === '') continue;
+                if (preg_match('/(^|\s)' . preg_quote($palabra, '/') . '(\s|$)/u', $texto)) return $item;
+            }
+        }
+        // Fallback general solo si la descripción parece prenda/accesorio.
+        if (preg_match('/(^|\s)(ropa|prenda|prendas|moda|vestir|chaleco|conjunto)(\s|$)/u', $texto)) {
+            foreach ($catalogo as $item) {
+                if (($item['categoria'] ?? '') === 'general') return $item;
+            }
+        }
+        return null;
+    }
+
+    public function asignarCabysSugeridos($aplicar = false, $limite = 500)
+    {
+        $catalogo = $this->cabysSugeridos();
+        $productos = $this->con->SQND("SELECT idproducto, codigo, descripcion, descripcion_short, marca, estilo
+            FROM producto WHERE (cabys IS NULL OR cabys = '') AND estado = 1 ORDER BY idproducto DESC LIMIT " . max(1, min(2000, (int) $limite)))['data'] ?? array();
+        $resultado = array();
+        foreach ($productos as $producto) {
+            $sug = $this->sugerirCabys($producto, $catalogo);
+            if (!$sug) continue;
+            $resultado[] = array(
+                'idproducto' => (int) $producto['idproducto'],
+                'codigo' => $producto['codigo'],
+                'producto' => $producto['descripcion_short'] ?: $producto['descripcion'],
+                'cabys' => $sug['codigo'],
+                'categoria' => $sug['categoria'],
+                'descripcion_cabys' => $sug['descripcion'],
+            );
+            if ($aplicar) {
+                $this->con->SQ("UPDATE producto SET cabys = :cabys WHERE idproducto = :id AND (cabys IS NULL OR cabys = '')", array(':cabys' => $sug['codigo'], ':id' => (int) $producto['idproducto']));
+            }
+        }
+        return $resultado;
+    }
+
+    public function normalizar($texto)
+    {
+        $texto = mb_strtolower((string) $texto, 'UTF-8');
+        $texto = strtr($texto, array('á'=>'a','é'=>'e','í'=>'i','ó'=>'o','ú'=>'u','ü'=>'u','ñ'=>'n'));
+        return preg_replace('/[^a-z0-9\s]+/', ' ', $texto);
     }
 
     public function productosSinCabys($limit = 20)

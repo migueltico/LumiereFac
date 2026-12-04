@@ -118,5 +118,47 @@
             .finally(function () { boton.disabled = false; });
     });
 
+    function cabysSugeridos(aplicar) {
+        const fd = new FormData();
+        if (aplicar) fd.append("aplicar", "1");
+        return post("/hacienda/cabysSugeridos", fd).then(function (r) {
+            if (!r.ok || !r.json.estado) throw new Error(r.json.error || "No se pudieron calcular los CABYS.");
+            return r.json;
+        });
+    }
+
+    $(document).on("click", "#hdaPreviewCabys", function () {
+        const boton = this;
+        boton.disabled = true;
+        cabysSugeridos(false).then(function (data) {
+            if (!data.total) {
+                aviso("CABYS", "No hay productos pendientes con sugerencia.", "info");
+                return;
+            }
+            const filas = data.data.slice(0, 8).map(function (x) {
+                return "<div class='text-left small'><strong>" + x.producto + "</strong><br>" + x.cabys + " · " + x.descripcion_cabys + "</div>";
+            }).join("<hr class='my-1'>");
+            Swal.fire({ title: data.total + " sugerencias", html: filas, width: 600, confirmButtonText: "Cerrar" });
+        }).catch(function (e) { aviso("CABYS", e.message, "error"); })
+          .finally(function () { boton.disabled = false; });
+    });
+
+    $(document).on("click", "#hdaAsignarCabys", function () {
+        const boton = this;
+        if (!window.Swal) { if (!confirm("¿Asignar CABYS sugeridos a los productos pendientes?")) return; }
+        const ejecutar = function () {
+            boton.disabled = true;
+            cabysSugeridos(true).then(function (data) {
+                aviso("CABYS", data.total + " productos actualizados.", "success");
+                recargar();
+            }).catch(function (e) { aviso("CABYS", e.message, "error"); })
+              .finally(function () { boton.disabled = false; });
+        };
+        if (window.Swal) {
+            Swal.fire({ title: "Asignar CABYS sugeridos", text: "Se asignarán códigos a los productos que no tengan CABYS. Revisalos después.", icon: "question", showCancelButton: true, confirmButtonText: "Asignar", cancelButtonText: "Cancelar" })
+                .then(function (r) { if (r.isConfirmed) ejecutar(); });
+        } else ejecutar();
+    });
+
     $(document).on("click", "#hdaRefrescar", function () { recargar(); });
 })(jQuery);

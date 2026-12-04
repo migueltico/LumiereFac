@@ -113,7 +113,12 @@ class HaciendaDocumentFactory
 
     private function emisor(array $f)
     {
-        $cedula = preg_replace('/\D+/', '', (string) ($f['cedula_juridica'] ?? ''));
+        $razon = trim((string) ($this->config['razon_social'] ?? '')) ?: ($f['razon_social'] ?: $f['nombre_local'] ?: 'Emisor');
+        $cedula = preg_replace('/\D+/', '', (string) (($this->config['cedula_juridica'] ?? '') ?: ($f['cedula_juridica'] ?? '')));
+        $tipo = trim((string) ($this->config['tipo_identificacion'] ?? ''));
+        if ($tipo === '') {
+            $tipo = strlen($cedula) === 9 ? '01' : (strlen($cedula) === 10 ? '02' : (strlen($cedula) >= 11 ? '03' : '01'));
+        }
         $otrasSenas = trim((string) ($this->config['otras_senas'] ?: ($f['emisor_direccion'] ?? '')));
         $ubicacion = null;
         if ($otrasSenas !== '') {
@@ -126,12 +131,12 @@ class HaciendaDocumentFactory
             );
         }
         return array(
-            'nombre' => $this->texto($f['razon_social'] ?: $f['nombre_local'] ?: 'Lumiere', 100, 5),
-            'nombreComercial' => $f['nombre_local'] ?: null,
-            'identificacion' => array('tipo' => strlen($cedula) === 9 ? '01' : '02', 'numero' => $cedula),
+            'nombre' => $this->texto($razon, 100, 5),
+            'nombreComercial' => trim((string) ($this->config['nombre_comercial'] ?? '')) ?: ($f['nombre_local'] ?: null),
+            'identificacion' => array('tipo' => $tipo, 'numero' => $cedula),
             'ubicacion' => $ubicacion,
-            'telefono' => preg_replace('/\D+/', '', (string) ($f['emisor_telefono'] ?? '')),
-            'correoElectronico' => $this->email($f['correo_info'] ?: $f['correo_venta'] ?: ''),
+            'telefono' => preg_replace('/\D+/', '', (string) (($this->config['telefono'] ?? '') ?: ($f['emisor_telefono'] ?? ''))),
+            'correoElectronico' => $this->email(($this->config['correo'] ?? '') ?: ($f['correo_info'] ?: $f['correo_venta'] ?? '')),
         );
     }
 

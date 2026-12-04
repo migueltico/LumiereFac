@@ -23,6 +23,50 @@ de estado. El XML se genera desde las facturas/notas existentes de Lumiere.
 - Migraciones:
   - `sql/2026-12-04_hacienda-facturacion.sql`
   - `sql/2026-12-04_hacienda-cola.sql`
+  - `sql/2026-12-04_hacienda-config-cabys.sql`
+
+## Configuración independiente del emisor
+
+La pantalla **Facturación → Hacienda** no está atada a Lumiere. Ahí se configuran:
+
+- Razón social y cédula del emisor.
+- Tipo de identificación (física, jurídica, DIMEX, NITE).
+- Nombre comercial.
+- Teléfono y correo.
+- Actividad económica.
+- Provincia, cantón, distrito, barrio y otras señas.
+- Ambiente de pruebas o producción.
+- Usuario y contraseña ATV.
+- Certificado `.p12` y PIN.
+- Envío manual o automático.
+
+El módulo usa esos datos para el emisor. Los datos generales de la tienda solo
+sirven como respaldo si algún campo fiscal está vacío.
+
+## CABYS sugeridos
+
+Se cargaron códigos reales del catálogo CABYS de Hacienda para este tipo de
+tienda, no códigos inventados. El catálogo incluye:
+
+- Blusas, camisetas, camisas.
+- Pantalones, faldas, vestidos.
+- Fajas, faja braga, faja sostén y corsés.
+- Cinturones, bolsos, carteras, gorras y bufandas.
+- Calzado y calzado tipo tenis.
+- Prendas y accesorios de vestir en general.
+
+**Un producto lleva un código CABYS.** El catálogo puede tener varios códigos
+para una misma categoría (por ejemplo, blusa normal, blusa escolar o blusa
+n.c.p.); el sistema sugiere el más probable y el usuario puede corregirlo.
+
+La pantalla tiene:
+
+- **Vista previa**: muestra qué código sugeriría a cada producto sin modificar
+  nada.
+- **Asignar sugeridos**: asigna los códigos a productos que no tengan CABYS.
+
+La asignación es revisable. No se ejecutó masivamente en las pruebas para no
+modificar los 4.532 productos de la copia local sin revisión.
 
 ## Cómo se usa
 

@@ -35,6 +35,7 @@ class haciendaController
             'certificados' => $repo->certificados(),
             'documentos' => $repo->documentos(150),
             'productos_sin_cabys' => $repo->productosSinCabys(12),
+            'total_cabys_sugeridos' => count($repo->cabysSugeridos()),
         ));
     }
 
@@ -89,6 +90,20 @@ class haciendaController
             $result = $repo->guardarCabysProducto((int) ($_POST['idproducto'] ?? 0), (string) ($_POST['cabys'] ?? ''));
             if (($result['error'] ?? '00000') !== '00000') throw new \RuntimeException($result['error'] ?? 'No se pudo guardar el CABYS.');
             echo json_encode(array('estado' => true));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
+    }
+
+    public function cabysSugeridos()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $aplicar = !empty($_POST['aplicar']);
+            $resultado = (new HaciendaRepository())->asignarCabysSugeridos($aplicar);
+            echo json_encode(array('estado' => true, 'aplicado' => $aplicar, 'total' => count($resultado), 'data' => array_slice($resultado, 0, 100)));
         } catch (\Throwable $e) {
             http_response_code(422);
             echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
