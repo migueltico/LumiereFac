@@ -28,12 +28,14 @@ class adminController extends view
 
     public function indexGastos($var)
     {
+        if (!$this->tienePermisoAdmin('gastos_modulo')) { $this->denyAdmin(); return; }
         $gastos = admin::getGastos();
         $data = $gastos['data'];
         view::renderElement('gastos/gastos', $data);
     }
     public function indexCategoriaPrecios($var)
     {
+        if (!$this->tienePermisoAdmin('catpre_modulo')) { $this->denyAdmin(); return; }
         $cat_precios = admin::getCategoriaPrecios();
         $icon = help::icon();
         $data["icons"] =  $icon['icons'];
@@ -42,6 +44,7 @@ class adminController extends view
     }
     public function general($var)
     {
+        if (!$this->tienePermisoAdmin('general_modulo')) { $this->denyAdmin(); return; }
         $general = admin::getGeneralInfo();
         $icon = help::icon();
         $data = $general['data']; // se pone de primero para que las variables se creen en el primer nivel
@@ -117,6 +120,7 @@ class adminController extends view
 
     public function descuentos($var)
     {
+        if (!$this->tienePermisoAdmin('descuento_modulo')) { $this->denyAdmin(); return; }
         $descuentos = admin::descuentos();
         $icon = help::icon();
         $data['data'] = $descuentos['data']; // se pone de primero para que las variables se creen en el primer nivel
@@ -125,6 +129,7 @@ class adminController extends view
     }
     public function ofertas($var)
     {
+        if (!$this->tienePermisoAdmin('ofertas_modulo')) { $this->denyAdmin(); return; }
         $ofertas = admin::getAllOfertas();
         $icon = help::icon();
         $data['data'] = $ofertas['data']; // se pone de primero para que las variables se creen en el primer nivel
@@ -269,6 +274,7 @@ class adminController extends view
 
     public function descuentosPorLote($var)
     {
+        if (!$this->tienePermisoAdmin('descuento_lote_modulo')) { $this->denyAdmin(); return; }
         $descuentos = admin::descuentos();
         $icon = help::icon();
         $data['data'] = $descuentos['data']; // se pone de primero para que las variables se creen en el primer nivel
@@ -277,6 +283,7 @@ class adminController extends view
     }
     public function indexCategoriasTallas($var)
     {
+        if (!$this->tienePermisoAdmin('cattalla_modulo')) { $this->denyAdmin(); return; }
         $getTallas = admin::getTallas();
         $getCategorias = admin::getCategorias();
         $icon = help::icon();
@@ -305,13 +312,27 @@ class adminController extends view
     }
     public function saveGastos()
     {
-        $total = (float) 0.00;
-        $gastos = explode(",", $_POST['gastos']);
-        foreach ($gastos as $key => $value) {
-            $value = explode(":", $value);
-            $total = (float) $total + (float) $value[1];
+        if (!$this->tienePermisoAdmin('gastos_guardar')) { $this->denyAdmin(); return; }
+        $gastosRaw = (string) ($_POST['gastos'] ?? '');
+        $total = 0.0;
+        foreach (explode(",", $gastosRaw) as $item) {
+            $partes = explode(":", $item);
+            if (count($partes) < 2) {
+                http_response_code(422);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(array('error' => true, 'msg' => 'Formato de gastos inválido.'));
+                return;
+            }
+            $monto = (float) $partes[1];
+            if ($monto < 0 || !is_numeric(trim($partes[1]))) {
+                http_response_code(422);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(array('error' => true, 'msg' => 'Monto de gasto inválido.'));
+                return;
+            }
+            $total += $monto;
         }
-        $data[':gastos'] = $_POST['gastos'];
+        $data[':gastos'] = $gastosRaw;
         $data[':total'] = $total;
         $data[':iduser'] = $_SESSION['id'];
         $result = admin::setGastos($data);
@@ -320,6 +341,7 @@ class adminController extends view
     }
     public function editCategorias()
     {
+        if (!$this->tienePermisoAdmin('cattalla_editar')) { $this->denyAdmin(); return; }
         $data[':categoria'] = $_POST['categoria'];
         $data[':id'] = $_POST['id'];
         $result = admin::editCategorias($data);
@@ -328,6 +350,7 @@ class adminController extends view
     }
     public function editTallas()
     {
+        if (!$this->tienePermisoAdmin('cattalla_editar')) { $this->denyAdmin(); return; }
         $data[':id'] = $_POST['id'];
         $data[':descripcion'] = $_POST['descripcion'];
         $data[':talla'] = $_POST['talla'];
@@ -337,7 +360,7 @@ class adminController extends view
     }
     public function AddCategoriaPrecios()
     {
-
+        if (!$this->tienePermisoAdmin('catpre_crear')) { $this->denyAdmin(); return; }
         $data[':descripcion'] = $_POST['descripcion'];
         $data[':factor'] = $_POST['factor'];
         $data[':iduser'] = $_SESSION['id'];
@@ -347,6 +370,7 @@ class adminController extends view
     }
     public function AddCategoria()
     {
+        if (!$this->tienePermisoAdmin('cattalla_crear')) { $this->denyAdmin(); return; }
         $data[':categoria'] = $_POST['categoria'];
         $result = admin::AddCategoria($data);
         header('Content-Type: application/json');
@@ -354,6 +378,7 @@ class adminController extends view
     }
     public function AddTalla()
     {
+        if (!$this->tienePermisoAdmin('cattalla_crear')) { $this->denyAdmin(); return; }
         $data[':descripcion'] = $_POST['descripcion'];
         $data[':talla'] = $_POST['talla'];
         $result = admin::AddTalla($data);
@@ -362,6 +387,7 @@ class adminController extends view
     }
     public function EditCategoriaPrecios()
     {
+        if (!$this->tienePermisoAdmin('catpre_editar')) { $this->denyAdmin(); return; }
         $data[':id'] = $_POST['id'];
         $data[':descripcion'] = $_POST['descripcion'];
         $data[':factor'] = $_POST['factor'];
@@ -372,6 +398,7 @@ class adminController extends view
     }
     public function DeleteCategoriaPrecios()
     {
+        if (!$this->tienePermisoAdmin('catpre_eliminar')) { $this->denyAdmin(); return; }
         $data[':id'] = $_POST['id'];
         $result = admin::DeleteCategoriaPrecios($data);
         header('Content-Type: application/json');
