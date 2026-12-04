@@ -4,7 +4,7 @@
     use config\view;
 
     $info = $data['data'];
-    $hoy = date("Y-m-d H:i:s");
+    $hoy = date("d/m/Y h:i A");
     $generator = new Picqer\Barcode\BarcodeGeneratorSVG();
     $HasDescuento = false;
     $HasIva = false;

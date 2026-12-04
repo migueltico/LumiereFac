@@ -1,7 +1,7 @@
 <div class="hoja">
     <?php
     $info = $Sucursal;
-    $hoy = date("Y-m-d H:i:s");
+    $hoy = date("d/m/Y h:i A");
     $generator = new Picqer\Barcode\BarcodeGeneratorSVG();
     $HasDescuento = false;
     $HasIva = false;
@@ -19,7 +19,7 @@
         <p class=" col-12 text-left colFac" style="font-size: 1.1rem;">Cliente: <?= htmlspecialchars((string) $nameCliente, ENT_QUOTES, 'UTF-8') ?> </p>
         <p class="col-12 text-left colFac" style="font-size: 1.1rem;">Cajero: <?= htmlspecialchars((string) $nameVendedor, ENT_QUOTES, 'UTF-8') ?> </p>
         <p class="col-12 text-left colFac" style="font-size: 1.1rem;">Tipo Doc: Tiquete </p>
-        <p class="col-12 text-left colFac" style="font-size: 1.1rem;">Fac:&nbsp; <?= $factura['fac'] ?> &nbsp;&nbsp;&nbsp;&nbsp;<?= $fecha ?> </p>
+        <p class="col-12 text-left colFac" style="font-size: 1.1rem;">Fac:&nbsp; <?= $factura['fac'] ?> &nbsp;&nbsp;&nbsp;&nbsp;<?= !empty($fecha) ? date('d/m/Y h:i A', strtotime($fecha)) : '' ?> </p>
     </div>
     <br>
     <div class="row col">

@@ -419,7 +419,7 @@ class facturacionModel
         $con = new conexion();
         $fac = (int) $fac;
         $header = $con->SQR_ONEROW_PARAMS(
-            "SELECT *, DATE_FORMAT(f.fecha,'%d-%m-%Y') fechaFormat, DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 15 DAY),'%d-%m-%Y') AS fecha_final
+            "SELECT *, DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') fechaFormat, DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 15 DAY),'%d-%m-%Y') AS fecha_final
              FROM facturas f
              INNER JOIN cliente c ON c.idcliente = f.idcliente
              WHERE consecutivo = :fac",
@@ -700,9 +700,9 @@ class facturacionModel
         $nameRol = strtoupper($_SESSION['rolname']);
         $find   = 'ADMIN';
         $pos = strpos($nameRol, $find);
-        $sql  = "SELECT f.*, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat, c.nombre cliente FROM facturas f LEFT JOIN cliente c on c.idcliente = f.idcliente WHERE formatDate BETWEEN '$start' AND '$end' AND idusuario = $iduser AND f.estado <> '2' ORDER BY consecutivo DESC";
-        $sql1 = "SELECT f.*, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat, c.nombre cliente FROM facturas f LEFT JOIN cliente c on c.idcliente = f.idcliente WHERE formatDate BETWEEN '$start' AND '$end' AND f.estado <> '2' ORDER BY consecutivo DESC";
-        $sql2 = "SELECT f.*, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat, c.nombre cliente FROM facturas f LEFT JOIN cliente c on c.idcliente = f.idcliente WHERE formatDate BETWEEN '$start' AND '$end' AND idusuario = $iduser AND f.estado <> '2' ORDER BY consecutivo DESC";
+        $sql  = "SELECT f.*, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat, c.nombre cliente FROM facturas f LEFT JOIN cliente c on c.idcliente = f.idcliente WHERE formatDate BETWEEN '$start' AND '$end' AND idusuario = $iduser AND f.estado <> '2' ORDER BY consecutivo DESC";
+        $sql1 = "SELECT f.*, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat, c.nombre cliente FROM facturas f LEFT JOIN cliente c on c.idcliente = f.idcliente WHERE formatDate BETWEEN '$start' AND '$end' AND f.estado <> '2' ORDER BY consecutivo DESC";
+        $sql2 = "SELECT f.*, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat, c.nombre cliente FROM facturas f LEFT JOIN cliente c on c.idcliente = f.idcliente WHERE formatDate BETWEEN '$start' AND '$end' AND idusuario = $iduser AND f.estado <> '2' ORDER BY consecutivo DESC";
         if ($pos === false) {
             $sql = $sql2;
         } else {
@@ -726,7 +726,7 @@ class facturacionModel
                     $factura['details'] = $detalis['data'];
                 }
                 if ($tipo == 3) {
-                    $recibosList = $con->SQND("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat,  (SELECT SUM(r2.abono) FROM recibos AS r2 WHERE idfactura =$id ) AS fullAbono  FROM recibos r WHERE r.idfactura =$id");
+                    $recibosList = $con->SQND("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat,  (SELECT SUM(r2.abono) FROM recibos AS r2 WHERE idfactura =$id ) AS fullAbono  FROM recibos r WHERE r.idfactura =$id");
                     $factura['fullAbono'] = $recibosList['data'][0]['fullAbono'];
                     $factura['recibos'] = $recibosList['data'];
                 }
@@ -739,7 +739,7 @@ class facturacionModel
     {
         $con = new conexion();
         $iduser = $_SESSION['id'];
-        $header = $con->SPCALL("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat, fecha FROM facturas  WHERE  idusuario = $iduser AND tipo <> 3 ORDER BY consecutivo DESC LIMIT 100");
+        $header = $con->SPCALL("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat, fecha FROM facturas  WHERE  idusuario = $iduser AND tipo <> 3 ORDER BY consecutivo DESC LIMIT 100");
         $data = array();
         if ($header['rows'] > 0) {
             foreach ($header['data'] as $factura) {
@@ -753,7 +753,7 @@ class facturacionModel
                     $factura['details'] = $detalis['data'];
                 }
                 if ($tipo == 3) {
-                    $recibosList = $con->SQND("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat,  (SELECT SUM(r2.abono) FROM recibos AS r2 WHERE idfactura =$id ) AS fullAbono  FROM recibos r WHERE r.idfactura =$id");
+                    $recibosList = $con->SQND("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat,  (SELECT SUM(r2.abono) FROM recibos AS r2 WHERE idfactura =$id ) AS fullAbono  FROM recibos r WHERE r.idfactura =$id");
                     $factura['fullAbono'] = $recibosList['data'][0]['fullAbono'];
                     $factura['recibos'] = $recibosList['data'];
                 }
@@ -766,7 +766,7 @@ class facturacionModel
     {
         $con = new conexion();
         $iduser = $_SESSION['id'];
-        $header = $con->SPCALL("SELECT f.*, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat, fecha, c.nombre cliente FROM facturas as f
+        $header = $con->SPCALL("SELECT f.*, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat, fecha, c.nombre cliente FROM facturas as f
         LEFT JOIN cliente c ON c.idcliente = f.idcliente 
         WHERE consecutivo = $fac");
         $data = array();
@@ -784,7 +784,7 @@ class facturacionModel
                     $factura['details'] = $detalis['data'];
                 }
                 if ($tipo == 3) {
-                    $recibosList = $con->SQND("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat,  (SELECT SUM(r2.abono) FROM recibos AS r2 WHERE idfactura =$id ) AS fullAbono  FROM recibos r WHERE r.idfactura =$id");
+                    $recibosList = $con->SQND("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat,  (SELECT SUM(r2.abono) FROM recibos AS r2 WHERE idfactura =$id ) AS fullAbono  FROM recibos r WHERE r.idfactura =$id");
                     $factura['fullAbono'] = $recibosList['data'][0]['fullAbono'];
                     $factura['recibos'] = $recibosList['data'];
                 }
@@ -797,7 +797,7 @@ class facturacionModel
     {
         $con = new conexion();
         $iduser = $_SESSION['id'];
-        $header = $con->SPCALL("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat, DATE_FORMAT(DATE_ADD(fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final FROM facturas  WHERE idusuario=$iduser AND tipo = 3 ORDER BY consecutivo DESC LIMIT 100");
+        $header = $con->SPCALL("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat, DATE_FORMAT(DATE_ADD(fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final FROM facturas  WHERE idusuario=$iduser AND tipo = 3 ORDER BY consecutivo DESC LIMIT 100");
         $data = array();
         if ($header['rows'] > 0) {
             foreach ($header['data'] as $factura) {
@@ -808,7 +808,7 @@ class facturacionModel
                     $factura['details'] = $detalis['data'];
                 }
                 if ($tipo == 3) {
-                    $recibosList = $con->SQND("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat,  (SELECT SUM(r2.abono) FROM recibos AS r2 WHERE idfactura =$id ) AS fullAbono  FROM recibos r WHERE r.idfactura =$id");
+                    $recibosList = $con->SQND("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat,  (SELECT SUM(r2.abono) FROM recibos AS r2 WHERE idfactura =$id ) AS fullAbono  FROM recibos r WHERE r.idfactura =$id");
                     $factura['fullAbono'] = $recibosList['data'][0]['fullAbono'];
                     $factura['recibos'] = $recibosList['data'];
                 }
@@ -820,7 +820,7 @@ class facturacionModel
     public static function getPendingFac()
     {
         $con = new conexion();
-        $data = $con->SPCALL("SELECT f.idfactura,f.consecutivo,DATE_FORMAT(f.fecha,'%d-%m-%Y') as fecha,f.tipo, c.nombre,f.total,f.estado AS fac_estado,IF(SUM(f.efectivo + f.tarjeta + f.transferencia + f.sinpe + COALESCE(f.multipago_total, 0)) = 0, 0, 1) AS cancelado 
+        $data = $con->SPCALL("SELECT f.idfactura,f.consecutivo,DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') as fecha,f.tipo, c.nombre,f.total,f.estado AS fac_estado,IF(SUM(f.efectivo + f.tarjeta + f.transferencia + f.sinpe + COALESCE(f.multipago_total, 0)) = 0, 0, 1) AS cancelado 
                             FROM  facturas AS f INNER JOIN cliente AS c ON c.idcliente = f.idcliente 
                             WHERE f.estado = 0 AND NOT(f.tipo= 1) GROUP BY f.consecutivo ORDER BY f.tipo DESC
         ");
@@ -1276,7 +1276,7 @@ class facturacionModel
     {
         $con = new conexion();
         return $con->SQND_PARAMS(
-            "SELECT DATE_FORMAT(f.fecha,'%d-%m-%Y') as fecha,
+            "SELECT DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') as fecha,
                     DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final,
                     f.consecutivo, f.total, f.idcliente, f.idusuario,
                     COALESCE(SUM(r.abono), 0) AS abonado
@@ -1290,7 +1290,7 @@ class facturacionModel
     public static function getApartadoSaldoHasClientByFac($idfactura)
     {
         $con = new conexion();
-        $query = "SELECT DATE_FORMAT(f.fecha,'%d-%m-%Y') as fecha,
+        $query = "SELECT DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') as fecha,
                         DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final,
                         f.consecutivo,
                         f.total,
@@ -1347,7 +1347,7 @@ class facturacionModel
         $total = (int) ($cuenta['data']['total'] ?? 0);
         $limit = max(1, min(100, (int) $limit));
         $offset = max(0, (int) $offset);
-        $sql = "SELECT f.idfactura, f.consecutivo, DATE_FORMAT(f.fecha,'%d-%m-%Y') AS fecha,
+        $sql = "SELECT f.idfactura, f.consecutivo, DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') AS fecha,
                        f.tipo, c.nombre, f.total, f.estado AS fac_estado,
                        IF((f.efectivo + f.tarjeta + f.transferencia + f.sinpe + COALESCE(f.multipago_total, 0)) = 0, 0, 1) AS cancelado"
             . $where . " ORDER BY f.tipo DESC, f.consecutivo DESC LIMIT $limit OFFSET $offset";
@@ -1383,7 +1383,7 @@ class facturacionModel
         $total = (int) ($cuenta['data']['total'] ?? 0);
         $limit = max(1, min(100, (int) $limit));
         $offset = max(0, (int) $offset);
-        $sql = "SELECT f.*, DATE_FORMAT(f.fecha,'%d-%m-%Y') fechaFormat, c.nombre cliente"
+        $sql = "SELECT f.*, DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') fechaFormat, c.nombre cliente"
             . $where . " ORDER BY f.consecutivo DESC LIMIT $limit OFFSET $offset";
         $header = $con->SQND_PARAMS($sql, $params);
         $data = array();
@@ -1401,7 +1401,7 @@ class facturacionModel
             $factura['details'] = $detalles['data'];
             if ((int) $factura['tipo'] === 3) {
                 $recibos = $con->SQND_PARAMS(
-                    "SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat,
+                    "SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat,
                             (SELECT SUM(r2.abono) FROM recibos r2 WHERE r2.idfactura = :id) AS fullAbono
                      FROM recibos r WHERE r.idfactura = :id",
                     array(':id' => $id)
@@ -1445,7 +1445,7 @@ class facturacionModel
         $total = (int) ($cuenta['data']['total'] ?? 0);
         $limit = max(1, min(100, (int) $limit));
         $offset = max(0, (int) $offset);
-        $sql = "SELECT f.*, c.nombre cliente, DATE_FORMAT(f.fecha,'%d-%m-%Y') fechaFormat,
+        $sql = "SELECT f.*, c.nombre cliente, DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') fechaFormat,
                        DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final,
                        COALESCE((SELECT SUM(r.abono) FROM recibos r WHERE r.idfactura = f.consecutivo), 0) AS fullAbono"
             . $where . " ORDER BY f.consecutivo DESC LIMIT $limit OFFSET $offset";
@@ -1463,7 +1463,7 @@ class facturacionModel
             );
             $factura['details'] = $detalles['data'];
             $recibos = $con->SQND_PARAMS(
-                "SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y') fechaFormat FROM recibos WHERE idfactura = :id",
+                "SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat FROM recibos WHERE idfactura = :id",
                 array(':id' => $id)
             );
             $factura['recibos'] = $recibos['data'];
@@ -1490,7 +1490,7 @@ class facturacionModel
         $total = (int) ($cuenta['data']['total'] ?? 0);
         $limit = max(1, min(100, (int) $limit));
         $offset = max(0, (int) $offset);
-        $sql = "SELECT f.*, DATE_FORMAT(f.fecha,'%d-%m-%Y') fechaFormat, c.nombre cliente"
+        $sql = "SELECT f.*, DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') fechaFormat, c.nombre cliente"
             . $where . " ORDER BY f.consecutivo DESC LIMIT $limit OFFSET $offset";
         $header = $con->SQND_PARAMS($sql, $params);
         $data = array();

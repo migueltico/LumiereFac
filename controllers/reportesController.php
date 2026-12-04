@@ -187,7 +187,9 @@ class reportesController extends view
 
         //CELLS VALUE
         $spreadsheet->getActiveSheet()->setCellValue('A' . $row, $rows['caja']);
-        $spreadsheet->getActiveSheet()->setCellValue('B' . $row, $rows['fechaTime'] ?? $rows['fecha']);
+        $fechaHora = $rows['fechaTime'] ?? $rows['fecha'];
+        $fechaHora = !empty($fechaHora) ? date('d/m/Y h:i A', strtotime($fechaHora)) : '';
+        $spreadsheet->getActiveSheet()->setCellValue('B' . $row, $fechaHora);
         $spreadsheet->getActiveSheet()->setCellValue('C' . $row, $rows['docNum']);
         $spreadsheet->getActiveSheet()->setCellValue('D' . $row, $rows['doc']);
         $spreadsheet->getActiveSheet()->setCellValue('E' . $row, $rows['tipoDoc']);

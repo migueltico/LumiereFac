@@ -33,10 +33,10 @@ $columnas = $mostrarTotal ? 12 : 11;
                 <?php foreach ($cajaslast as $caja) : ?>
                     <?php
                     $fechaApertura = !empty($caja['fecha_apertura'])
-                        ? date("d-M-Y H:i", strtotime($caja['fecha_apertura']))
+                        ? date("d-M-Y h:i A", strtotime($caja['fecha_apertura']))
                         : (!empty($caja['fecha_init']) ? date("d-M-Y", strtotime($caja['fecha_init'])) : '');
                     $fechaCierre = !empty($caja['fecha_cierre'])
-                        ? date("d-M-Y H:i", strtotime($caja['fecha_cierre']))
+                        ? date("d-M-Y h:i A", strtotime($caja['fecha_cierre']))
                         : '—';
                     $timestamp = !empty($caja['fecha_apertura'])
                         ? strtotime($caja['fecha_apertura'])

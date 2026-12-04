@@ -41,7 +41,7 @@
                     <td scope="row" style="text-align: left;font-weight:600">#Caja: <?= $rows['rows'][0]["caja"] ?></td>
                     <td colspan="1" scope="row" style="text-align: left;"></td>
                     <td colspan="3" scope="row" style="text-align: left;"></td>
-                    <td colspan="3" scope="row" style="text-align: left;font-weight:600">Fecha: <?= !empty($rows['rows'][0]['fechaTime']) ? date('d-m-Y H:i', strtotime($rows['rows'][0]['fechaTime'])) : $rows['rows'][0]['fecha'] ?></td>
+                    <td colspan="3" scope="row" style="text-align: left;font-weight:600">Fecha: <?= !empty($rows['rows'][0]['fechaTime']) ? date('d-m-Y h:i A', strtotime($rows['rows'][0]['fechaTime'])) : $rows['rows'][0]['fecha'] ?></td>
                 </tr>
                 <?php
                 $total_diarioRow = 0;
@@ -86,7 +86,7 @@
                     <tr style="border: none;">
 
                         <td scope="row" style="text-align: left;"><?= h::maskFormat('##########', $rows["docNum"]) ?></td>
-                        <td scope="row" style="text-align: left;"><?= !empty($rows["fechaTime"]) ? date('d-m-Y H:i', strtotime($rows["fechaTime"])) : $rows["fecha"] ?></td>
+                        <td scope="row" style="text-align: left;"><?= !empty($rows["fechaTime"]) ? date('d-m-Y h:i A', strtotime($rows["fechaTime"])) : $rows["fecha"] ?></td>
                         <td scope="row" style="text-align: left;text-transform:capitalize;"><?= strtolower($rows["doc"]) ?></td>
                         <td scope="row" style="text-align: left;"><?= $rows["tipoDoc"] ?></td>
                         <!-- <td scope="row" style="text-align: center;"><?php //$tipoPago == "" ? "Sin abono" : $tipoPago
