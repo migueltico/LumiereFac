@@ -26,10 +26,40 @@ function limpiarIdFactura() {
 	localStorage.removeItem("fac_request_id");
 }
 
+let factEmptyObserver = null;
+
+function actualizarEstadoTablaFactura() {
+	const tbody = document.getElementById("appendItemRowProduct");
+	const vacio = document.getElementById("factTableEmpty");
+	if (!tbody || !vacio) return;
+	const tieneFilas = tbody.children.length > 0;
+	vacio.classList.toggle("d-none", tieneFilas);
+	vacio.setAttribute("aria-hidden", tieneFilas ? "true" : "false");
+}
+
+function inicializarEstadoTablaFactura() {
+	const tbody = document.getElementById("appendItemRowProduct");
+	const vacio = document.getElementById("factTableEmpty");
+	if (!tbody || !vacio) return;
+	if (factEmptyObserver) {
+		factEmptyObserver.disconnect();
+	}
+	factEmptyObserver = new MutationObserver(actualizarEstadoTablaFactura);
+	factEmptyObserver.observe(tbody, { childList: true });
+	actualizarEstadoTablaFactura();
+}
+
+document.addEventListener("pagina:cargada", function () {
+	if (document.getElementById("appendItemRowProduct")) {
+		inicializarEstadoTablaFactura();
+	}
+});
+
 $("document").ready(function () {
 	localStorage.setItem("fac_active_btn", 0);
 	// El token vive solo en esta página: cada venta nueva recibe uno nuevo.
 	localStorage.removeItem("fac_request_id");
+	inicializarEstadoTablaFactura();
 });
 $("#bodyContent").on("click", "#rePrintFactBtn", function (e) {
 	fetch("/facturacion/getlast/prints", {
@@ -997,7 +1027,7 @@ $("#bodyContent").on("click", "#group_type_fac .tipo-opcion", function (e) {
 	}
 	if (abono) {
 		let wrapperAbono = document.getElementById("ckAbonoSwWrapper");
-		wrapperAbono.style.display = "block";
+		wrapperAbono.style.display = "flex";
 	} else {
 		wrapperAbono.style.display = "none";
 		apartadosWrapper.style.display = "none";
@@ -1767,6 +1797,7 @@ $(window).keypress(function (e) {
 
 		let element = document.getElementById("SearchProductInputCtrlQ");
 		element.focus();
+		SearchProductModalFact("", 1);
 	}
 });
 $("#bodyContent").on("click", "#btnCodigoBarrasModal", function (e) {
@@ -1776,6 +1807,7 @@ $("#bodyContent").on("click", "#btnCodigoBarrasModal", function (e) {
 
 	let element = document.getElementById("SearchProductInputCtrlQ");
 	element.focus();
+	SearchProductModalFact("", 1);
 });
 $("#bodyContent").on("blur", ".cantInputFact", function (e) {
 	if (this.value < 1) {
@@ -2491,6 +2523,8 @@ $("#bodyContent").on("click", ".codeToAddInputSearchClientCard", function (e) {
 });
 $("#bodyContent").on("click", "#fac_cliente", function (e) {
 	clearBodySearchClient();
+	// Carga la primera página en cuanto se abre el buscador.
+	searchClient("", 1);
 });
 $("#bodyContent").on("blur", "#precioEnvio", function (e) {
 	getSubTotalAndTotal();
@@ -3727,6 +3761,7 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 	});
 	$(document).ready(inicializarCajas);
 })();
+
 
 
 

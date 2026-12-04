@@ -11,6 +11,7 @@ use models\clientesModel as cliente;
 use controllers\uploadsController as upload;
 //Funciones de ayuda
 use config\helper as help;
+use config\cache;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 
@@ -82,7 +83,12 @@ class clientesController extends view
     }
     public function searchClient()
     {
-        $clientes = cliente::searchClient($_POST['toSearch'], $_POST['initLimit']);
+        $busqueda = trim((string) ($_POST['toSearch'] ?? ''));
+        $pagina = max(1, (int) ($_POST['initLimit'] ?? 1));
+        $clave = 'modal:clientes:' . md5(($_SESSION['db'] ?? 'default') . '|' . $busqueda . '|' . $pagina);
+        $clientes = cache::remember($clave, cache::MODAL_TTL, function () use ($busqueda, $pagina) {
+            return cliente::searchClient($busqueda, $pagina);
+        });
         header('Content-Type: application/json');
         echo json_encode($clientes);
     }

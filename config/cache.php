@@ -15,6 +15,7 @@ class cache
     public const CAJAS_TTL = 7200;       // 2 horas
     public const PENDIENTES_TTL = 21600; // 6 horas
     public const APARTADOS_TTL = 86400;  // 1 día
+    public const MODAL_TTL = 300;        // 5 minutos para buscadores de modales
 
     private static function dir(): string
     {

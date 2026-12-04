@@ -661,6 +661,9 @@ function EditarDescuento() {
 		})
 }
 
+$('#SearchProductModalGeneral').on('shown.bs.modal', function () {
+    SearchProductModalGeneral("", 1)
+})
 function SearchProductModalGeneral(toSearch, page) {
 	let formData = new FormData()
 	let initLimit = page

@@ -64,56 +64,69 @@
                                 </button>
                             </div>
                             <div class="tipo-venta-extras">
-                                <div class="custom-control custom-switch" style="display: none;" id="ckAbonoSwWrapper">
-                                    <input type="checkbox" class="custom-control-input" id="ckAbonoSw">
-                                    <label class="custom-control-label" for="ckAbonoSw">Abono</label>
-                                </div>
                                 <div class="custom-control custom-switch" id="ckCambiosWrapper">
                                     <input type="checkbox" class="custom-control-input" id="ckCambios">
                                     <label class="custom-control-label" for="ckCambios">Cambio o devoluciones</label>
                                 </div>
+                                <div class="custom-control custom-switch" style="display: none;" id="ckAbonoSwWrapper">
+                                    <input type="checkbox" class="custom-control-input" id="ckAbonoSw">
+                                    <label class="custom-control-label" for="ckAbonoSw">Abono</label>
+                                </div>
                             </div>
                         </div>
-                        <div class="input-group mb-3 mt-3" id="apartadosWrapper" style="display: none;">
-                            <div class="input-group-prepend">
-                                <button class="btn btn-outline-secondary" data-factura='0' id="btnMakeAbono" type="button">Apartados <?= $icons['eye'] ?></button>
-                            </div>
-                            <select class="custom-select" id="apartadosSelect">
-                            </select>
-                        </div>
-                        <div class="input-group mb-3 mt-3" id="precioEnvioWrapper" style="display: none;max-width:300px">
-                            <div class="input-group mb-3">
+
+                        <div class="envio-panel" id="precioEnvioWrapper" style="display: none;">
+                            <label for="precioEnvio">Costo de envío</label>
+                            <div class="input-group">
                                 <div class="input-group-prepend">
-                                    <label class="btn btn-outline-secondary" type="button" id="fac_fecha">Precio Envio</label>
+                                    <span class="input-group-text">₡</span>
                                 </div>
                                 <input type="text" class="form-control text-right" id="precioEnvio" value="0.00">
                             </div>
                         </div>
-                        <div id="groupCambiosBtn" class="form-group p-2 pr-4 pt-3 mr-3 mt-3" style="display: none;">
-                            <div class="input-group mb-3">
 
-                                <div class="input-group mb-3">
-                                    <div class="input-group-prepend mr-2">
-                                        <span class="btn btn-info" id="btnCambios_fac" type="button" class="input-group-text" data-toggle="tooltip" data-placement="top" title="Busqueda de factura y aplicacion de devoluciones">Devoluciones</span>
-                                    </div>
-                                    <input id="inputSearchFacSaldo" type="text" class="form-control  p-3" placeholder="# factura para cambio o devolucion" data-toggle="tooltip" data-placement="top" title="presione ENTER para consultar la factura con saldo">
-                                    <button id="resetSaldostatus" type="button" class="btn btn-secondary" data-toggle="tooltip" data-placement="top" title="Cancelar uso de saldo"><?= $icons['xcircle'] ?></button>
+                        <div class="apartado-panel" id="apartadosWrapper" style="display: none;">
+                            <label for="apartadosSelect">Apartado del cliente</label>
+                            <div class="input-group">
+                                <select class="custom-select" id="apartadosSelect"></select>
+                                <div class="input-group-append">
+                                    <button class="btn btn-outline-primary" data-factura="0" id="btnMakeAbono" type="button">
+                                        Abonar <?= $icons['eye'] ?>
+                                    </button>
                                 </div>
                             </div>
-                            <div class="input-group mb-3 hiddenSaldosInput" style="display: none;">
-                                <div class="input-group mb-3 col-6">
-                                    <div class="input-group-prepend mr-2">
-                                        <span class="btn"> <strong>Saldo Actual:</strong> </span>
-                                    </div>
-                                    <input id="inputFacSaldoNow" style="width:50px !important;" type="text" class="form-control  p-3" placeholder="0.00" data-toggle="tooltip" data-placement="top" title="Saldo" disabled>
-                                </div>
+                        </div>
+
+                        <div id="groupCambiosBtn" class="cambios-panel" style="display: none;">
+                            <div class="cambios-panel-head">
+                                <strong>Saldo a favor / devoluciones</strong>
+                                <small>Consultá una factura para usar su saldo como medio de pago.</small>
                             </div>
-                            <div class="input-group mb-3 hiddenSaldosInput" style="display: none;">
-                                <div class="input-group mb-3 col-6">
-                                    <div class="input-group-prepend mr-2">
-                                        <span class="btn"> <strong>Nuevo Saldo:</strong> </span>
+                            <div class="cambios-acciones">
+                                <div class="input-group">
+                                    <input id="inputSearchFacSaldo" type="text" class="form-control"
+                                           placeholder="# factura para cambio o devolución"
+                                           data-toggle="tooltip" data-placement="top" title="Presioná ENTER para consultar la factura con saldo">
+                                    <div class="input-group-append">
+                                        <button id="btnCambios_fac" type="button" class="btn btn-info"
+                                                data-toggle="tooltip" data-placement="top" title="Buscar factura y aplicar devoluciones">
+                                            Devoluciones
+                                        </button>
                                     </div>
-                                    <input id="inputFacNewSaldoNow" style="width:50px !important;" type="text" class="form-control  p-3" placeholder="0.00" data-toggle="tooltip" data-placement="top" title="Nuevo Saldo" disabled>
+                                </div>
+                                <button id="resetSaldostatus" type="button" class="btn btn-outline-secondary reset-saldo"
+                                        data-toggle="tooltip" data-placement="top" title="Cancelar uso de saldo">
+                                    <?= $icons['xcircle'] ?> <span>Quitar saldo</span>
+                                </button>
+                            </div>
+                            <div class="cambios-saldos">
+                                <div class="saldo-chip hiddenSaldosInput" style="display: none;">
+                                    <span>Saldo actual</span>
+                                    <input id="inputFacSaldoNow" type="text" class="form-control" placeholder="0.00" disabled>
+                                </div>
+                                <div class="saldo-chip hiddenSaldosInput" style="display: none;">
+                                    <span>Nuevo saldo</span>
+                                    <input id="inputFacNewSaldoNow" type="text" class="form-control" placeholder="0.00" disabled>
                                 </div>
                             </div>
                         </div>
@@ -135,9 +148,9 @@
                         <input type="hidden" name="" id="bodyFactMain" data-number="1">
                     </div>
 
-                    <div class="input-group mb-3 col-lg-6 col-md-6 col-sm-4">
+                    <div class="acciones-factura col-lg-6 col-md-6 col-sm-4">
                         <button type="button" class="btn btn-info" id="PrintFactBtn">FACTURAR</button>
-                        <button type="button" class="btn btn-primary ml-5" data-toggle="modal" data-target="#reimprimirModal" id="rePrintFactBtn"><?=$icons['print'] ?> Reimprimir Fac</button>
+                        <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#reimprimirModal" id="rePrintFactBtn"><?=$icons['print'] ?> Reimprimir Fac</button>
                     </div>
                 </div>
             </div>
@@ -169,6 +182,19 @@
 
                         </tbody>
                     </table>
+                </div>
+                <div class="fact-table-empty" id="factTableEmpty" aria-hidden="true">
+                    <div class="fact-empty-skeleton">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <div class="fact-empty-message">
+                        <i class="bi bi-basket3"></i>
+                        <strong>La factura está vacía</strong>
+                        <span>Escaneá un código o buscá un producto para comenzar.</span>
+                    </div>
                 </div>
             </div>
             <div class="card-footer bg-transparent">

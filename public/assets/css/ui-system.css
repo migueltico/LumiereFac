@@ -1159,3 +1159,272 @@ hr {
     .payment-dot.tarjeta { background: #0f9d8a; }
     .payment-dot.transferencia { background: #8a6bbf; }
 }
+
+@media screen {
+    /* Ningún modal mueve el scroll de la página: scrollea su propio cuerpo */
+    body.modal-open {
+        overflow: hidden !important;
+    }
+    .modal {
+        overflow: hidden;
+    }
+    .modal-dialog {
+        max-height: calc(100vh - 3rem);
+        margin: 1.5rem auto;
+    }
+    .modal-content {
+        max-height: calc(100vh - 3rem);
+        display: flex;
+        flex-direction: column;
+    }
+    .modal-header,
+    .modal-footer {
+        flex-shrink: 0;
+    }
+    .modal-body {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    @media (max-width: 575.98px) {
+        .modal-dialog {
+            max-height: calc(100vh - 1.5rem);
+            margin: .75rem auto;
+        }
+        .modal-content {
+            max-height: calc(100vh - 1.5rem);
+        }
+    }
+
+    /* Botón de cliente claramente accionable */
+    #fac_cliente {
+        background: #eaf6fd !important;
+        border-color: #b9dcf3 !important;
+        color: #126b9d !important;
+        cursor: pointer;
+    }
+    #fac_cliente:hover {
+        background: #dff1fd !important;
+        border-color: #8fcbeb !important;
+    }
+
+    /* Switches como tarjetas pequeñas, con posición estable */
+    .tipo-venta-extras {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .5rem;
+    }
+    .tipo-venta-extras .custom-switch {
+        display: flex;
+        align-items: center;
+        min-height: 40px;
+        padding: .35rem .55rem .35rem 2.45rem;
+        border: 1px solid #e2eaf2;
+        border-radius: 9px;
+        background: #f8fbfd;
+    }
+    .tipo-venta-extras .custom-control-label {
+        font-size: .75rem;
+        color: #5d7286;
+        line-height: 1.2;
+    }
+    .tipo-venta-extras .custom-control-input:checked ~ .custom-control-label {
+        color: #27475f;
+        font-weight: 600;
+    }
+
+    .envio-panel,
+    .apartado-panel,
+    .cambios-panel {
+        margin-top: .7rem;
+        padding: .7rem;
+        border: 1px solid #e2eaf2;
+        border-radius: 10px;
+        background: #fbfdff;
+    }
+    .envio-panel {
+        max-width: 320px;
+    }
+    .apartado-panel {
+        display: flex;
+        flex-direction: column;
+        gap: .3rem;
+    }
+    .envio-panel > label,
+    .apartado-panel > label {
+        display: block;
+        margin-bottom: .25rem;
+        color: #718395;
+        font-size: .67rem;
+        font-weight: 700;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+    }
+    .envio-panel .form-control,
+    .apartado-panel .custom-select {
+        height: 36px;
+    }
+    .cambios-panel-head {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: .55rem;
+    }
+    .cambios-panel-head strong {
+        color: #27475f;
+        font-size: .82rem;
+    }
+    .cambios-panel-head small {
+        color: #8394a4;
+        font-size: .72rem;
+    }
+    .cambios-acciones {
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        flex-wrap: wrap;
+    }
+    .cambios-acciones .input-group {
+        flex: 1 1 260px;
+    }
+    .cambios-acciones .form-control {
+        height: 36px;
+    }
+    .reset-saldo {
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        font-size: .76rem;
+        white-space: nowrap;
+    }
+    .cambios-saldos {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .5rem;
+        margin-top: .55rem;
+    }
+    .saldo-chip {
+        padding: .45rem .55rem;
+        border: 1px solid #e2eaf2;
+        border-radius: 8px;
+        background: #fff;
+    }
+    .saldo-chip > span {
+        display: block;
+        color: #7b8d9e;
+        font-size: .65rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        margin-bottom: .15rem;
+    }
+    .saldo-chip .form-control {
+        height: 30px;
+        padding: .2rem .4rem;
+        font-size: .8rem;
+        background: #f8fbfd;
+    }
+
+    /* Tabla de productos de facturar: scroll interno y estado vacío */
+    .responsiveTableHeigth {
+        position: relative;
+        max-height: calc(100vh - 360px);
+        min-height: 300px;
+        overflow-y: auto;
+        overflow-x: auto;
+    }
+    .responsiveTableHeigth .table-responsive {
+        overflow: visible;
+    }
+    .responsiveTableHeigth thead th {
+        position: sticky;
+        top: 0;
+        z-index: 4;
+        background: #f4f8fb;
+    }
+    .fact-table-empty {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        top: 48px;
+        bottom: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: .9rem;
+        pointer-events: none;
+        overflow: hidden;
+    }
+    .fact-empty-skeleton {
+        width: min(720px, 92%);
+        display: flex;
+        flex-direction: column;
+        gap: .55rem;
+        opacity: .55;
+    }
+    .fact-empty-skeleton span {
+        display: grid;
+        grid-template-columns: 1fr 2fr 1fr 1fr;
+        gap: .65rem;
+        height: 11px;
+        border-radius: 4px;
+        background: #edf2f7;
+        overflow: hidden;
+    }
+    .fact-empty-skeleton span:nth-child(2) { width: 85%; }
+    .fact-empty-skeleton span:nth-child(3) { width: 92%; }
+    .fact-empty-skeleton span:nth-child(4) { width: 78%; }
+    .fact-empty-message {
+        text-align: center;
+        padding: .75rem 1rem;
+        color: #7d8e9e;
+        background: #ffffff;
+        border: 1px dashed #d7e2ec;
+        border-radius: 12px;
+    }
+    .fact-empty-message .bi {
+        display: block;
+        margin-bottom: .25rem;
+        font-size: 1.5rem;
+        color: #a9bdcd;
+    }
+    .fact-empty-message strong {
+        display: block;
+        color: #466174;
+        font-size: .86rem;
+        margin-bottom: .1rem;
+    }
+    .fact-empty-message span {
+        font-size: .75rem;
+    }
+}
+
+@media screen {
+    .acciones-factura {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: .55rem;
+        margin-bottom: 1rem;
+    }
+    .acciones-factura .btn {
+        min-height: 38px;
+        border-radius: 8px;
+        font-weight: 700;
+        padding: .4rem 1rem;
+    }
+    #resetSaldostatus {
+        border-radius: 8px;
+        color: #526b80;
+        font-size: .78rem;
+        font-weight: 600;
+    }
+    #resetSaldostatus:hover {
+        border-color: #c8d8e5;
+        background: #f2f7fb;
+        color: #27475f;
+    }
+    #groupCambiosBtn {
+        display: block;
+    }
+}

@@ -693,7 +693,12 @@ class facturacionController extends view
 
     public function searchProductCtrlQ()
     {
-        $product = product::searchCodeProductCtrlQ($_POST['toSearch'], $_POST['initLimit']);
+        $busqueda = trim((string) ($_POST['toSearch'] ?? ''));
+        $pagina = max(1, (int) ($_POST['initLimit'] ?? 1));
+        $clave = 'modal:productos:' . md5(($_SESSION['db'] ?? 'default') . '|' . $busqueda . '|' . $pagina);
+        $product = cache::remember($clave, cache::MODAL_TTL, function () use ($busqueda, $pagina) {
+            return product::searchCodeProductCtrlQ($busqueda, $pagina);
+        });
         header('Content-Type: application/json');
         echo json_encode($product);
     }
