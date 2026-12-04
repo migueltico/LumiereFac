@@ -131,7 +131,7 @@
             <a class="btnSlideDown" href="/dashboard"><span><?= $icons['lock'] ?></span><span>Permisos</span><span class="menu_down"><?= $icons['arrow_down'] ?></span></a>
             <ul class="listitems">
                 <?php if (array_key_exists("rol_modulo", $_SESSION['permisos']) || $_SESSION['idrol'] == 1) :  ?>
-                    <li data-functionName="0" data-linkto="/roles" class="dataLink"><span class="spanStyleMenu"></span><span>Permisos por Rol</span><span></span></li>
+                    <li data-functionName="0" data-linkto="/roles" class="dataLink"><span class="spanStyleMenu"></span><span>Permisos por rol</span><span></span></li>
                 <?php endif; ?>
             </ul>
         </li>
