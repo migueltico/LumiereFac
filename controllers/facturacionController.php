@@ -961,7 +961,7 @@ class facturacionController extends view
         $txStarted = $con->beginTransaction();
         try {
             $cajaLock = $con->SQR_ONEROW_PARAMS(
-                "SELECT idcaja, idvendedor FROM cajas WHERE idcaja = :id AND estado IN (0, 1) FOR UPDATE",
+                "SELECT idcaja, idvendedor, caja_base FROM cajas WHERE idcaja = :id AND estado IN (0, 1) FOR UPDATE",
                 array(':id' => $idCaja)
             );
             if ((int) ($cajaLock['rows'] ?? 0) !== 1) {
@@ -980,7 +980,9 @@ class facturacionController extends view
                 throw new \RuntimeException('No se pudieron calcular los totales de la caja.');
             }
             $movimientosNeto = fac::totalMovimientosCaja($idCaja);
-            $totalSistema = (float) $estadoCaja['efectivo'] + (float) $estadoCaja['tarjeta'] + (float) $estadoCaja['transferencia'] + (float) $estadoCaja['sinpe'] + $movimientosNeto;
+            $totalFacturado = (float) $estadoCaja['efectivo'] + (float) $estadoCaja['tarjeta'] + (float) $estadoCaja['transferencia'] + (float) $estadoCaja['sinpe'];
+            // El conteo incluye la base de caja; los movimientos ajustan el efectivo esperado.
+            $totalSistema = (float) ($cajaLock['data']['caja_base'] ?? 0) + $totalFacturado + $movimientosNeto;
             $totalContado = $efectivo + $tarjeta + $transferencia + $sinpe;
 
             $data[':efectivo'] = $efectivo;
@@ -992,7 +994,7 @@ class facturacionController extends view
             $motivosPermitidos = array('', 'Correos', 'Factura duplicada', 'Devolución', 'Método de pago', 'Gasto operativo', 'Vuelto', 'Otro');
             $motivo = trim((string) ($_POST['motivo'] ?? ''));
             $data[':motivo'] = in_array($motivo, $motivosPermitidos, true) ? $motivo : '';
-            $data[':total_facturado'] = $totalSistema;
+            $data[':total_facturado'] = $totalFacturado;
             $data[':id'] = $idCaja;
 
             $result = fac::cerrarCajafinal($data);

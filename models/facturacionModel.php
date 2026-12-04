@@ -1195,6 +1195,14 @@ class facturacionModel
         $con = new conexion();
         $filtro = " FROM cajas c
                 INNER JOIN usuario u ON c.idusuario_openbox = u.idusuario
+                LEFT JOIN (
+                    SELECT idcaja,
+                           SUM(CASE WHEN tipo = 'ingreso' THEN monto ELSE -monto END) AS neto,
+                           GROUP_CONCAT(CONCAT(categoria, ': ', FORMAT(monto, 2)) ORDER BY idmovimiento SEPARATOR ' | ') AS detalle
+                    FROM movimientos_caja
+                    WHERE estado = 1
+                    GROUP BY idcaja
+                ) m ON m.idcaja = c.idcaja
                 WHERE c.fecha_init BETWEEN :start AND :end
                   AND c.estado = 3";
         $parametros = array(':start' => $start, ':end' => $end);
@@ -1209,7 +1217,8 @@ class facturacionModel
         }
         $sql = "SELECT c.idcaja, u.nombre, c.caja_base, c.efectivo, c.tarjetas,
                        c.transferencias, c.sinpes, c.total_facturado, c.diferencia, c.comentario,
-                       c.motivo_diferencia, c.fecha_init, c.fecha_apertura, c.fecha_cierre, c.estado" . $filtro . " ORDER BY c.idcaja DESC";
+                       c.motivo_diferencia, c.fecha_init, c.fecha_apertura, c.fecha_cierre, c.estado,
+                       COALESCE(m.neto, 0) AS movimientos_neto, m.detalle AS movimientos_detalle" . $filtro . " ORDER BY c.idcaja DESC";
         if ((int) $limit > 0) {
             $limit = (int) $limit;
             $offset = max(0, (int) $offset);

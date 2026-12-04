@@ -3157,6 +3157,41 @@ function AbrirCajaEstado(id) {
 }
 
 let cajaCierreActual = 0;
+let cajaCierrePagos = 0;
+let cajaCierreBase = 0;
+let cajaCierreMovNeto = 0;
+
+function calcularDiferenciaCaja() {
+	const efectivo = document.getElementById("caja_efectivo");
+	if (!efectivo) return;
+	const suma =
+		(parseFloat(efectivo.value) || 0) +
+		(parseFloat(document.getElementById("caja_tarjeta").value) || 0) +
+		(parseFloat(document.getElementById("caja_transferencia").value) || 0) +
+		(parseFloat(document.getElementById("caja_sinpe").value) || 0);
+	const totalSystem = parseFloat(
+		document.getElementById("caja_totalsystem").dataset.total || 0
+	);
+	document.getElementById("caja_total").innerHTML = suma.toFixed(2);
+	document.getElementById("caja_diferencia").innerHTML = (
+		suma - totalSystem
+	).toFixed(2);
+	document.getElementById("inputDiff").value = (suma - totalSystem).toFixed(2);
+}
+
+function actualizarTotalesCierreCaja() {
+	const totalSystem = document.getElementById("caja_totalsystem");
+	if (!totalSystem) return;
+	const esperado = cajaCierreBase + cajaCierrePagos + cajaCierreMovNeto;
+	totalSystem.dataset.total = esperado.toFixed(2);
+	const spans = totalSystem.querySelectorAll("span");
+	if (spans.length) {
+		spans[spans.length - 1].textContent = esperado.toFixed(2);
+	}
+	const facturado = document.getElementById("caja_total_facturado");
+	if (facturado) facturado.value = cajaCierrePagos.toFixed(2);
+	calcularDiferenciaCaja();
+}
 
 function cargarMovimientosCaja(id) {
 	cajaCierreActual = id;
@@ -3175,10 +3210,12 @@ function cargarMovimientosCaja(id) {
 					<button type="button" class="btn btn-sm btn-outline-danger eliminarMovimientoCaja" data-id="${mov.idmovimiento}" title="Quitar"><i class="bi bi-x"></i></button>
 				</div>`).join("");
 			const neto = Number(resp.neto || 0);
+			cajaCierreMovNeto = neto;
 			cont.innerHTML = filas || '<div class="text-muted small">Sin movimientos registrados.</div>';
 			if (resp.data && resp.data.length) {
 				cont.innerHTML += `<div class="small text-muted mt-1">Neto de movimientos: ₡${formatearMonto(neto)}</div>`;
 			}
+			actualizarTotalesCierreCaja();
 		});
 }
 
@@ -3221,7 +3258,6 @@ $("#bodyContent").on("click", ".eliminarMovimientoCaja", function () {
 });
 
 function btnCerrarCajaEstado(id, monto) {
-	cargarMovimientosCaja(id);
 	let formData = new FormData();
 	formData.append("idcaja", id);
 	fetch("/facturacion/cajas/obtenerEstadoCajaEstado", {
@@ -3234,14 +3270,16 @@ function btnCerrarCajaEstado(id, monto) {
 
 			if (resp.error == "00000") {
 				let data = resp.data;
+				cajaCierreMovNeto = 0;
+				cajaCierreBase = parseFloat(monto) || 0;
+				cajaCierrePagos =
+					parseFloat(resp.tarjeta) +
+					parseFloat(resp.efectivo) +
+					parseFloat(resp.transferencia) +
+					parseFloat(resp.sinpe || 0);
 				let btncerrarCajaFinal =
 					document.getElementById("btncerrarCajaFinal");
-				let total =
-					resp.tarjeta +
-					resp.efectivo +
-					resp.transferencia +
-					(resp.sinpe || 0) +
-					parseFloat(monto);
+				let total = cajaCierrePagos + cajaCierreBase;
 				let caja_total_facturado = document.getElementById(
 					"caja_total_facturado"
 				);
@@ -3288,6 +3326,7 @@ function btnCerrarCajaEstado(id, monto) {
                 `;
 				btncerrarCajaFinal.dataset.id = id;
 				$("#montosCajaCerrar").html(montos);
+				cargarMovimientosCaja(id);
 			}
 		});
 }
@@ -3295,24 +3334,7 @@ $("#bodyContent").on("blur", ".caja_blur", function (e) {
 	if (this.value == "") {
 		this.value = 0;
 	}
-	let efectivo = document.getElementById("caja_efectivo").value;
-	let tarjeta = document.getElementById("caja_tarjeta").value;
-	let transferencia = document.getElementById("caja_transferencia").value;
-	let sinpe = document.getElementById("caja_sinpe").value;
-	let total = document.getElementById("caja_total");
-	let totalsystem =
-		document.getElementById("caja_totalsystem").dataset.total;
-	let diferencia = document.getElementById("caja_diferencia");
-	let inputDiff = document.getElementById("inputDiff");
-	let suma =
-		parseFloat(efectivo) +
-		parseFloat(tarjeta) +
-		parseFloat(transferencia) +
-		(parseFloat(sinpe) || 0);
-	total.innerHTML = suma.toFixed(2);
-	diferencia.innerHTML = (suma - totalsystem).toFixed(2);
-	inputDiff.value = (suma - totalsystem).toFixed(2);
-	//console.log(total);
+	calcularDiferenciaCaja();
 });
 $("#bodyContent").on("blur", ".abonoMontosModal", function (e) {
 	if (this.value == "") this.value = 0.0;
