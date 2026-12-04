@@ -148,6 +148,10 @@ class inventarioController extends view
   }
   public function insertTraslado($var)
   {
+    if (!$this->tienePermisoInventario('inv_editar')) {
+      $this->denegarPermisoInventario();
+      return;
+    }
     /**
      *  Estados
      * 1: Pendiente
@@ -180,6 +184,10 @@ class inventarioController extends view
   }
   public function acceptTraslado($var)
   {
+    if (!$this->tienePermisoInventario('inv_editar')) {
+      $this->denegarPermisoInventario();
+      return;
+    }
     /**
      *  Estados
      * 1: Pendiente
@@ -210,6 +218,10 @@ class inventarioController extends view
   }
   public function devolucionTrasladoBtn($var)
   {
+    if (!$this->tienePermisoInventario('inv_editar')) {
+      $this->denegarPermisoInventario();
+      return;
+    }
     /**
      *  Estados
      * 1: Pendiente
@@ -235,6 +247,10 @@ class inventarioController extends view
   }
   public function cancelarTraslado($var)
   {
+    if (!$this->tienePermisoInventario('inv_editar')) {
+      $this->denegarPermisoInventario();
+      return;
+    }
     $id = $_POST['id'];
     $dbOrigen = $_POST['dbOrigen'];
     $dbTraslado = $_POST['dbTraslado'];
@@ -464,6 +480,10 @@ class inventarioController extends view
 
   public function addproduct()
   {
+    if (!$this->tienePermisoInventario('inv_crear')) {
+      $this->denegarPermisoInventario();
+      return;
+    }
     $dbs = explode(";", $_POST['dbs']);
     $combos = explode(";", $_POST['combos']);
     $sameCode = help::validarCodeAllDBs($_POST["codigoBarras"], $dbs);
@@ -504,7 +524,11 @@ class inventarioController extends view
 
   public function updateProduct($var)
   {
-    if ($_FILES['file']['name'][0] !== '') {
+    if (!$this->tienePermisoInventario('inv_editar')) {
+      $this->denegarPermisoInventario();
+      return;
+    }
+    if (isset($_FILES['file']['name'][0]) && $_FILES['file']['name'][0] !== '') {
       $urlImg = upload::uploads();
       $urls = implode(",", $urlImg['urls']);
     } else {
@@ -583,6 +607,10 @@ class inventarioController extends view
   }
   public function disableProduct()
   {
+    if (!$this->tienePermisoInventario('inv_eliminar')) {
+      $this->denegarPermisoInventario();
+      return;
+    }
     $result = product::disableProduct($_POST['id'], $_POST['estado']);
 
     if ($result['error'] == '00000') {

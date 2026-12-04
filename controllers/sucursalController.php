@@ -44,12 +44,30 @@ class sucursalController extends view
     header('Content-Type: application/json');
     echo json_encode($result);
   }
+  private function esAdminSucursal()
+  {
+    return stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') !== false;
+  }
+
   public function addSucursal($var)
   {
+    if (!$this->esAdminSucursal()) {
+      http_response_code(403);
+      header('Content-Type: application/json; charset=utf-8');
+      echo json_encode(array('error' => true, 'msg' => 'No tenés permiso para crear sucursales.'));
+      return;
+    }
+    $nombre = trim((string) ($_POST['sucursal'] ?? ''));
+    if ($nombre === '') {
+      http_response_code(422);
+      header('Content-Type: application/json; charset=utf-8');
+      echo json_encode(array('error' => true, 'msg' => 'El nombre de la sucursal es obligatorio.'));
+      return;
+    }
     $data = array(
-      ":sucursal" => $_POST["sucursal"],
-      ":ubicacion" => $_POST["ubicacion"],
-      ":tel" => $_POST["tel"],
+      ":sucursal" => $nombre,
+      ":ubicacion" => trim((string) ($_POST['ubicacion'] ?? '')),
+      ":tel" => trim((string) ($_POST['tel'] ?? '')),
       ":creado_por" => $_SESSION["id"],
       ":modificado_por" => $_SESSION["id"]
     );
@@ -59,11 +77,25 @@ class sucursalController extends view
   }
   public function updateSucursal($var)
   {
+    if (!$this->esAdminSucursal()) {
+      http_response_code(403);
+      header('Content-Type: application/json; charset=utf-8');
+      echo json_encode(array('error' => true, 'msg' => 'No tenés permiso para editar sucursales.'));
+      return;
+    }
+    $id = (int) ($_POST['idsucursal'] ?? 0);
+    $nombre = trim((string) ($_POST['sucursal'] ?? ''));
+    if ($id <= 0 || $nombre === '') {
+      http_response_code(422);
+      header('Content-Type: application/json; charset=utf-8');
+      echo json_encode(array('error' => true, 'msg' => 'Sucursal inválida.'));
+      return;
+    }
     $data = array(
-      ":sucursal" => $_POST["sucursal"],
-      ":ubicacion" => $_POST["ubicacion"],
-      ":tel" => $_POST["tel"],
-      ":idsucursal" => $_POST["idsucursal"],
+      ":sucursal" => $nombre,
+      ":ubicacion" => trim((string) ($_POST['ubicacion'] ?? '')),
+      ":tel" => trim((string) ($_POST['tel'] ?? '')),
+      ":idsucursal" => $id,
       ":modificado_por" => $_SESSION["id"]
     );
     $sucursal = sucursal::updateSucursal($data);

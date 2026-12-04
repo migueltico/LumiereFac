@@ -19,6 +19,21 @@ class clientesController extends view
 
 {
 
+    private function puedeClientes($permiso)
+    {
+        if (!empty($_SESSION['permisos'][$permiso])) {
+            return true;
+        }
+        return stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') !== false;
+    }
+
+    private function denegarClientes()
+    {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('error' => 'CL_PERMISO', 'msg' => 'No tenés permiso para realizar esta acción.'));
+    }
+
     private function paginaActual()
     {
         return max(1, (int) ($_POST['page'] ?? 1));
@@ -62,11 +77,17 @@ class clientesController extends view
     }
     public function addNewClient()
     {
-        $datos[':nombre'] = $_POST['nombre'];
-        $datos[':cedula'] = $_POST['cedula'];
-        $datos[':telefono'] = $_POST['tel'];
-        $datos[':email'] = $_POST['email'];
-        $datos[':direccion'] = $_POST['direccion2'] == '' ? $_POST['direccion'] : $_POST['direccion'] . ';' . $_POST['direccion2'];
+        if (!$this->puedeClientes('clientes_crear')) {
+            $this->denegarClientes();
+            return;
+        }
+        $datos[':nombre'] = trim((string) ($_POST['nombre'] ?? ''));
+        $datos[':cedula'] = trim((string) ($_POST['cedula'] ?? ''));
+        $datos[':telefono'] = trim((string) ($_POST['tel'] ?? ''));
+        $datos[':email'] = trim((string) ($_POST['email'] ?? ''));
+        $direccion = trim((string) ($_POST['direccion'] ?? ''));
+        $direccion2 = trim((string) ($_POST['direccion2'] ?? ''));
+        $datos[':direccion'] = $direccion2 === '' ? $direccion : $direccion . ';' . $direccion2;
         $datos[':id'] = $_SESSION['id'];
         if($datos[":nombre"] !==""){
             $clientes = cliente::addNewClient($datos);
@@ -83,13 +104,27 @@ class clientesController extends view
     }
     public function updateClienteById()
     {
-        $datos[':nombre'] = $_POST['nombre'];
-        $datos[':cedula'] = $_POST['cedula'];
-        $datos[':telefono'] = $_POST['tel'];
-        $datos[':email'] = $_POST['email'];
-        $datos[':direccion'] = $_POST['direccion2'] == '' ? $_POST['direccion'] : $_POST['direccion'] . ';' . $_POST['direccion2'];
+        if (!$this->puedeClientes('clientes_editar')) {
+            $this->denegarClientes();
+            return;
+        }
+        $idcliente = (int) ($_POST['idcliente'] ?? 0);
+        $nombre = trim((string) ($_POST['nombre'] ?? ''));
+        if ($idcliente <= 0 || $nombre === '') {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => 'CLIENTE00002', 'msg' => 'El cliente y su nombre son obligatorios.'));
+            return;
+        }
+        $datos[':nombre'] = $nombre;
+        $datos[':cedula'] = trim((string) ($_POST['cedula'] ?? ''));
+        $datos[':telefono'] = trim((string) ($_POST['tel'] ?? ''));
+        $datos[':email'] = trim((string) ($_POST['email'] ?? ''));
+        $direccion = trim((string) ($_POST['direccion'] ?? ''));
+        $direccion2 = trim((string) ($_POST['direccion2'] ?? ''));
+        $datos[':direccion'] = $direccion2 === '' ? $direccion : $direccion . ';' . $direccion2;
         $datos[':id'] = $_SESSION['id'];
-        $datos[':idcliente'] = $_POST['idcliente'];
+        $datos[':idcliente'] = $idcliente;
         $clientes = cliente::updateClienteById($datos);
         if($clientes['error'] == '00000'){
             admin::saveLog('Actualizar', 'Clientes', 'Se actualizo el cliente ' . $_POST['nombre'], json_encode($datos), $_SESSION["id"]);
