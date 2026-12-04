@@ -2566,3 +2566,106 @@ hr {
     .report-cache { width: 100%; justify-content: space-between; }
     .report-chart-lg { height: 250px; }
 }
+
+/* ------------------------------ Dashboard general ------------------------------ */
+.dashboard-general { animation: report-in .22s ease-out; }
+.dashboard-general-head { margin-bottom: .9rem; }
+.dashboard-operativo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+    margin: -.15rem 0 1rem;
+}
+.dashboard-op-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .34rem .6rem;
+    border: 1px solid #e1eaf2;
+    border-radius: 999px;
+    background: #fff;
+    color: #687d8f;
+    font-size: .72rem;
+}
+.dashboard-op-chip strong { color: #23445e; font-size: .8rem; }
+.dashboard-op-chip--ok { border-color: #cfe9df; background: #f3fbf8; }
+.dashboard-op-chip--ok strong { color: #177457; }
+.dashboard-op-chip--warn { border-color: #f0dfba; background: #fffaf0; }
+.dashboard-op-chip--warn strong { color: #96630c; }
+.dashboard-op-chip--danger { border-color: #f0cfcf; background: #fff6f6; }
+.dashboard-op-chip--danger strong { color: #b83a3a; }
+.report-link-small {
+    color: #1f83c4;
+    font-size: .72rem;
+    font-weight: 650;
+    white-space: nowrap;
+    text-decoration: none;
+}
+.report-link-small:hover { color: #125f8d; text-decoration: underline; }
+.dashboard-stock-list { display: flex; flex-direction: column; }
+.dashboard-stock-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .8rem;
+    padding: .58rem 0;
+    border-bottom: 1px dashed #e5edf4;
+}
+.dashboard-stock-item:last-child { border-bottom: 0; }
+.dashboard-stock-item > div:first-child { min-width: 0; }
+.dashboard-stock-item strong {
+    display: block;
+    overflow: hidden;
+    color: #23445e;
+    font-size: .8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dashboard-stock-item small { display: block; color: #8a9aab; font-size: .68rem; }
+.dashboard-stock-numbers { text-align: right; white-space: nowrap; }
+.dashboard-stock-numbers strong { font-size: .9rem; }
+.dashboard-stock-numbers.is-empty strong { color: #b83a3a; }
+.dashboard-stock-numbers.is-low strong { color: #b47610; }
+.dashboard-quicklinks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .7rem;
+    margin-bottom: 1rem;
+}
+.dashboard-quicklink {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .75rem .85rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: #fff;
+    box-shadow: 0 3px 10px rgba(18, 43, 66, .04);
+    color: #23445e;
+    text-decoration: none;
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.dashboard-quicklink:hover {
+    transform: translateY(-1px);
+    border-color: #c9dceb;
+    box-shadow: 0 8px 18px rgba(18, 43, 66, .08);
+    color: #173f5f;
+    text-decoration: none;
+}
+.dashboard-quicklink-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 9px;
+    background: #eaf6fd;
+    color: #1f83c4;
+    font-size: .95rem;
+}
+.dashboard-quicklink strong { display: block; font-size: .8rem; }
+.dashboard-quicklink small { display: block; color: #8a9aab; font-size: .68rem; }
+@media (max-width: 767.98px) {
+    .dashboard-quicklinks { grid-template-columns: 1fr; }
+}

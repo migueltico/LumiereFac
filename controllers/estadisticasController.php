@@ -26,6 +26,11 @@ class estadisticasController extends view
         return 'dashboard:last-week:' . date('o-W') . ':' . ($_SESSION['db'] ?? 'default');
     }
 
+    private function claveResumen()
+    {
+        return 'dashboard:resumen:' . ($_SESSION['db'] ?? 'default');
+    }
+
     public function getMoreSalesPerMonth()
     {
         // Los datos del dashboard pueden tener hasta 8 h de antigüedad.
@@ -76,6 +81,23 @@ class estadisticasController extends view
         echo json_encode($json);
     }
 
+    public function resumen()
+    {
+        $datos = cache::remember(
+            $this->claveResumen(),
+            cache::DASHBOARD_RESUMEN_TTL,
+            function () {
+                return estadisticas::getResumenDashboard();
+            }
+        );
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array(
+            'ok' => true,
+            'data' => $datos,
+            'cache' => cache::meta($this->claveResumen(), cache::DASHBOARD_RESUMEN_TTL),
+        ), JSON_UNESCAPED_UNICODE);
+    }
+
     /**
      * Estado del caché para mostrarlo en el dashboard sin exponer el contenido.
      */
@@ -87,6 +109,7 @@ class estadisticasController extends view
             'ttl' => $ttl,
             'masVendidos' => cache::meta($this->claveMasVendidos(), $ttl),
             'semana' => cache::meta($this->claveSemana(), $ttl),
+            'resumen' => cache::meta($this->claveResumen(), cache::DASHBOARD_RESUMEN_TTL),
         ));
     }
 
@@ -97,6 +120,7 @@ class estadisticasController extends view
     {
         cache::forget($this->claveMasVendidos());
         cache::forget($this->claveSemana());
+        cache::forget($this->claveResumen());
         header('Content-Type: application/json');
         echo json_encode(array('ok' => true, 'msg' => 'Caché del dashboard invalidado'));
     }

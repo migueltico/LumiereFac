@@ -7,6 +7,69 @@ use config\conexion;
 
 class estadisticasModel
 {
+    public static function getResumenDashboard()
+    {
+        $con = new conexion();
+        $tz = new \DateTimeZone('America/Costa_Rica');
+        $hoy = (new \DateTime('now', $tz))->format('Y-m-d');
+        $mesInicio = (new \DateTime('now', $tz))->format('Y-m-01');
+
+        $hoyDatos = $con->SQR_ONEROW_PARAMS(
+            "SELECT COUNT(*) AS facturas, COALESCE(SUM(total), 0) AS ventas
+             FROM facturas WHERE estado <> 2 AND formatDate = :fecha",
+            array(':fecha' => $hoy)
+        );
+        $mesDatos = $con->SQR_ONEROW_PARAMS(
+            "SELECT COUNT(*) AS facturas, COALESCE(SUM(total), 0) AS ventas
+             FROM facturas WHERE estado <> 2 AND formatDate BETWEEN :inicio AND :hoy",
+            array(':inicio' => $mesInicio, ':hoy' => $hoy)
+        );
+        $cajas = $con->SQR_ONEROW(
+            "SELECT SUM(CASE WHEN estado = 1 THEN 1 ELSE 0 END) AS abiertas,
+                    SUM(CASE WHEN estado = 0 THEN 1 ELSE 0 END) AS pendientes
+             FROM cajas"
+        );
+        $pendientes = $con->SQR_ONEROW(
+            "SELECT COUNT(*) AS facturas,
+                    SUM(CASE WHEN tipo = 3 THEN 1 ELSE 0 END) AS apartados
+             FROM facturas WHERE estado = 0"
+        );
+        $stock = $con->SQR_ONEROW(
+            "SELECT COUNT(*) AS cantidad
+             FROM producto
+             WHERE estado = 1 AND COALESCE(min_stock, 0) > 0 AND stock <= min_stock"
+        );
+        $recientes = $con->SQND(
+            "SELECT f.consecutivo, f.total, f.tipo,
+                    DATE_FORMAT(f.fecha, '%d/%m/%Y %h:%i %p') AS fecha_format,
+                    COALESCE(c.nombre, 'Cliente genérico') AS cliente,
+                    COALESCE(u.nombre, u.usuario, 'Usuario') AS vendedor
+             FROM facturas f
+             LEFT JOIN cliente c ON c.idcliente = f.idcliente
+             LEFT JOIN usuario u ON u.idusuario = f.idusuario
+             WHERE f.estado <> 2
+             ORDER BY f.fecha DESC, f.consecutivo DESC
+             LIMIT 8"
+        );
+        $stockBajo = $con->SQND(
+            "SELECT p.codigo, p.descripcion_short, p.stock, COALESCE(p.min_stock, 0) AS min_stock
+             FROM producto p
+             WHERE p.estado = 1 AND COALESCE(p.min_stock, 0) > 0 AND p.stock <= p.min_stock
+             ORDER BY p.stock ASC, p.descripcion_short ASC
+             LIMIT 8"
+        );
+
+        return array(
+            'hoy' => $hoyDatos['data'] ?? array('facturas' => 0, 'ventas' => 0),
+            'mes' => $mesDatos['data'] ?? array('facturas' => 0, 'ventas' => 0),
+            'cajas' => $cajas['data'] ?? array('abiertas' => 0, 'pendientes' => 0),
+            'pendientes' => $pendientes['data'] ?? array('facturas' => 0, 'apartados' => 0),
+            'stock_bajo' => (int) ($stock['data']['cantidad'] ?? 0),
+            'recientes' => $recientes['data'] ?? array(),
+            'stock' => $stockBajo['data'] ?? array(),
+        );
+    }
+
     public static function getMoreSalesPerMonth()
     {
         $con = new conexion();
