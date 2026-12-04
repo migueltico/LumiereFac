@@ -16,28 +16,38 @@ class productModel
      */
     public static function Addproduct(array $datos, array $dbs,  array $combos)
     {
-        $otherDbStatus = true;
         $otherDbResults = [];
-
-        $combosData = [];
+        $insertadas = array();
+        $combosData = array();
 
         foreach ($combos as $combo) {
             $comboArray = explode(",", $combo);
-            $dbName = $comboArray[0];
+            $dbName = (string) ($comboArray[0] ?? '');
+            if ($dbName === '' || count($comboArray) < 4) {
+                return array("data" => null, "error" => 1, "otherdb" => array(), "msg" => "Combinación de categoría/talla incompleta.");
+            }
             unset($comboArray[0]);
-            $combosData[$dbName] = $comboArray;
+            $combosData[$dbName] = array_values($comboArray);
         }
 
-        $dbsUnicas = array_values(array_unique($dbs));
-        $mismaBase = count($dbsUnicas) === 1;
+        $dbs = array_values(array_unique(array_filter($dbs, function ($db) {
+            return is_string($db) && $db !== '';
+        })));
+        if (empty($dbs)) {
+            return array("data" => null, "error" => 1, "otherdb" => array(), "msg" => "No se seleccionó ninguna tienda.");
+        }
+        $mismaBase = count($dbs) === 1;
         $txStarted = false;
         if ($mismaBase) {
-            $conTx = new conexion($dbsUnicas[0]);
+            $conTx = new conexion($dbs[0]);
             $txStarted = $conTx->beginTransaction();
         }
 
         try {
             foreach ($dbs as $db) {
+                if (!isset($combosData[$db])) {
+                    throw new \RuntimeException('Falta la categoría/talla para la tienda ' . $db . '.');
+                }
                 $datos[":categoria"] = (int) $combosData[$db][1];
                 $datos[":categoriaPrecio"] = (int) $combosData[$db][2];
                 $datos[":talla"] = (int) $combosData[$db][3];
@@ -50,6 +60,7 @@ class productModel
                 if (!is_array($mainProductOtherDbs) || ($mainProductOtherDbs['error'] ?? '') !== '00000') {
                     throw new \RuntimeException('No se pudo insertar el producto en ' . $db . '.');
                 }
+                $insertadas[] = $db;
                 array_push($otherDbResults, $mainProductOtherDbs);
             }
             if ($txStarted) {
@@ -59,6 +70,22 @@ class productModel
         } catch (\Throwable $e) {
             if ($txStarted) {
                 $conTx->rollBack();
+            } else {
+                // En varias bases no hay transacción distribuida: deshacer
+                // las filas nuevas de las bases donde sí se insertó.
+                $codigo = (string) ($datos[':codigoBarras'] ?? '');
+                foreach ($insertadas as $dbInsertada) {
+                    try {
+                        $conLimpieza = new conexion($dbInsertada);
+                        $conLimpieza->SQ(
+                            "DELETE FROM producto WHERE codigo = :codigo AND isNew = 1",
+                            array(':codigo' => $codigo)
+                        );
+                    } catch (\Throwable $th) {
+                        // Se informa el error original; la revisión manual
+                        // queda identificada por la base en otherdb.
+                    }
+                }
             }
             return array("data" => null, "error" => 1, "otherdb" => $otherDbResults, "errorData" => $otherDbResults, "msg" => "Error al registrar los datos: " . $e->getMessage());
         }
