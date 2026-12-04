@@ -49,20 +49,9 @@ function esRolAdministrador() {
     return Number(opt.value) === 1 || opt.textContent.trim().toLowerCase() === "administrador";
 }
 
-function asegurarBannerAdmin() {
-    const form = document.getElementById("permisosForm");
-    if (!form || document.getElementById("rolesAdminBanner")) return;
-    const banner = document.createElement("div");
-    banner.id = "rolesAdminBanner";
-    banner.className = "roles-admin-banner d-none";
-    banner.innerHTML = '<i class="bi bi-shield-check"></i><div><strong>Administrador</strong><span>Este rol tiene todos los permisos del sistema, incluso los nuevos. No se puede restringir.</span></div>';
-    form.insertAdjacentElement("beforebegin", banner);
-}
-
 function aplicarAdministrador() {
     const form = document.getElementById("permisosForm");
     if (!form) return;
-    asegurarBannerAdmin();
     form.querySelectorAll('input[type="checkbox"]').forEach(function (check) {
         check.checked = true;
         check.disabled = true;
@@ -74,21 +63,7 @@ function aplicarAdministrador() {
     });
     const guardar = document.getElementById("btnSaveRols");
     if (guardar) guardar.disabled = true;
-    document.getElementById("rolesAdminBanner")?.classList.remove("d-none");
-    const preview = document.getElementById("rolesPreviewBanner");
-    if (preview) preview.classList.add("d-none");
     actualizarContadores();
-}
-
-function asegurarBannerPermisos() {
-    const form = document.getElementById("permisosForm");
-    const content = document.querySelector(".roles-content-wrap");
-    if (!form || document.getElementById("rolesPreviewBanner") || !content) return;
-    const banner = document.createElement("div");
-    banner.id = "rolesPreviewBanner";
-    banner.className = "roles-preview-banner";
-    banner.innerHTML = '<i class="bi bi-eye"></i><div><strong>Vista previa</strong><span>Elegí un rol arriba para marcar y guardar sus permisos.</span></div>';
-    content.insertBefore(banner, content.firstChild);
 }
 
 function bloquearPermisos(bloquear) {
@@ -103,8 +78,6 @@ function bloquearPermisos(bloquear) {
         const boton = document.getElementById(id);
         if (boton) boton.disabled = bloquear;
     });
-    const banner = document.getElementById("rolesPreviewBanner");
-    if (banner) banner.classList.toggle("d-none", !bloquear);
     actualizarContadores();
 }
 
@@ -115,25 +88,21 @@ function actualizarMetaRol() {
     const guardar = document.getElementById("btnSaveRols");
     if (!nombre || !desc) return;
     if (!opt || opt.disabled || !opt.value) {
-        nombre.textContent = "Seleccioná un rol";
-        desc.textContent = "Los permisos se muestran como vista previa, sin edición.";
+        nombre.textContent = "—";
+        desc.textContent = "";
         if (guardar) guardar.disabled = true;
         bloquearPermisos(true);
         return;
     }
     nombre.textContent = opt.textContent.trim();
+    const descripcion = (opt.dataset.descripcion || "").trim();
+    desc.textContent = descripcion && descripcion.toLowerCase() !== nombre.textContent.toLowerCase() ? descripcion : "";
     if (esRolAdministrador()) {
-        desc.textContent = "Todos los permisos del sistema, incluidos los nuevos.";
         if (guardar) guardar.disabled = true;
-        asegurarBannerAdmin();
-        const preview = document.getElementById("rolesPreviewBanner");
-        if (preview) preview.classList.add("d-none");
         return;
     }
-    desc.textContent = opt.dataset.descripcion || "Sin descripción.";
     if (guardar) guardar.disabled = false;
     bloquearPermisos(false);
-    document.getElementById("rolesAdminBanner")?.classList.add("d-none");
 }
 
 function getRoles() {
@@ -299,7 +268,6 @@ function prepararPermisos() {
         if (e.target && e.target.type === "checkbox") actualizarContadores();
     });
     mostrarCategoriaPermisos("all");
-    asegurarBannerPermisos();
     actualizarContadores();
     filtrarPermisos(document.getElementById("permisoBuscar")?.value || "");
 }
@@ -425,10 +393,7 @@ function saveRoles() {
         Swal.fire({ position: "top", title: "Elegí un rol", text: "Primero seleccioná el rol que querés guardar.", icon: "info", confirmButtonText: "OK" });
         return;
     }
-    if (esRolAdministrador()) {
-        Swal.fire({ position: "top", title: "Rol Administrador", text: "Este rol siempre tiene todos los permisos y no se puede restringir.", icon: "info", confirmButtonText: "OK" });
-        return;
-    }
+    if (esRolAdministrador()) return;
     const boton = document.getElementById("btnSaveRols");
     const rol = cb.options[cb.selectedIndex].textContent.trim();
     if (boton) { boton.disabled = true; boton.innerHTML = '<i class="bi bi-hourglass-split"></i> Guardando...'; }

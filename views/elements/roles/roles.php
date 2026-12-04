@@ -3,7 +3,7 @@
         <div>
             <span class="roles-eyebrow"><i class="bi bi-shield-lock"></i> Administración</span>
             <h3>Permisos por rol</h3>
-            <p>Elegí un rol y marcá exactamente qué puede ver y hacer en cada módulo.</p>
+            <p>Configuración de accesos por rol.</p>
         </div>
         <div class="roles-hero-actions">
             <button type="button" id="btnNewRol" class="btn btn-outline-secondary" data-toggle="modal" data-target="#rols_addrol">
@@ -27,7 +27,7 @@
                 </select>
             </div>
             <div class="roles-role-meta">
-                <strong id="rolNombreActual">Seleccioná un rol</strong>
+                <strong id="rolNombreActual">—</strong>
                 <span id="rolDescripcionActual">Los permisos se cargan al elegirlo.</span>
             </div>
             <div class="roles-counter">
