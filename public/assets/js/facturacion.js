@@ -3358,7 +3358,7 @@ $("#bodyContent").on("click", ".verDetalleCaja", function () {
 					<div><span>Movimientos</span><strong class="${movNeto < 0 ? "text-danger" : "text-success"}">₡${formatearMonto(movNeto)}</strong></div>
 					<div><span>Total esperado</span><strong>₡${formatearMonto(esperado)}</strong></div>
 					<div><span>Total contado</span><strong>₡${formatearMonto(contado)}</strong></div>
-					<div><span>Diferencia</span><strong class="${diferencia < 0 ? "text-danger" : "text-success"}">₡${formatearMonto(diferencia)}</strong></div>
+					<div><span>Diferencia</span><strong class="${diferencia < 0 ? "text-danger" : "text-success"}">₡${formatearMonto(diferencia)}</strong>${conciliado ? "" : '<span class="caja-alerta-dato" tabindex="0" role="button" data-tip="El cierre guardado no coincide con las facturas actuales. Revisá el detalle antes de tomar decisiones sobre esta caja.">!</span>'}</div>
 				</div>
 				${alertaConciliacion}
 				<h6>Pagos por método</h6>

@@ -42,6 +42,8 @@ $columnas = $mostrarTotal ? 11 : 10;
                         ? strtotime($caja['fecha_apertura'])
                         : (!empty($caja['fecha_init']) ? strtotime($caja['fecha_init']) : 0);
                     $diferencia = (float) ($caja['diferencia'] ?? 0);
+                    $pagosActuales = (float) ($caja['pagos_facturas_actuales'] ?? 0) + (float) ($caja['pagos_recibos_actuales'] ?? 0);
+                    $revisarCaja = abs($pagosActuales - (float) ($caja['total_facturado'] ?? 0)) > 0.05;
                     ?>
                     <tr>
                         <td class="text-center" data-value="<?= (int) ($caja['idcaja'] ?? 0) ?>"><?= (int) ($caja['idcaja'] ?? 0) ?></td>
@@ -55,6 +57,10 @@ $columnas = $mostrarTotal ? 11 : 10;
                         <td class="text-center" data-value="<?= (float) ($caja['sinpes'] ?? 0) ?>"><strong><?= number_format((float) ($caja['sinpes'] ?? 0), 2, ".", ",") ?></strong></td>
                         <td class="text-center <?= $diferencia >= 0 ? 'text-success' : 'text-danger' ?>" data-value="<?= $diferencia ?>">
                             <strong><?= number_format($diferencia, 2, ".", ",") ?></strong>
+                            <?php if ($revisarCaja) : ?>
+                                <span class="caja-alerta-dato" tabindex="0" role="button" aria-label="Revisar detalle de la caja"
+                                      data-tip="El cierre guardado no coincide con las facturas actuales. Abrí Ver detalle para revisar el dato.">!</span>
+                            <?php endif; ?>
                         </td>
                         <td class="text-center" data-value="<?= $timestamp ?>"><?= $fechaApertura ?></td>
                         <td class="text-center"><?= $fechaCierre ?></td>

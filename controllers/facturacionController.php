@@ -1176,11 +1176,37 @@ class facturacionController extends view
         $txStarted = $con->beginTransaction();
         $commitido = false;
         try {
-            // Segunda validación, ahora con lock: si otra pestaña cierra la
-            // caja, una de las dos operaciones espera a la otra.
-            $cajaBloqueada = fac::cajaAbiertaUsuario($idcaja, $idusuario, null, true);
+            // Segunda validación, con lock en la MISMA conexión/transacción
+            // que coordina con el cierre. Si otra pestaña cierra la caja,
+            // esta factura espera y luego se rechaza, o el cierre espera y
+            // termina incluyendo la factura.
+            $cajaBloqueada = $con->SQR_ONEROW_PARAMS(
+                "SELECT idcaja
+                 FROM cajas
+                 WHERE idcaja = :idcaja
+                   AND idvendedor = :idusuario
+                   AND estado = 1
+                   AND DATE(fecha_init) = :fecha
+                 FOR UPDATE",
+                array(
+                    ':idcaja' => $idcaja,
+                    ':idusuario' => $idusuario,
+                    ':fecha' => date('Y-m-d'),
+                )
+            );
             if ((int) ($cajaBloqueada['rows'] ?? 0) !== 1) {
-                throw new \RuntimeException('La caja se cerró antes de confirmar la factura.');
+                if ($txStarted) {
+                    $con->rollBack();
+                }
+                $_SESSION['hasCaja'] = false;
+                $_SESSION['idcaja'] = null;
+                http_response_code(409);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(array(
+                    'error' => true,
+                    'msg' => 'La caja se cerró en otra pestaña. No se generó la factura; abrí la caja nuevamente para cobrar.',
+                ));
+                return;
             }
             $result = $this->setFacHeader($data);
             if (!is_array($result) || isset($result['error'])) {
@@ -1480,6 +1506,30 @@ class facturacionController extends view
         try {
             if ((int) $data[':idfactura'] <= 0 || $abonoSolicitado <= 0) {
                 throw new \RuntimeException('El abono debe ser mayor a cero.');
+            }
+
+            // Un abono es un cobro: la caja también debe seguir abierta.
+            // El lock en la misma transacción evita que un cierre concurrente
+            // deje el recibo asociado a una caja ya cerrada.
+            $idcajaSesion = (int) ($_SESSION['idcaja'] ?? 0);
+            $cajaAbono = $idcajaSesion > 0
+                ? $con->SQR_ONEROW_PARAMS(
+                    "SELECT idcaja
+                     FROM cajas
+                     WHERE idcaja = :idcaja
+                       AND idvendedor = :idusuario
+                       AND estado = 1
+                       AND DATE(fecha_init) = :fecha
+                     FOR UPDATE",
+                    array(
+                        ':idcaja' => $idcajaSesion,
+                        ':idusuario' => (int) $_SESSION['id'],
+                        ':fecha' => date('Y-m-d'),
+                    )
+                )
+                : array('rows' => 0);
+            if ((int) ($cajaAbono['rows'] ?? 0) !== 1) {
+                throw new \RuntimeException('La caja se cerró en otra pestaña. Abrila nuevamente antes de registrar el abono.');
             }
 
             // El lock serializa dos abonos simultáneos sobre el mismo apartado:

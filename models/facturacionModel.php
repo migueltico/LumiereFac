@@ -1231,7 +1231,12 @@ class facturacionModel
         $sql = "SELECT c.idcaja, u.nombre, c.caja_base, c.efectivo, c.tarjetas,
                        c.transferencias, c.sinpes, c.total_facturado, c.diferencia, c.comentario,
                        c.motivo_diferencia, c.fecha_init, c.fecha_apertura, c.fecha_cierre, c.estado,
-                       COALESCE(m.neto, 0) AS movimientos_neto, m.detalle AS movimientos_detalle" . $filtro . " ORDER BY c.idcaja DESC";
+                       COALESCE(m.neto, 0) AS movimientos_neto, m.detalle AS movimientos_detalle,
+                       (SELECT COALESCE(SUM(f.monto_efectivo + f.monto_tarjeta + COALESCE(f.multipago_total, 0) + f.monto_transferencia + f.monto_sinpe), 0)
+                        FROM facturas f WHERE f.idcaja = c.idcaja AND f.estado <> 2) AS pagos_facturas_actuales,
+                       (SELECT COALESCE(SUM(r.monto_efectivo + r.monto_tarjeta + COALESCE(r.multipago_total, 0) + r.monto_transferencia + r.monto_sinpe), 0)
+                        FROM recibos r WHERE r.idcaja = c.idcaja
+                          AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS pagos_recibos_actuales" . $filtro . " ORDER BY c.idcaja DESC";
         if ((int) $limit > 0) {
             $limit = (int) $limit;
             $offset = max(0, (int) $offset);
