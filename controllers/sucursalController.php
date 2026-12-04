@@ -27,10 +27,22 @@ class sucursalController extends view
   }
   public function deleteSucursal($var)
   {
-    $sucursal = sucursal::createNewDataBAse('CCCCCC');
-   // $sucursal = sucursal::deleteSucursal($_POST['idsucursal']);
+    if (stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') === false) {
+      http_response_code(403);
+      header('Content-Type: application/json; charset=utf-8');
+      echo json_encode(array('error' => true, 'msg' => 'No tenés permiso para eliminar sucursales.'));
+      return;
+    }
+    $id = (int) ($_POST['idsucursal'] ?? 0);
+    if ($id <= 0) {
+      http_response_code(422);
+      header('Content-Type: application/json; charset=utf-8');
+      echo json_encode(array('error' => true, 'msg' => 'Sucursal inválida.'));
+      return;
+    }
+    $result = sucursal::deleteSucursal($id);
     header('Content-Type: application/json');
-    echo json_encode($sucursal);
+    echo json_encode($result);
   }
   public function addSucursal($var)
   {
