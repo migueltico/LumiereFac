@@ -161,11 +161,16 @@ END$$
 
 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_reporteDiario` (IN `param1` VARCHAR(50), IN `param2` VARCHAR(50))  NO SQL
 BEGIN
-CREATE TEMPORARY TABLE `tmp_reporteDiario` (efectivo DOUBLE(10,2),tarjeta DOUBLE(10,2),transferencia DOUBLE(10,2),fecha DATE);
-INSERT INTO `tmp_reporteDiario` SELECT f.monto_efectivo, f.monto_tarjeta, f.monto_transferencia, f.formatDate FROM facturas AS f WHERE f.formatDate BETWEEN param1 AND param2;
-INSERT INTO `tmp_reporteDiario` SELECT r.monto_efectivo, r.monto_tarjeta, r.monto_transferencia, r.fechaFormat FROM recibos AS r WHERE r.fechaFormat BETWEEN param1 AND param2;
+CREATE TEMPORARY TABLE `tmp_reporteDiario` (efectivo DOUBLE(10,2),tarjeta DOUBLE(10,2),transferencia DOUBLE(10,2),multipago_total DOUBLE(10,2),fecha DATE);
+INSERT INTO `tmp_reporteDiario` SELECT f.monto_efectivo, f.monto_tarjeta, f.monto_transferencia, COALESCE(f.multipago_total,0), f.formatDate FROM facturas AS f WHERE f.formatDate BETWEEN param1 AND param2 AND f.estado <> 2;
+INSERT INTO `tmp_reporteDiario` SELECT r.monto_efectivo, r.monto_tarjeta, r.monto_transferencia, COALESCE(r.multipago_total,0), r.fechaFormat FROM recibos AS r WHERE r.fechaFormat BETWEEN param1 AND param2 AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2);
 
-SELECT SUM(efectivo) AS total_efectivo, SUM(tarjeta) AS total_tarjeta, SUM(transferencia) AS total_transferencia, (SUM(efectivo)+SUM(tarjeta)+SUM(transferencia)) AS total_diario, fecha, COUNT(fecha) AS cantidad
+SELECT SUM(efectivo) AS total_efectivo,
+       SUM(tarjeta + COALESCE(multipago_total,0)) AS total_tarjeta,
+       SUM(transferencia) AS total_transferencia,
+       SUM(COALESCE(multipago_total,0)) AS total_multipago,
+       (SUM(efectivo)+SUM(tarjeta + COALESCE(multipago_total,0))+SUM(transferencia)) AS total_diario,
+       fecha, COUNT(fecha) AS cantidad
 FROM `tmp_reporteDiario` GROUP BY fecha;
 
 DROP TEMPORARY TABLE `tmp_reporteDiario`;
@@ -180,6 +185,7 @@ CREATE TEMPORARY TABLE tmp_reporteDiarioDetallado (
 	efectivo DOUBLE(10,2),
 	tarjeta DOUBLE(10,2),
 	transferencia DOUBLE(10,2),
+	multipago_total DOUBLE(10,2),
 	referencia_t VARCHAR(255),
 	banco VARCHAR(50),
 	descuento DOUBLE(10,2),
@@ -188,23 +194,23 @@ CREATE TEMPORARY TABLE tmp_reporteDiarioDetallado (
 	tipoDoc VARCHAR(50),
 	doc VARCHAR(50),
 	t_efectivo INT,
-	t_tarjeta INT,	
+	t_tarjeta INT,
 	t_transferencia INT,
 	caja INT,
 	fecha DATE,
-    fechaTime TIMESTAMP,
-	n_tarjeta INT, 
+	fechaTime TIMESTAMP,
+	n_tarjeta INT,
 	n_tarjeta_multi VARCHAR(255)
 	);
 
-
 INSERT INTO tmp_reporteDiarioDetallado
- SELECT 
+ SELECT
  f.consecutivo,
  NULL,
  f.monto_efectivo,
  f.monto_tarjeta,
  f.monto_transferencia,
+ COALESCE(f.multipago_total,0),
  f.referencia_transferencia,
  f.banco_transferencia,
  f.descuento,
@@ -212,7 +218,7 @@ INSERT INTO tmp_reporteDiarioDetallado
  (f.monto_efectivo+ f.monto_tarjeta+f.monto_transferencia),
  (CASE
     WHEN f.tipo = 1 THEN "Compra"
-    WHEN f.tipo = 2 THEN "Envio" 
+    WHEN f.tipo = 2 THEN "Envio"
     WHEN f.tipo = 3 THEN "Apartado"
  END),
  'FAC',
@@ -220,20 +226,20 @@ INSERT INTO tmp_reporteDiarioDetallado
  f.tarjeta,
  f.transferencia,
  f.idcaja,
- f.formatDate, 
+ f.formatDate,
  f.fecha,
- f.numero_tarjeta, 
- f.multipago_string 
- FROM facturas AS f WHERE f.formatDate 
- BETWEEN param1 AND param2;
- 
+ f.numero_tarjeta,
+ f.multipago_string
+ FROM facturas AS f WHERE f.formatDate BETWEEN param1 AND param2 AND f.estado <> 2;
+
  INSERT INTO tmp_reporteDiarioDetallado
- SELECT 
+ SELECT
  r.idrecibo,
  r.idfactura,
  r.monto_efectivo,
  r.monto_tarjeta,
  r.monto_transferencia,
+ COALESCE(r.multipago_total,0),
  r.referencia_transferencia,
  r.banco_transferencia,
  0,
@@ -242,15 +248,15 @@ INSERT INTO tmp_reporteDiarioDetallado
  "Abono",
  'RECIBO',
  r.efectivo,
- r.tarjeta, 
+ r.tarjeta,
  r.transferencia,
  r.idcaja,
- r.fechaFormat, 
- r.fecha, 
- r.numero_tarjeta, 
- r.multipago_string 
- FROM recibos AS r WHERE r.fechaFormat 
- BETWEEN param1 AND param2;
+ r.fechaFormat,
+ r.fecha,
+ r.numero_tarjeta,
+ r.multipago_string
+ FROM recibos AS r WHERE r.fechaFormat BETWEEN param1 AND param2
+ AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2);
 
 SELECT * FROM tmp_reporteDiarioDetallado ORDER BY fechaTime DESC;
 
@@ -274,17 +280,16 @@ CREATE TEMPORARY TABLE tmp_reporteDiarioDetallado_metod_pago (
 	fecha DATE
 	);
 
-
 INSERT INTO tmp_reporteDiarioDetallado_metod_pago
- SELECT 
+ SELECT
  f.consecutivo,
  f.monto_efectivo,
- f.monto_tarjeta,
+ f.monto_tarjeta + COALESCE(f.multipago_total,0),
  f.monto_transferencia,
- (f.monto_efectivo+ f.monto_tarjeta+f.monto_transferencia),
+ (f.monto_efectivo + f.monto_tarjeta + COALESCE(f.multipago_total,0) + f.monto_transferencia),
  (CASE
     WHEN f.tipo = 1 THEN "Compra"
-    WHEN f.tipo = 2 THEN "Envio" 
+    WHEN f.tipo = 2 THEN "Envio"
     WHEN f.tipo = 3 THEN "Apartado"
  END),
  'FAC',
@@ -292,31 +297,31 @@ INSERT INTO tmp_reporteDiarioDetallado_metod_pago
  f.tarjeta,
  f.transferencia,
  f.idcaja,
- f.formatDate 
- FROM facturas AS f WHERE f.formatDate 
- BETWEEN param1 AND param2  
+ f.formatDate
+ FROM facturas AS f WHERE f.formatDate BETWEEN param1 AND param2
+ AND f.estado <> 2
  AND (CASE
     WHEN param3 = 1 THEN f.efectivo = 1
     WHEN param3 = 2 THEN f.tarjeta = 1
     WHEN param3 = 3 THEN f.transferencia = 1
  END);
- 
+
  INSERT INTO tmp_reporteDiarioDetallado_metod_pago
- SELECT 
+ SELECT
  r.idrecibo,
  r.monto_efectivo,
- r.monto_tarjeta,
+ r.monto_tarjeta + COALESCE(r.multipago_total,0),
  r.monto_transferencia,
- (r.monto_efectivo+ r.monto_tarjeta+r.monto_transferencia),
+ (r.monto_efectivo + r.monto_tarjeta + COALESCE(r.multipago_total,0) + r.monto_transferencia),
  "Abono",
  'RECIBO',
  r.efectivo,
  r.tarjeta,
  r.transferencia,
  r.idcaja,
- r.fechaFormat 
- FROM recibos AS r WHERE r.fechaFormat 
- BETWEEN param1 AND param2  
+ r.fechaFormat
+ FROM recibos AS r WHERE r.fechaFormat BETWEEN param1 AND param2
+ AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)
  AND (CASE
     WHEN param3 = 1 THEN r.efectivo = 1
     WHEN param3 = 2 THEN r.tarjeta = 1
@@ -327,7 +332,6 @@ SELECT * FROM tmp_reporteDiarioDetallado_metod_pago ORDER BY fecha DESC;
 
 DROP TEMPORARY TABLE tmp_reporteDiarioDetallado_metod_pago;
 END$$
-
 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_saveLog` (IN `Param1` VARCHAR(50), IN `Param2` VARCHAR(50), IN `Param3` VARCHAR(255), IN `Param4` TEXT, IN `Param5` INT)  BEGIN
 	INSERT INTO log (accion, modulo, detalle, datos, idusuario) VALUES	(param1, param2, param3, param4, param5);
 END$$
@@ -1261,4 +1265,5 @@ CREATE DEFINER=`root`@`localhost` EVENT `ONLY_FULL_GROUP` ON SCHEDULE EVERY 1 DA
 
 DELIMITER ;
 COMMIT;
+
 
