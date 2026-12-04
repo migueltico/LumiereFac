@@ -3326,11 +3326,19 @@ $("#bodyContent").on("click", ".verDetalleCaja", function () {
 			const esperado = base + ventas + movNeto;
 			const diferencia = conciliado ? contado - esperado : Number(caja.diferencia || 0);
 			const diferenciaActual = contado - (base + ventasActuales + movNeto);
+			const facturasFueraHtml = (resp.facturas_fuera_cierre || []).map((f) => `
+				<li>
+					<strong>#${String(f.consecutivo || "").replace(/[^0-9]/g, "")}</strong>
+					<span>${escapeHtml(f.fecha_format || "Sin fecha")}</span>
+					<span>${escapeHtml(f.usuario || "Usuario no disponible")}</span>
+					<strong>₡${formatearMonto(f.pago || 0)}</strong>
+				</li>`).join("");
 			const alertaConciliacion = conciliado ? "" : `
 				<div class="alert alert-warning caja-detalle-alerta">
 					<strong>El cierre guardado no coincide con las facturas actuales.</strong>
 					<div class="mt-1">Total guardado al cierre: ₡${formatearMonto(ventasCierre)} · Facturas actuales: ₡${formatearMonto(ventasActuales)} (₡${formatearMonto(ventasActuales - ventasCierre)} más).</div>
 					<div>La diferencia guardada es ₡${formatearMonto(Number(caja.diferencia || 0))}; con las facturas actuales sería ₡${formatearMonto(diferenciaActual)}. Puede haber una factura registrada fuera del corte de caja.</div>
+					${facturasFueraHtml ? `<div class="caja-facturas-fuera"><strong>Facturas que podrían estar fuera del cierre:</strong><ul>${facturasFueraHtml}</ul></div>` : ""}
 				</div>`;
 			const filasMetodos = metodos.map(([nombre, sistemaMonto, contadoMonto]) => `
 				<tr>
@@ -3358,7 +3366,7 @@ $("#bodyContent").on("click", ".verDetalleCaja", function () {
 					<div><span>Movimientos</span><strong class="${movNeto < 0 ? "text-danger" : "text-success"}">₡${formatearMonto(movNeto)}</strong></div>
 					<div><span>Total esperado</span><strong>₡${formatearMonto(esperado)}</strong></div>
 					<div><span>Total contado</span><strong>₡${formatearMonto(contado)}</strong></div>
-					<div><span>Diferencia</span><strong class="${diferencia < 0 ? "text-danger" : "text-success"}">₡${formatearMonto(diferencia)}</strong>${conciliado ? "" : '<span class="caja-alerta-dato" tabindex="0" role="button" data-tip="El cierre guardado no coincide con las facturas actuales. Revisá el detalle antes de tomar decisiones sobre esta caja.">!</span>'}</div>
+					<div><span>Diferencia</span><strong class="${!conciliado || diferencia < 0 ? "text-danger" : "text-success"}">₡${formatearMonto(diferencia)}</strong>${conciliado ? "" : '<span class="caja-alerta-dato" tabindex="0" role="button" data-tip="El cierre guardado no coincide con las facturas actuales. Revisá el detalle antes de tomar decisiones sobre esta caja.">!</span>'}</div>
 				</div>
 				${alertaConciliacion}
 				<h6>Pagos por método</h6>
@@ -4318,3 +4326,47 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 
 
 
+
+
+/* Tooltip global para avisos de cajas: se dibuja fuera del table-responsive
+   para que el overflow de la tabla no corte el texto. */
+(function () {
+    let tooltip = null;
+
+    function obtenerTooltip() {
+        if (!tooltip) {
+            tooltip = document.createElement('div');
+            tooltip.className = 'caja-tooltip-global';
+            document.body.appendChild(tooltip);
+        }
+        return tooltip;
+    }
+
+    function mostrarTooltipCaja(elemento) {
+        const texto = elemento && elemento.dataset ? elemento.dataset.tip : '';
+        if (!texto) return;
+        const tip = obtenerTooltip();
+        tip.textContent = texto;
+        tip.style.display = 'block';
+
+        const rect = elemento.getBoundingClientRect();
+        const ancho = tip.offsetWidth;
+        const alto = tip.offsetHeight;
+        let left = rect.left + rect.width / 2 - ancho / 2;
+        left = Math.max(8, Math.min(left, window.innerWidth - ancho - 8));
+        let top = rect.top - alto - 8;
+        if (top < 8) top = rect.bottom + 8;
+        tip.style.left = left + 'px';
+        tip.style.top = top + 'px';
+    }
+
+    function ocultarTooltipCaja() {
+        if (tooltip) tooltip.style.display = 'none';
+    }
+
+    $(document).on('mouseenter focusin', '.caja-alerta-dato', function () {
+        mostrarTooltipCaja(this);
+    });
+    $(document).on('mouseleave focusout', '.caja-alerta-dato', ocultarTooltipCaja);
+    $(window).on('scroll', ocultarTooltipCaja);
+})();

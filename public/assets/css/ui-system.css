@@ -2303,30 +2303,47 @@ hr {
     cursor: help;
     vertical-align: middle;
 }
-.caja-alerta-dato::after {
-    content: attr(data-tip);
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 7px);
-    z-index: 12;
-    width: 260px;
-    transform: translateX(-50%);
+.caja-diferencia-irregular strong { color: #c62828 !important; }
+.caja-diferencia-irregular .caja-alerta-dato {
+    border-color: #e7b4b4;
+    background: #fff0f0;
+    color: #b32626;
+}
+.caja-tooltip-global {
+    position: fixed;
+    z-index: 3000;
+    max-width: 280px;
     padding: .55rem .65rem;
     border-radius: 8px;
     background: #3a2a0c;
     color: #fff;
     font-size: .72rem;
-    font-weight: 400;
     line-height: 1.35;
     text-align: left;
     box-shadow: 0 6px 18px rgba(15, 23, 42, .25);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity .12s ease;
     pointer-events: none;
+    display: none;
 }
-.caja-alerta-dato:hover::after,
-.caja-alerta-dato:focus::after {
-    opacity: 1;
-    visibility: visible;
+
+.caja-facturas-fuera {
+    margin-top: .65rem;
+    padding: .55rem .65rem;
+    border-radius: 8px;
+    background: rgba(198, 40, 40, .06);
+    color: #6b2a2a;
+    font-size: .75rem;
 }
+.caja-facturas-fuera > strong { color: #7d2727; }
+.caja-facturas-fuera ul {
+    margin: .35rem 0 0;
+    padding-left: 1rem;
+}
+.caja-facturas-fuera li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem .55rem;
+    align-items: baseline;
+    margin-bottom: .15rem;
+}
+.caja-facturas-fuera li > strong:first-child { color: #8e2020; }
+.caja-facturas-fuera li > strong:last-child { margin-left: auto; }

@@ -865,6 +865,24 @@ class facturacionModel
      * Cancela una factura de envío o un apartado todavía pendiente y
      * devuelve al stock todas sus líneas. Es idempotente por estado.
      */
+    public static function getFacturasParaConciliacionCaja($idcaja)
+    {
+        $con = new conexion();
+        return $con->SQND_PARAMS(
+            "SELECT f.consecutivo, f.total,
+                    f.monto_efectivo, f.monto_tarjeta, f.monto_transferencia, f.monto_sinpe, COALESCE(f.multipago_total, 0) AS multipago_total,
+                    (f.monto_efectivo + f.monto_tarjeta + COALESCE(f.multipago_total, 0) + f.monto_transferencia + f.monto_sinpe) AS pago,
+                    DATE_FORMAT(f.fecha, '%d/%m/%Y %h:%i:%s %p') AS fecha_format,
+                    u.nombre AS usuario, c.nombre AS cliente
+             FROM facturas f
+             LEFT JOIN usuario u ON u.idusuario = f.idusuario
+             LEFT JOIN cliente c ON c.idcliente = f.idcliente
+             WHERE f.idcaja = :idcaja AND f.estado <> 2
+             ORDER BY f.fecha DESC, f.consecutivo DESC",
+            array(':idcaja' => (int) $idcaja)
+        );
+    }
+
     public static function getCajaById($idcaja)
     {
         $con = new conexion();

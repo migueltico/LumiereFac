@@ -878,18 +878,50 @@ class facturacionController extends view
         }
         $movimientos = fac::getMovimientosCaja($idcaja);
         $estado = fac::obtenerEstadoCajaEstadoPagos(array(':idcaja' => $idcaja));
+        $sistema = array(
+            'efectivo' => (float) ($estado['efectivo'] ?? 0),
+            'tarjeta' => (float) ($estado['tarjeta'] ?? 0),
+            'transferencia' => (float) ($estado['transferencia'] ?? 0),
+            'sinpe' => (float) ($estado['sinpe'] ?? 0),
+        );
+        $ventasActuales = array_sum($sistema);
+        $ventasCierre = (float) ($caja['data']['total_facturado'] ?? 0);
+        $diferenciaActual = round($ventasActuales - $ventasCierre, 2);
+        $facturasFueraCierre = array();
+        if ($diferenciaActual > 0.05) {
+            // No existe un snapshot por factura del cierre antiguo. Se listan
+            // las facturas más recientes cuya suma cubre el faltante detectado.
+            $restante = $diferenciaActual;
+            $facturasCaja = fac::getFacturasParaConciliacionCaja($idcaja);
+            foreach (($facturasCaja['data'] ?? array()) as $facturaCaja) {
+                $pagoFactura = (float) ($facturaCaja['pago'] ?? 0);
+                if ($pagoFactura <= 0) {
+                    continue;
+                }
+                $facturasFueraCierre[] = array(
+                    'consecutivo' => (int) $facturaCaja['consecutivo'],
+                    'fecha_format' => (string) $facturaCaja['fecha_format'],
+                    'usuario' => (string) ($facturaCaja['usuario'] ?? ''),
+                    'cliente' => (string) ($facturaCaja['cliente'] ?? ''),
+                    'total' => (float) ($facturaCaja['total'] ?? 0),
+                    'pago' => $pagoFactura,
+                );
+                $restante = round($restante - $pagoFactura, 2);
+                if ($restante <= 0.05) {
+                    break;
+                }
+            }
+        }
         header('Content-Type: application/json');
         echo json_encode(array(
             'error' => '00000',
             'caja' => $caja['data'],
             'movimientos' => $movimientos['data'] ?? array(),
             'movimientos_neto' => fac::totalMovimientosCaja($idcaja),
-            'sistema' => array(
-                'efectivo' => (float) ($estado['efectivo'] ?? 0),
-                'tarjeta' => (float) ($estado['tarjeta'] ?? 0),
-                'transferencia' => (float) ($estado['transferencia'] ?? 0),
-                'sinpe' => (float) ($estado['sinpe'] ?? 0),
-            ),
+            'sistema' => $sistema,
+            'ventas_actuales' => $ventasActuales,
+            'diferencia_actual' => $diferenciaActual,
+            'facturas_fuera_cierre' => $facturasFueraCierre,
         ), JSON_UNESCAPED_UNICODE);
     }
 

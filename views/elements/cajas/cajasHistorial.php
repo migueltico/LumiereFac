@@ -55,7 +55,7 @@ $columnas = $mostrarTotal ? 11 : 10;
                         <td class="text-center" data-value="<?= (float) ($caja['tarjetas'] ?? 0) ?>"><strong><?= number_format((float) ($caja['tarjetas'] ?? 0), 2, ".", ",") ?></strong></td>
                         <td class="text-center" data-value="<?= (float) ($caja['transferencias'] ?? 0) ?>"><strong><?= number_format((float) ($caja['transferencias'] ?? 0), 2, ".", ",") ?></strong></td>
                         <td class="text-center" data-value="<?= (float) ($caja['sinpes'] ?? 0) ?>"><strong><?= number_format((float) ($caja['sinpes'] ?? 0), 2, ".", ",") ?></strong></td>
-                        <td class="text-center <?= $diferencia >= 0 ? 'text-success' : 'text-danger' ?>" data-value="<?= $diferencia ?>">
+                        <td class="text-center <?= $revisarCaja ? 'caja-diferencia-irregular' : ($diferencia >= 0 ? 'text-success' : 'text-danger') ?>" data-value="<?= $diferencia ?>">
                             <strong><?= number_format($diferencia, 2, ".", ",") ?></strong>
                             <?php if ($revisarCaja) : ?>
                                 <span class="caja-alerta-dato" tabindex="0" role="button" aria-label="Revisar detalle de la caja"
