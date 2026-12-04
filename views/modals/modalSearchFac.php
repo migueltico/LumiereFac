@@ -16,7 +16,7 @@
                         <span class="modal-step-numero">1</span>
                         <div>
                             <h6>Buscar la factura</h6>
-                            <small>Ingresá el número de factura y presioná Enter o el botón Buscar.</small>
+                            <small>Ingresá el número de factura y presioná Enter o el botón Buscar. La factura debe existir y tener productos; revisá la fecha máxima de reclamo antes de aplicar.</small>
                         </div>
                     </div>
                     <div class="input-group modal-search-row">

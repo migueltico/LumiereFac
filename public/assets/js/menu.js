@@ -26,7 +26,13 @@ $("li.dataLink").click((e) => {
     loadPage(e, null)
 })
 $("li.redirectLink").click((e) => {
+    // Dashboard recarga el shell completo; no debe restaurar la última
+    // página visitada encima de la navegación explícita.
+    try { sessionStorage.removeItem("lumiere:ultima-pagina"); } catch (error) { }
     window.location.replace(e.target.dataset.linkto);
+})
+$('a[href="/logout"]').click(function () {
+    try { sessionStorage.removeItem("lumiere:ultima-pagina"); } catch (error) { }
 })
 $("#btn_menu_toggle").click((e) => {
     $(".lateral").toggle(100)
@@ -71,6 +77,14 @@ function loadPage(e, link) {
         .then((result) => result.text())
         .then((html) => {
             $(".bodyContent").html(html)
+            // Recordar la última página solo durante esta pestaña/sesión.
+            // sessionStorage se conserva al refrescar y se pierde al cerrarla.
+            if (url && String(url).indexOf("/logout") !== 0) {
+                try {
+                    const ruta = String(url).charAt(0) === "/" ? String(url) : "/" + String(url);
+                    sessionStorage.setItem("lumiere:ultima-pagina", ruta);
+                } catch (error) { }
+            }
             // Aviso a los módulos que necesitan inicializarse después del AJAX.
             document.dispatchEvent(new CustomEvent("pagina:cargada", { detail: { url: url } }));
             let w = $(window).width()
@@ -105,6 +119,22 @@ function loadPage2(e) {
             //console.log('error en FETCH:', err);
         });
 }
+function restaurarUltimaPagina() {
+    const contenedor = document.querySelector(".bodyContent");
+    if (!contenedor || contenedor.children.length > 0) return;
+    let ruta = null;
+    try {
+        ruta = sessionStorage.getItem("lumiere:ultima-pagina");
+    } catch (error) {
+        return;
+    }
+    if (!ruta || ruta.charAt(0) !== "/") return;
+    // No restaurar el shell del dashboard encima de sí mismo.
+    if (ruta === "/dashboard" || ruta === "/dashboard/") return;
+    loadPage(null, ruta);
+}
+
 $(document).ready(function () {
-    //loadPage2()
+    // Se ejecuta después de que el shell de /dashboard terminó de cargar.
+    setTimeout(restaurarUltimaPagina, 0);
 })

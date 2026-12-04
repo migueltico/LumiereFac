@@ -22,7 +22,13 @@
                             <div class="input-group-prepend">
                                 <button class="btn btn-outline-primary" data-toggle="modal" data-target="#SearchClientModal" type="button" id="fac_cliente">Cliente</button>
                             </div>
-                            <input type="text" disabled id="fac_cliente_input" class="form-control text-right" data-idGenerico="" data-cliente="" placeholder="Cliente" value="">
+                            <?php
+                            $idClienteGenerico = (int) ($cliente['idcliente'] ?? 0);
+                            $nombreClienteGenerico = (string) ($cliente['nombre'] ?? '');
+                            ?>
+                            <input type="text" disabled id="fac_cliente_input" class="form-control text-right"
+                                   data-idGenerico="<?= $idClienteGenerico ?>" data-cliente="<?= $idClienteGenerico ?>"
+                                   placeholder="Cliente" value="<?= htmlspecialchars($nombreClienteGenerico, ENT_QUOTES, 'UTF-8') ?>">
                         </div>
                         <div class="input-group mb-3">
                             <div class="input-group-prepend">
@@ -39,7 +45,16 @@
                                 <option selected disabled>Seleccione un descuento</option>
                                 <?php if (array_key_exists("fac_descuento", $_SESSION['permisos'])) :  ?>
                                     <?php foreach ($descuentos as $descuento) :  ?>
-                                        <option value="<?= $descuento['descuento'] ?>"><?= $descuento['descripcion']  ?></option>
+                                        <?php
+                                        $descripcionDescuento = trim((string) $descuento['descripcion']);
+                                        $valorDescuento = (float) $descuento['descuento'];
+                                        $sufijoDescuento = strpos($descripcionDescuento, '%') === false
+                                            ? ' (' . $valorDescuento . '%)'
+                                            : '';
+                                        ?>
+                                        <option value="<?= htmlspecialchars((string) $descuento['descuento'], ENT_QUOTES, 'UTF-8') ?>">
+                                            <?= htmlspecialchars($descripcionDescuento . $sufijoDescuento, ENT_QUOTES, 'UTF-8') ?>
+                                        </option>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
                             </select>
@@ -184,11 +199,11 @@
                     </table>
                 </div>
                 <div class="fact-table-empty" id="factTableEmpty" aria-hidden="true">
-                    <div class="fact-empty-skeleton">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                        <span></span>
+                    <div class="fact-empty-skeleton" aria-hidden="true">
+                        <div class="fact-empty-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                        <div class="fact-empty-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                        <div class="fact-empty-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                        <div class="fact-empty-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span></div>
                     </div>
                     <div class="fact-empty-message">
                         <i class="bi bi-basket3"></i>
