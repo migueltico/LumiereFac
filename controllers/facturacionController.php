@@ -40,6 +40,19 @@ class facturacionController extends view
         );
     }
 
+    private function puedeFacturacion($permiso)
+    {
+        return !empty($_SESSION['permisos'][$permiso])
+            || stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') !== false;
+    }
+
+    private function denegarFacturacion($mensaje = 'No tenés permiso para realizar esta acción.')
+    {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('error' => 'FAC_PERMISO', 'msg' => $mensaje));
+    }
+
     private function cacheKey($seccion, $partes)
     {
         return 'facturacion:' . $seccion . ':' . md5(
@@ -96,6 +109,10 @@ class facturacionController extends view
 
     public function index()
     {
+        if (!$this->puedeFacturacion('fac_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
 
         $info = admin::infoSucursal();
         $info = $info['data'];
@@ -187,6 +204,10 @@ class facturacionController extends view
 
     public function cajas()
     {
+        if (!$this->puedeFacturacion('caja_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $icon = help::icon();
         $users = user::getUsers();
         $result = fac::getCajas();
@@ -232,6 +253,10 @@ class facturacionController extends view
      */
     public function cajasFiltrar()
     {
+        if (!$this->puedeFacturacion('caja_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $rango = $this->rangoCajas($_POST['start'] ?? '', $_POST['end'] ?? '');
         if ($rango['error'] !== '') {
             http_response_code(422);
@@ -266,6 +291,10 @@ class facturacionController extends view
     }
     public function historialDiario()
     {
+        if (!$this->puedeFacturacion('historial_diario_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $icon = help::icon();
         $rango = $this->rangoFechas($_POST['start'] ?? '', $_POST['end'] ?? '', 30);
         $pagina = $this->paginaActual();
@@ -289,6 +318,10 @@ class facturacionController extends view
     }
     public function historialDiarioContent()
     {
+        if (!$this->puedeFacturacion('historial_diario_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $icon = help::icon();
         $rango = $this->rangoFechas($_POST['start'] ?? '', $_POST['end'] ?? '', 30);
         $pagina = $this->paginaActual();
@@ -311,6 +344,10 @@ class facturacionController extends view
     }
     public function lastFactRePrint()
     {
+        if (!$this->puedeFacturacion('reprint_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $icon = help::icon();
         $pagina = $this->paginaActual();
         $porPagina = $this->porPagina(20);
@@ -328,6 +365,10 @@ class facturacionController extends view
     }
     public function reprintFact()
     {
+        if (!$this->puedeFacturacion('reprint_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $fac = (int) ($_POST['fac'] ?? 0);
         $result = fac::getFacToRePrint($fac);
         if ($fac <= 0 || empty($result['header']['data'][0])) {
@@ -455,6 +496,10 @@ class facturacionController extends view
 
     public function apartadosSinCancelar()
     {
+        if (!$this->puedeFacturacion('Apartados_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $icon = help::icon();
         $pagina = $this->paginaActual();
         $porPagina = $this->porPagina(20);
@@ -478,6 +523,10 @@ class facturacionController extends view
 
     public function apartadosTabla()
     {
+        if (!$this->puedeFacturacion('Apartados_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $pagina = $this->paginaActual();
         $porPagina = $this->porPagina(20);
         $usuarioAlcance = $this->usuarioAlcanceApartados();
@@ -497,6 +546,10 @@ class facturacionController extends view
 
     public function pendientes()
     {
+        if (!$this->puedeFacturacion('fac_pend_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $icon = help::icon();
         $pagina = $this->paginaActual();
         $porPagina = $this->porPagina(20);
@@ -517,6 +570,10 @@ class facturacionController extends view
 
     public function pendientesTabla()
     {
+        if (!$this->puedeFacturacion('fac_pend_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $pagina = $this->paginaActual();
         $porPagina = $this->porPagina(20);
         $fac = $this->obtenerPendientesPaginados(
@@ -534,6 +591,10 @@ class facturacionController extends view
 
     public function reprint()
     {
+        if (!$this->puedeFacturacion('reprint_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $icon = help::icon();
         $pagina = $this->paginaActual();
         $porPagina = $this->porPagina(20);
@@ -552,6 +613,10 @@ class facturacionController extends view
 
     public function pendientesProductos()
     {
+        if (!$this->puedeFacturacion('fac_pend_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $id = (int) $_POST['id'];
         $result = fac::pendientesProductos($id);
         $data['productos'] = $result['data'];
@@ -606,6 +671,10 @@ class facturacionController extends view
     }
     public function devolucion()
     {
+        if (!$this->puedeFacturacion('Apartados_cancelar')) {
+            $this->denegarFacturacion('No tenés permiso para registrar devoluciones.');
+            return;
+        }
         $data = json_decode(file_get_contents("php://input"), true);
         $result = fac::setDevolucion($data);
         if (!empty($result['estado'])) {
@@ -616,6 +685,10 @@ class facturacionController extends view
     }
     public function saldoDevoluciones()
     {
+        if (!$this->puedeFacturacion('Apartados_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $fac = (int) $_POST['fac'];
         $result = fac::saldoDevoluciones($fac);
         header('Content-Type: application/json');
@@ -682,6 +755,10 @@ class facturacionController extends view
     }
     public function cancelarCajaPendiente()
     {
+        if (!$this->puedeFacturacion('caja_crear_caja')) {
+            $this->denegarFacturacion('No tenés permiso para cancelar cajas.');
+            return;
+        }
         header('Content-Type: application/json');
         $id = (int) ($_POST['idcaja'] ?? 0);
         if ($id <= 0) {
@@ -740,6 +817,10 @@ class facturacionController extends view
     }
     public function obtenerEstadoCajaEstado()
     {
+        if (!$this->puedeFacturacion('caja_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $data[':idcaja'] = (int) $_POST['idcaja'];
         $result = fac::obtenerEstadoCajaEstadoPagos($data);
         //$result = fac::obtenerEstadoCajaEstadoEnvios($data);
@@ -875,6 +956,10 @@ class facturacionController extends view
     }
     public function getFact()
     {
+        if (!$this->puedeFacturacion('fac_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $data = json_decode(file_get_contents("php://input"), true);
         if (!is_array($data)) {
             http_response_code(400);
@@ -1149,18 +1234,30 @@ class facturacionController extends view
     }
     public function getApartadosHasClient()
     {
+        if (!$this->puedeFacturacion('Apartados_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $apartados =  fac::getApartadosHasClient($_POST['cliente']);
         header('Content-Type: application/json');
         echo json_encode($apartados);
     }
     public function getProductsFromApartado()
     {
+        if (!$this->puedeFacturacion('Apartados_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $apartados =  fac::getProductsFromApartado($_POST['fac']);
         header('Content-Type: application/json');
         echo json_encode($apartados);
     }
     public function setAbono()
     {
+        if (!$this->puedeFacturacion('Apartados_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
         $cards = rtrim($_POST['cards'], ';');
         $totalCards = (float) $_POST['totalCards'];
         $cards = explode(";", $cards);
