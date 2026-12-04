@@ -3313,12 +3313,25 @@ $("#bodyContent").on("click", ".verDetalleCaja", function () {
 				["Transferencia", Number(sistema.transferencia || 0), Number(caja.transferencias || 0)],
 				["SINPE", Number(sistema.sinpe || 0), Number(caja.sinpes || 0)],
 			];
-			const ventas = metodos.reduce((total, fila) => total + fila[1], 0);
+			const ventasActuales = metodos.reduce((total, fila) => total + fila[1], 0);
 			const contado = metodos.reduce((total, fila) => total + fila[2], 0);
 			const movNeto = Number(resp.movimientos_neto || 0);
 			const base = Number(caja.caja_base || 0);
+			// El cierre guardado es la fuente de verdad para una caja histórica.
+			// Si las facturas actuales no coinciden, se muestra una alerta en
+			// vez de cambiar silenciosamente el total o la diferencia.
+			const ventasCierre = Number(caja.total_facturado || 0);
+			const conciliado = Math.abs(ventasActuales - ventasCierre) < 0.05;
+			const ventas = conciliado ? ventasActuales : ventasCierre;
 			const esperado = base + ventas + movNeto;
-			const diferencia = contado - esperado;
+			const diferencia = conciliado ? contado - esperado : Number(caja.diferencia || 0);
+			const diferenciaActual = contado - (base + ventasActuales + movNeto);
+			const alertaConciliacion = conciliado ? "" : `
+				<div class="alert alert-warning caja-detalle-alerta">
+					<strong>El cierre guardado no coincide con las facturas actuales.</strong>
+					<div class="mt-1">Total guardado al cierre: ₡${formatearMonto(ventasCierre)} · Facturas actuales: ₡${formatearMonto(ventasActuales)} (₡${formatearMonto(ventasActuales - ventasCierre)} más).</div>
+					<div>La diferencia guardada es ₡${formatearMonto(Number(caja.diferencia || 0))}; con las facturas actuales sería ₡${formatearMonto(diferenciaActual)}. Puede haber una factura registrada fuera del corte de caja.</div>
+				</div>`;
 			const filasMetodos = metodos.map(([nombre, sistemaMonto, contadoMonto]) => `
 				<tr>
 					<td>${nombre}</td>
@@ -3340,17 +3353,18 @@ $("#bodyContent").on("click", ".verDetalleCaja", function () {
 					<span><strong>Cierre:</strong> ${formatearFechaHoraCaja(caja.fecha_cierre, true)}</span>
 				</div>
 				<div class="caja-detalle-resumen">
-					<div><span>Total facturado</span><strong>₡${formatearMonto(ventas)}</strong></div>
+					<div><span>Total facturado al cierre</span><strong>₡${formatearMonto(ventas)}</strong></div>
 					<div><span>Monto base</span><strong>₡${formatearMonto(base)}</strong></div>
 					<div><span>Movimientos</span><strong class="${movNeto < 0 ? "text-danger" : "text-success"}">₡${formatearMonto(movNeto)}</strong></div>
 					<div><span>Total esperado</span><strong>₡${formatearMonto(esperado)}</strong></div>
 					<div><span>Total contado</span><strong>₡${formatearMonto(contado)}</strong></div>
 					<div><span>Diferencia</span><strong class="${diferencia < 0 ? "text-danger" : "text-success"}">₡${formatearMonto(diferencia)}</strong></div>
 				</div>
+				${alertaConciliacion}
 				<h6>Pagos por método</h6>
 				<div class="table-responsive">
 					<table class="table table-sm">
-						<thead><tr><th>Método</th><th class="text-right">Sistema</th><th class="text-right">Contado</th></tr></thead>
+						<thead><tr><th>Método</th><th class="text-right">Sistema actual</th><th class="text-right">Contado</th></tr></thead>
 						<tbody>${filasMetodos}</tbody>
 					</table>
 				</div>

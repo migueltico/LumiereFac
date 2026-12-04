@@ -4,496 +4,541 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b2237">
   <link rel="icon" type="image/png" href="/img/favicon.ico" />
-  <link rel="stylesheet" type="text/css" href="/css/ui-system.css?v=<?= rand(1, 1000) ?>">
-  <title>Inicio de sesion</title>
-</head>
-
-
-<body>
-  <div class="wrapper">
-    <div class="container">
-      <h1>Lumiere</h1>
-      <?php
-      //use const config\DB_NAME;
-      ?>
-      <form class="form" id="formLogin">
-        <input type="text" name="usuario" placeholder="Usuario" value="">
-        <input type="password" name="pass" placeholder="Contraseña" value="">
-        <select id="selected" name="db" id="">
-          <option value="0">Seleccione una Sucursal</option>
-
-          <?php if ($_SERVER['SERVER_NAME'] == "soporte-lumiere.com") : ?>
-            <option value="TestDB" selected>TestDB</option>
-            <option value="Alajuela">Alajuela</option>
-          <?php else : ?>
-            <?php foreach ($GLOBALS['DB_NAME'] as $key => $db) : ?>
-              <option value="<?= $key ?>"><?= $key ?></option>
-            <?php endforeach; ?>
-          <?php endif; ?>
-        </select>
-        <button type="submit" id="login-button">Iniciar Sesion</button>
-      </form>
-      <div id="msg" style="display: none;">
-        <h2 id="msgText" class="error"></h2>
-      </div>
-    </div>
-    <ul class="bg-bubbles">
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-      <li></li>
-    </ul>
-  </div>
-  <script>
-    let btnSubmit = document.getElementById('login-button')
-    btnSubmit.addEventListener('click', function(event) {
-      event.preventDefault()
-      login()
-    });
-    async function login(e) {
-      let msgDiv = document.getElementById('msg')
-      let msgText = document.getElementById('msgText')
-      msgText.classList.remove('error')
-      let formData = new FormData(document.getElementById('formLogin'))
-      let validarData = await fetch('/validateauth', {
-        method: 'post',
-        body: formData
-      })
-      let data = await validarData.json();
-      if (!data.estado) {
-
-        msgDiv.style.display = "block";
-        msgText.textContent = data.error
-        msgText.classList.add('error')
-      } else {
-        msgDiv.style.display = "block";
-        msgText.textContent = data.msg
-        setTimeout(() => {
-          window.location = "/dashboard"
-        }, 1000);
-
-      }
-    }
-  </script>
-  <Style>
-    .error {
-      transform-origin: 50% 100%;
-      animation: error 0.7s ease-out;
-    }
-
-    @keyframes error {
-
-      0%,
-      50%,
-      100% {
-        transform: rotate(0deg);
-      }
-
-      25% {
-        transform: rotate(-3deg);
-      }
-
-      50% {
-        transform: rotate(3deg);
-      }
-
-      75% {
-        transform: rotate(-3deg);
-      }
-
-      100% {
-        transform: rotate(3deg);
-      }
-    }
-
-    @font-face {
-      font-family: 'Source Sans Pro';
-      font-style: normal;
-      font-weight: 200;
-      src: local('Source Sans Pro ExtraLight'), local('SourceSansPro-ExtraLight'), url(https://fonts.gstatic.com/s/sourcesanspro/v13/6xKydSBYKcSV-LCoeQqfX1RYOo3i94_wlxdr.ttf) format('truetype');
-    }
-
-    @font-face {
-      font-family: 'Source Sans Pro';
-      font-style: normal;
-      font-weight: 300;
-      src: local('Source Sans Pro Light'), local('SourceSansPro-Light'), url(https://fonts.gstatic.com/s/sourcesanspro/v13/6xKydSBYKcSV-LCoeQqfX1RYOo3ik4zwlxdr.ttf) format('truetype');
+  <title>Lumiere · Iniciar sesión</title>
+  <link rel="stylesheet" type="text/css" href="/css/ui-system.css?v=<?= @filemtime(__DIR__ . '/../../public/assets/css/ui-system.css') ?: 1 ?>">
+  <style>
+    :root {
+      --login-navy: #071a2b;
+      --login-navy-2: #0b2b47;
+      --login-blue: #1f93c9;
+      --login-blue-dark: #126b9d;
+      --login-ink: #12324a;
+      --login-muted: #6a8092;
+      --login-line: #dce7ef;
     }
 
     * {
       box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
       margin: 0;
-      padding: 0;
-      font-weight: 300;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      background: var(--login-navy);
+      color: #f2f9ff;
     }
 
     body {
-      font-family: 'Source Sans Pro', sans-serif;
-      color: white;
-      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
 
-    body ::-webkit-input-placeholder {
-      /* WebKit browsers */
-      font-family: 'Source Sans Pro', sans-serif;
-      color: white;
-      font-weight: 300;
-    }
-
-    body :-moz-placeholder {
-      /* Mozilla Firefox 4 to 18 */
-      font-family: 'Source Sans Pro', sans-serif;
-      color: white;
-      opacity: 1;
-      font-weight: 300;
-    }
-
-    body ::-moz-placeholder {
-      /* Mozilla Firefox 19+ */
-      font-family: 'Source Sans Pro', sans-serif;
-      color: white;
-      opacity: 1;
-      font-weight: 300;
-    }
-
-    body :-ms-input-placeholder {
-      /* Internet Explorer 10+ */
-      font-family: 'Source Sans Pro', sans-serif;
-      color: white;
-      font-weight: 300;
-    }
-
-    .wrapper {
-      background: #0d67cc;
-      background: #0b2b47;
-      background: #0b2b47;
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100vh;
-      overflow: hidden;
-    }
-
-    .wrapper.form-success .container h1 {
-      -webkit-transform: translateY(85px);
-      transform: translateY(85px);
-    }
-
-    .container {
-      max-width: 600px;
-      margin: 0 auto;
-      padding: 80px 0;
-      height: 400px;
-      text-align: center;
-    }
-
-    .container h1 {
-      font-size: 40px;
-      -webkit-transition-duration: 1s;
-      transition-duration: 1s;
-      -webkit-transition-timing-function: ease-in-put;
-      transition-timing-function: ease-in-put;
-      font-weight: 200;
-    }
-
-    form {
-      padding: 20px 0;
+    .login-page {
       position: relative;
-      z-index: 2;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 32px 20px;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(43, 159, 227, .30), transparent 34%),
+        radial-gradient(circle at 88% 82%, rgba(15, 157, 138, .20), transparent 32%),
+        linear-gradient(135deg, #061727 0%, #0b2b47 52%, #0d3452 100%);
     }
 
-    form input {
-      -webkit-appearance: none;
-      -moz-appearance: none;
-      appearance: none;
-      outline: 0;
-      border: 1px solid rgba(255, 255, 255, 0.4);
-      background-color: rgba(255, 255, 255, 0.2);
-      width: 250px;
-      border-radius: 3px;
-      padding: 10px 15px;
-      margin: 0 auto 10px auto;
-      display: block;
-      text-align: center;
-      font-size: 18px;
-      color: white;
-      -webkit-transition-duration: 0.25s;
-      transition-duration: 0.25s;
-      font-weight: 300;
+    .login-page::before,
+    .login-page::after {
+      content: "";
+      position: fixed;
+      z-index: 0;
+      border-radius: 50%;
+      pointer-events: none;
     }
 
-    form #selected {
-      -webkit-appearance: none;
-      -moz-appearance: none;
-      appearance: none;
-      outline: 0;
-      border: 1px solid rgba(255, 255, 255, 0.4);
-      background-color: rgba(255, 255, 255, 0.2);
-      width: 250px;
-      border-radius: 3px;
-      padding: 10px 15px;
-      margin: 0 auto 10px auto;
-      display: block;
-      text-align: center;
-      font-size: 18px;
-      color: white;
-      -webkit-transition-duration: 0.25s;
-      transition-duration: 0.25s;
-      font-weight: 300;
+    .login-page::before {
+      width: 420px;
+      height: 420px;
+      left: -190px;
+      top: -160px;
+      border: 1px solid rgba(126, 204, 244, .16);
+      box-shadow: 0 0 0 48px rgba(126, 204, 244, .04), 0 0 0 96px rgba(126, 204, 244, .02);
     }
 
-    form #selected {
-      text-align-last: center;
+    .login-page::after {
+      width: 320px;
+      height: 320px;
+      right: -150px;
+      bottom: -170px;
+      background: rgba(31, 147, 201, .10);
+      border: 1px solid rgba(126, 204, 244, .14);
     }
 
-    form #selected:hover {
-      text-align-last: center;
-
+    .login-card {
+      position: relative;
+      z-index: 1;
+      width: min(940px, 100%);
+      display: grid;
+      grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+      overflow: hidden;
+      border: 1px solid rgba(164, 216, 247, .20);
+      border-radius: 24px;
+      background: rgba(7, 26, 43, .78);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, .38);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
     }
 
-    form #selected option {
-      text-align-last: center;
-      color: #14a6ff;
+    .login-brand {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 540px;
+      padding: 42px 38px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(63, 175, 235, .30), transparent 45%),
+        linear-gradient(160deg, #0e3452 0%, #0a243b 100%);
     }
 
-    form input:hover {
-      background-color: rgba(255, 255, 255, 0.4);
-    }
-
-    form input:focus {
-      background-color: white;
-      width: 300px;
-      color: #14a6ff;
-    }
-
-    form button {
-      -webkit-appearance: none;
-      -moz-appearance: none;
-      appearance: none;
-      outline: 0;
-      background-color: white;
-      border: 0;
-      padding: 10px 15px;
-      color: #409aff;
-      border-radius: 3px;
-      width: 250px;
-      cursor: pointer;
-      font-size: 18px;
-      -webkit-transition-duration: 0.25s;
-      transition-duration: 0.25s;
-    }
-
-    form button:hover {
-      background-color: #f5f7f9;
-    }
-
-    .bg-bubbles {
+    .login-brand::after {
+      content: "";
       position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
+      right: -90px;
+      bottom: -110px;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      border: 1px solid rgba(126, 204, 244, .18);
+      box-shadow: 0 0 0 36px rgba(126, 204, 244, .04);
+    }
+
+    .brand-top {
+      position: relative;
       z-index: 1;
     }
 
-    .bg-bubbles li {
-      position: absolute;
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 58px;
+      height: 58px;
+      margin-bottom: 22px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #37b1e4, #1479aa);
+      box-shadow: 0 12px 26px rgba(5, 112, 163, .36);
+      color: #fff;
+      font-size: 1.7rem;
+      font-weight: 800;
+      letter-spacing: -.06em;
+    }
+
+    .brand-name {
+      margin: 0;
+      color: #fff;
+      font-size: clamp(2rem, 4vw, 2.7rem);
+      font-weight: 750;
+      letter-spacing: -.045em;
+      line-height: 1.05;
+    }
+
+    .brand-tagline {
+      margin: 10px 0 0;
+      max-width: 280px;
+      color: rgba(225, 242, 255, .78);
+      font-size: .97rem;
+      line-height: 1.55;
+    }
+
+    .brand-branch {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      margin-top: 22px;
+      padding: .35rem .72rem;
+      border: 1px solid rgba(153, 215, 248, .25);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .07);
+      color: #dff4ff;
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #62d5b8;
+      box-shadow: 0 0 0 4px rgba(98, 213, 184, .14);
+    }
+
+    .brand-features {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      gap: .55rem;
+      margin: 34px 0 0;
+      padding: 0;
       list-style: none;
-      display: block;
-      width: 40px;
-      height: 40px;
-      background-color: rgba(255, 255, 255, 0.15);
-      bottom: -160px;
-      -webkit-animation: square 25s infinite;
-      animation: square 25s infinite;
-      -webkit-transition-timing-function: linear;
-      transition-timing-function: linear;
-      border-radius: 15%;
     }
 
-    .bg-bubbles li:nth-child(1) {
-      left: 10%;
+    .brand-features li {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      color: rgba(229, 244, 255, .82);
+      font-size: .82rem;
     }
 
-    .bg-bubbles li:nth-child(2) {
-      left: 20%;
-      width: 80px;
-      height: 80px;
-      -webkit-animation-delay: 2s;
-      animation-delay: 2s;
-      -webkit-animation-duration: 17s;
-      animation-duration: 17s;
+    .brand-features span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 25px;
+      height: 25px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .09);
+      color: #8cd8ff;
+      font-size: .8rem;
+      font-weight: 700;
     }
 
-    .bg-bubbles li:nth-child(3) {
-      left: 25%;
-      -webkit-animation-delay: 4s;
-      animation-delay: 4s;
+    .brand-footer {
+      position: relative;
+      z-index: 1;
+      margin: 28px 0 0;
+      color: rgba(202, 227, 242, .48);
+      font-size: .72rem;
     }
 
-    .bg-bubbles li:nth-child(4) {
-      left: 40%;
-      width: 60px;
-      height: 60px;
-      -webkit-animation-duration: 22s;
-      animation-duration: 22s;
-      background-color: rgba(255, 255, 255, 0.25);
-    }
-
-    .bg-bubbles li:nth-child(5) {
-      left: 70%;
-    }
-
-    .bg-bubbles li:nth-child(6) {
-      left: 80%;
-      width: 120px;
-      height: 120px;
-      -webkit-animation-delay: 3s;
-      animation-delay: 3s;
-      background-color: rgba(255, 255, 255, 0.2);
-    }
-
-    .bg-bubbles li:nth-child(7) {
-      left: 32%;
-      width: 160px;
-      height: 160px;
-      -webkit-animation-delay: 7s;
-      animation-delay: 7s;
-    }
-
-    .bg-bubbles li:nth-child(8) {
-      left: 55%;
-      width: 20px;
-      height: 20px;
-      -webkit-animation-delay: 15s;
-      animation-delay: 15s;
-      -webkit-animation-duration: 40s;
-      animation-duration: 40s;
-    }
-
-    .bg-bubbles li:nth-child(9) {
-      left: 25%;
-      width: 10px;
-      height: 10px;
-      -webkit-animation-delay: 2s;
-      animation-delay: 2s;
-      -webkit-animation-duration: 40s;
-      animation-duration: 40s;
-      background-color: rgba(255, 255, 255, 0.3);
-    }
-
-    .bg-bubbles li:nth-child(10) {
-      left: 90%;
-      width: 160px;
-      height: 160px;
-      -webkit-animation-delay: 11s;
-      animation-delay: 11s;
-    }
-
-    @-webkit-keyframes square {
-      0% {
-        -webkit-transform: translateY(0);
-        transform: translateY(0);
-      }
-
-      100% {
-        -webkit-transform: translateY(-700px) rotate(600deg);
-        transform: translateY(-700px) rotate(600deg);
-      }
-    }
-
-    @keyframes square {
-      0% {
-        -webkit-transform: translateY(0);
-        transform: translateY(0);
-      }
-
-      100% {
-        -webkit-transform: translateY(-700px) rotate(600deg);
-        transform: translateY(-700px) rotate(600deg);
-      }
-    }
-  </Style>
-  <Style>
-    /* Tema visual moderno del login (mismo layout, solo diseño). */
-    html, body {
-      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif !important;
-      color: #eaf5ff !important;
-      background: #071a2b !important;
-    }
-    .wrapper
-    {
-      background: #0b2b47 !important;
-    }
-    .form {
-      background: rgba(9, 32, 52, .62) !important;
-      border: 1px solid rgba(160, 213, 247, .22);
-      border-radius: 18px !important;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, .35) !important;
-      -webkit-backdrop-filter: blur(16px);
-      backdrop-filter: blur(16px);
-    }
-    .form input,
-    .form select {
-      background: rgba(255, 255, 255, .08) !important;
-      border: 1px solid rgba(168, 218, 249, .25) !important;
-      border-radius: 10px !important;
-      color: #f5fbff !important;
-      box-shadow: inset 0 1px 2px rgba(0, 0, 0, .12);
-    }
-    .form input:focus,
-    .form select:focus {
-      outline: none;
-      border-color: #61c5f2 !important;
-      box-shadow: 0 0 0 3px rgba(97, 197, 242, .18) !important;
-      background: rgba(255, 255, 255, .12) !important;
-    }
-    .form input::placeholder {
-      color: rgba(225, 242, 255, .72) !important;
-    }
-    .form select option {
-      color: #152b3f;
+    .login-form-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 48px 46px;
       background: #ffffff;
+      color: var(--login-ink);
     }
-    #login-button {
-      background: #1f93c9 !important;
-      color: #ffffff !important;
-      border: 0 !important;
-      border-radius: 10px !important;
-      font-weight: 700 !important;
+
+    .form-eyebrow {
+      margin: 0 0 .4rem;
+      color: var(--login-blue-dark);
+      font-size: .7rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .form-title {
+      margin: 0;
+      color: var(--login-ink);
+      font-size: clamp(1.55rem, 3vw, 2rem);
+      font-weight: 750;
+      letter-spacing: -.035em;
+    }
+
+    .form-subtitle {
+      margin: .45rem 0 1.7rem;
+      color: var(--login-muted);
+      font-size: .87rem;
+      line-height: 1.5;
+    }
+
+    .login-form {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .field {
+      display: grid;
+      gap: .38rem;
+    }
+
+    .field label {
+      color: #365268;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .035em;
+      text-transform: uppercase;
+    }
+
+    .field-control {
+      position: relative;
+    }
+
+    .field-control input,
+    .field-control select {
+      width: 100%;
+      height: 46px;
+      border: 1px solid var(--login-line);
+      border-radius: 11px;
+      background: #f8fbfd;
+      color: var(--login-ink);
+      font-family: inherit;
+      font-size: .92rem;
+      outline: none;
+      transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+
+    .field-control input {
+      padding: 0 14px;
+    }
+
+    .field-control select {
+      padding: 0 38px 0 14px;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, #6a8092 50%), linear-gradient(135deg, #6a8092 50%, transparent 50%);
+      background-position: calc(100% - 19px) 20px, calc(100% - 14px) 20px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      cursor: pointer;
+    }
+
+    .field-control input::placeholder {
+      color: #9aabb8;
+    }
+
+    .field-control input:focus,
+    .field-control select:focus {
+      border-color: #56b6e2;
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(31, 147, 201, .12);
+    }
+
+    .login-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+      width: 100%;
+      height: 48px;
+      margin-top: .35rem;
+      border: 0;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #1f93c9, #1479aa);
+      box-shadow: 0 10px 22px rgba(15, 116, 161, .25);
+      color: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: .92rem;
+      font-weight: 750;
       letter-spacing: .01em;
-      box-shadow: 0 8px 20px rgba(11, 122, 177, .32);
       transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
     }
-    #login-button:hover {
-      filter: brightness(1.06);
+
+    .login-button:hover {
+      filter: brightness(1.04);
       transform: translateY(-1px);
-      box-shadow: 0 12px 26px rgba(11, 122, 177, .38);
+      box-shadow: 0 14px 28px rgba(15, 116, 161, .32);
     }
-    .bg-bubbles li {
-      background-color: rgba(112, 201, 244, .16) !important;
+
+    .login-button:active {
+      transform: translateY(0);
     }
-    #msg {
-      background: rgba(9, 32, 52, .7);
-      border: 1px solid rgba(168, 218, 249, .2);
+
+    .login-button:disabled {
+      cursor: wait;
+      opacity: .7;
+    }
+
+    .login-message {
+      display: none;
+      margin: 0 0 1rem;
+      padding: .7rem .85rem;
+      border: 1px solid #f0d9a8;
       border-radius: 10px;
-      padding: .6rem .8rem;
-    }
-    #msgText {
+      background: #fff9ec;
+      color: #715018;
+      font-size: .8rem;
       font-weight: 600;
+      line-height: 1.4;
     }
-  </Style>
+
+    .login-message.is-visible {
+      display: block;
+      animation: message-in .2s ease-out;
+    }
+
+    .login-message.is-success {
+      border-color: #bfe4d7;
+      background: #effbf6;
+      color: #176b52;
+    }
+
+    .login-message.is-error {
+      animation: message-in .2s ease-out, error-shake .45s ease-in-out;
+    }
+
+    .login-form-footer {
+      margin-top: 1.25rem;
+      color: #8295a4;
+      font-size: .7rem;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    @keyframes message-in {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes error-shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-3px); }
+      75% { transform: translateX(3px); }
+    }
+
+    @media (max-width: 760px) {
+      .login-card {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+      }
+
+      .login-brand {
+        min-height: 0;
+        padding: 30px 28px 26px;
+      }
+
+      .brand-features,
+      .brand-footer {
+        display: none;
+      }
+
+      .login-form-panel {
+        padding: 32px 28px 34px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .login-page { padding: 16px 12px; }
+      .login-brand { padding: 24px 22px 20px; }
+      .login-form-panel { padding: 26px 22px 28px; }
+      .brand-mark { width: 48px; height: 48px; border-radius: 14px; font-size: 1.4rem; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="login-page">
+    <section class="login-card" aria-label="Iniciar sesión en Lumiere">
+      <div class="login-brand">
+        <div class="brand-top">
+          <div class="brand-mark" aria-hidden="true">L</div>
+          <h1 class="brand-name">Lumiere</h1>
+          <p class="brand-tagline">Facturación, inventario y cajas en un solo lugar.</p>
+          <span class="brand-branch"><span class="brand-dot"></span>Sucursal Alajuela</span>
+        </div>
+        <ul class="brand-features">
+          <li><span aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg></span> Facturación rápida y control de pagos</li>
+          <li><span aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span> Inventario y traslados actualizados</li>
+          <li><span aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span> Cajas y reportes del día</li>
+        </ul>
+        <p class="brand-footer">Lumiere · Sistema de facturación</p>
+      </div>
+
+      <div class="login-form-panel">
+        <p class="form-eyebrow">Acceso al sistema</p>
+        <h2 class="form-title">Bienvenido</h2>
+        <p class="form-subtitle">Ingresá tus datos para comenzar.</p>
+
+        <div id="msg" class="login-message" role="status" aria-live="polite">
+          <span id="msgText"></span>
+        </div>
+
+        <form class="login-form" id="formLogin">
+          <div class="field">
+            <label for="selected">Sucursal</label>
+            <div class="field-control">
+              <select id="selected" name="db">
+                <?php if ($_SERVER['SERVER_NAME'] == "soporte-lumiere.com") : ?>
+                  <option value="TestDB" selected>TestDB</option>
+                  <option value="Alajuela">Alajuela</option>
+                <?php else : ?>
+                  <?php foreach ($GLOBALS['DB_NAME'] as $key => $db) : ?>
+                    <option value="<?= htmlspecialchars((string) $key, ENT_QUOTES, 'UTF-8') ?>" <?= $key === 'Alajuela' ? 'selected' : '' ?>><?= htmlspecialchars((string) $key, ENT_QUOTES, 'UTF-8') ?></option>
+                  <?php endforeach; ?>
+                <?php endif; ?>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="usuario">Usuario</label>
+            <div class="field-control">
+              <input id="usuario" type="text" name="usuario" placeholder="Usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="pass">Contraseña</label>
+            <div class="field-control">
+              <input id="pass" type="password" name="pass" placeholder="Contraseña" autocomplete="current-password" required>
+            </div>
+          </div>
+
+          <button type="submit" id="login-button" class="login-button">
+            Iniciar sesión
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <p class="login-form-footer">Usá tu usuario asignado. Si no podés ingresar, contactá al administrador.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.getElementById('formLogin');
+      const button = document.getElementById('login-button');
+      const msgDiv = document.getElementById('msg');
+      const msgText = document.getElementById('msgText');
+
+      function showMessage(text, type) {
+        msgDiv.className = 'login-message is-visible ' + (type === 'success' ? 'is-success' : 'is-error');
+        msgText.textContent = text;
+      }
+
+      async function login() {
+        button.disabled = true;
+        msgDiv.className = 'login-message';
+
+        try {
+          const response = await fetch('/validateauth', {
+            method: 'POST',
+            body: new FormData(form)
+          });
+          const data = await response.json();
+
+          if (!data.estado) {
+            showMessage(data.error || 'No se pudo iniciar sesión.', 'error');
+            button.disabled = false;
+            return;
+          }
+
+          showMessage(data.msg || 'Ingreso correcto.', 'success');
+          window.setTimeout(function () {
+            window.location = '/dashboard';
+          }, 700);
+        } catch (error) {
+          showMessage('No se pudo conectar con el servidor.', 'error');
+          button.disabled = false;
+        }
+      }
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        login();
+      });
+    })();
+  </script>
 </body>
 
 </html>
-
-
-

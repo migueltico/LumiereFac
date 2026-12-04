@@ -2275,3 +2275,12 @@ hr {
     .mov-caja-campo-boton { grid-column: 1 / -1; }
     .mov-caja-campo-boton .btn { width: 100%; }
 }
+
+.caja-detalle-alerta {
+    border-left: 4px solid #d79a1e;
+    border-radius: 8px;
+    background: #fff9e9;
+    color: #62450e;
+    font-size: .8rem;
+}
+.caja-detalle-alerta strong { color: #4d3508; }
