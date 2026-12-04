@@ -238,9 +238,60 @@ class adminModel
      * @param string $idusuario Usuario
      * @return void
      */
+    private static function depurarDatosLog($modulo, $accion, $datos)
+    {
+        if (!is_string($datos)) {
+            $datos = json_encode($datos, JSON_UNESCAPED_UNICODE);
+        }
+        $decodificado = json_decode((string) $datos, true);
+        if (!is_array($decodificado)) {
+            return mb_substr((string) $datos, 0, 12000);
+        }
+
+        // El login guardaba toda la sesión y el catálogo local; para auditoría
+        // alcanza con identificar al usuario y la base.
+        if (strcasecmp((string) $modulo, 'Login') === 0 && strcasecmp((string) $accion, 'Login') === 0) {
+            $permitidas = array('db', 'id', 'usuario', 'nombre', 'rolname');
+            $limpio = array();
+            foreach ($permitidas as $clave) {
+                if (array_key_exists($clave, $decodificado)) $limpio[$clave] = $decodificado[$clave];
+            }
+            return json_encode($limpio, JSON_UNESCAPED_UNICODE);
+        }
+
+        $limpiar = function ($valor, $nivel = 0) use (&$limpiar) {
+            if ($nivel > 4) return '[dato omitido]';
+            if (is_string($valor)) return mb_substr($valor, 0, 1200);
+            if (!is_array($valor)) return $valor;
+            $resultado = array();
+            $contador = 0;
+            foreach ($valor as $clave => $item) {
+                $claveTexto = strtolower((string) $clave);
+                $sensible = false;
+                foreach (array('password', 'pass', 'token', 'csrf', 'phpsessid') as $prohibida) {
+                    if (strpos($claveTexto, $prohibida) !== false) { $sensible = true; break; }
+                }
+                if ($sensible) continue;
+                if ($contador++ >= 80) break;
+                $resultado[$clave] = $limpiar($item, $nivel + 1);
+            }
+            return $resultado;
+        };
+        $json = json_encode($limpiar($decodificado), JSON_UNESCAPED_UNICODE);
+        if ($json === false) return '{"resumen":"No se pudo serializar el detalle"}';
+        if (strlen($json) > 16000) {
+            return json_encode(array(
+                'resumen' => 'Detalle extenso omitido',
+                'campos' => array_slice(array_keys($decodificado), 0, 30),
+            ), JSON_UNESCAPED_UNICODE);
+        }
+        return $json;
+    }
+
     public static function saveLog($accion, $modulo, $detalle, $datos, $idusuario)
     {
         $con = new conexion();
+        $datos = self::depurarDatosLog($modulo, $accion, $datos);
         $datos = array(
             ':accion' => $accion,
             ':modulo' => $modulo,

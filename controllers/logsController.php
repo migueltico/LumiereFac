@@ -1,68 +1,135 @@
 <?php
 
 namespace controllers;
-// manda a llamar al controlador de vistas
+
 use config\view;
-// manda a llamar al controlador de conexiones a bases de datos
-use models\usuariosModel as users;
-use Dompdf\Dompdf;
-use Dompdf\Options;
-//Funciones de ayuda
 use config\helper as help;
-// la clase debe llamarse igual que el controlador respetando mayusculas
 use models\logsModel as logs;
 
 class logsController extends view
-
 {
+    private function leerFiltros()
+    {
+        $tz = new \DateTimeZone('America/Costa_Rica');
+        $hoy = new \DateTime('now', $tz);
+        $inicio = trim((string) ($_POST['startDate'] ?? ''));
+        $fin = trim((string) ($_POST['endDate'] ?? ''));
+        if ($inicio === '') $inicio = (clone $hoy)->modify('-7 days')->format('Y-m-d');
+        if ($fin === '') $fin = $hoy->format('Y-m-d');
+
+        $valida = function ($fecha) {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) return false;
+            $d = \DateTime::createFromFormat('Y-m-d', $fecha);
+            return $d && $d->format('Y-m-d') === $fecha;
+        };
+        if (!$valida($inicio) || !$valida($fin) || $inicio > $fin || strtotime($fin) - strtotime($inicio) > 5 * 365 * 86400) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'El rango de fechas no es válido.'));
+            return null;
+        }
+
+        $pagina = max(1, (int) ($_POST['currentPage'] ?? 1));
+        $porPagina = max(10, min(200, (int) ($_POST['perPage'] ?? 20)));
+        return array(
+            'inicio' => $inicio,
+            'fin' => $fin,
+            'modulo' => trim((string) ($_POST['modulo'] ?? '')),
+            'accion' => trim((string) ($_POST['accion'] ?? '')),
+            'usuario' => max(0, (int) ($_POST['usuario'] ?? 0)),
+            'buscar' => trim((string) ($_POST['buscar'] ?? '')),
+            'ocultarRutina' => (string) ($_POST['ocultarRutina'] ?? '1') === '1',
+            'pagina' => $pagina,
+            'porPagina' => $porPagina,
+        );
+    }
+
+    private function cargarDatos($filtros)
+    {
+        $datos = logs::getLogs(
+            $filtros['inicio'],
+            $filtros['fin'],
+            $filtros['modulo'],
+            $filtros['accion'],
+            $filtros['usuario'],
+            $filtros['buscar'],
+            $filtros['pagina'],
+            $filtros['porPagina'],
+            $filtros['ocultarRutina']
+        );
+        return array(
+            'logs' => $datos['data'],
+            'total' => $datos['total'],
+            'page' => $datos['page'],
+            'perPage' => $datos['perPage'],
+            'stats' => logs::getEstadisticas(
+                $filtros['inicio'],
+                $filtros['fin'],
+                $filtros['modulo'],
+                $filtros['accion'],
+                $filtros['usuario'],
+                $filtros['buscar'],
+                $filtros['ocultarRutina']
+            ),
+            'filtros' => $filtros,
+        );
+    }
+
     public function index()
     {
-        try {
-  
-            $filtros  = logs::getActionsAndModulesFilters();
-            $data['acciones'] = $filtros['acciones'];
-            $data['modulos'] = $filtros['modulos'];
-            echo view::renderElement('logs/logs', $data);
-        } catch (\Throwable $th) {
-            echo $th->getMessage();
-        }
+        $hoy = new \DateTime('now', new \DateTimeZone('America/Costa_Rica'));
+        $filtros = array(
+            'inicio' => (clone $hoy)->modify('-7 days')->format('Y-m-d'),
+            'fin' => $hoy->format('Y-m-d'),
+            'modulo' => '',
+            'accion' => '',
+            'usuario' => 0,
+            'buscar' => '',
+            'ocultarRutina' => true,
+            'pagina' => 1,
+            'porPagina' => 20,
+        );
+        $data = $this->cargarDatos($filtros);
+        $data['acciones'] = logs::getAcciones();
+        $data['modulos'] = logs::getModulos();
+        $data['usuarios'] = logs::getUsuariosFiltro();
+        $data['storage'] = logs::getStorageStats();
+        echo view::renderElement('logs/logs', $data);
     }
 
     public function getLogs()
     {
-        $startDate = $_POST['startDate'];
-        $endDate = $_POST['endDate'];
-        $modulo = $_POST['modulo'];
-        $accion = $_POST['accion'];
-        $usuario = $_POST['usuario'];
-        $page = $_POST['currentPage'];
-        $perPage = $_POST['perPage'];
-
-
-        $logs = logs::getLogs($startDate, $endDate, $modulo, $accion, $usuario, $page, $perPage);
-        $data['logs'] = $logs['data'];
-
-
+        $filtros = $this->leerFiltros();
+        if (!$filtros) return;
+        $data = $this->cargarDatos($filtros);
         echo view::renderElement('logs/logsTable', $data);
     }
 
     public function getLogsRows()
     {
-        $startDate = $_POST['startDate'];
-        $endDate = $_POST['endDate'];
-        $modulo = $_POST['modulo'];
-        $accion = $_POST['accion'];
-        $usuario = $_POST['usuario'];
-        $page = $_POST['currentPage'];
-        $perPage = $_POST['perPage'];
-        
-        //get continuetion of logs example: if currentPage = 2 and perPage = 10, the logs will be from 11 to 20
-
-        $countFrom = ($page - 1) * $perPage;
-
-        $data['countFrom'] = $countFrom;
-
-        $data['logs'] = logs::getLogs($startDate, $endDate, $modulo, $accion, $usuario, $page, $perPage)['data'];
+        $filtros = $this->leerFiltros();
+        if (!$filtros) return;
+        $data = $this->cargarDatos($filtros);
         echo view::renderElement('logs/logsRow', $data);
+    }
+
+    public function getLogDetalle()
+    {
+        $id = (int) ($_POST['id'] ?? 0);
+        if ($id <= 0) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'El registro no es válido.'));
+            return;
+        }
+        $detalle = logs::getDetalle($id);
+        if (!$detalle || empty($detalle['data'])) {
+            http_response_code(404);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'El registro no existe.'));
+            return;
+        }
+        $data['log'] = $detalle['data'];
+        echo view::renderElement('logs/logsDetalle', $data);
     }
 }

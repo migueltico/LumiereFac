@@ -2,83 +2,154 @@
 
 namespace models;
 
-use config\helper as h;
 use config\conexion;
 
 class logsModel
 {
-    /**
-     * Obtiene los registros de logs según los filtros especificados.
-     *
-     * @param string $startDate Fecha de inicio para filtrar los registros (opcional).
-     * @param string $endDate Fecha de fin para filtrar los registros (opcional).
-     * @param string $modulo Módulo para filtrar los registros (opcional).
-     * @param string $accion Acción para filtrar los registros (opcional).
-     * @param string $usuario Usuario para filtrar los registros (opcional).
-     * @param int $page Número de página para paginar los resultados (opcional, valor predeterminado: 1).
-     * @param int $perPage Cantidad de registros por página (opcional, valor predeterminado: 500).
-     * @return array Arreglo con los registros de logs que cumplen con los filtros especificados.
-     */
-    public static function getLogs($startDate = '', $endDate = '', $modulo = '', $accion = '', $usuario = '', $page = 1, $perPage = 20)
+    private static function construirFiltros($startDate, $endDate, $modulo, $accion, $usuario, $buscar, $ocultarRutina = false)
     {
-        $less7Days = date('Y-m-d', strtotime('-7 days'));
-        $startDate = $startDate == '' ? $less7Days : (string) $startDate;
-        $endDate = $endDate == '' ? date('Y-m-d') : (string) $endDate;
-        $page = max(1, (int) $page);
-        $perPage = max(1, min(500, (int) $perPage));
-        $limit = $perPage;
-        $offset = ($page - 1) * $perPage;
-
-        $whereClauses = array();
-        $parametros = array();
-
-        $whereClauses[] = "l.creado_el BETWEEN :inicio AND :fin";
-        $parametros[':inicio'] = $startDate . ' 00:00:00';
-        $parametros[':fin'] = $endDate . ' 23:59:59';
+        $where = array("l.creado_el BETWEEN :inicio AND :fin");
+        $parametros = array(
+            ':inicio' => $startDate . ' 00:00:00',
+            ':fin' => $endDate . ' 23:59:59',
+        );
 
         if ($modulo !== '') {
-            $whereClauses[] = "l.modulo LIKE :modulo";
-            $parametros[':modulo'] = '%' . $modulo . '%';
+            $where[] = "l.modulo = :modulo";
+            $parametros[':modulo'] = $modulo;
         }
         if ($accion !== '') {
-            $whereClauses[] = "l.accion LIKE :accion";
-            $parametros[':accion'] = '%' . $accion . '%';
+            $where[] = "l.accion = :accion";
+            $parametros[':accion'] = $accion;
         }
-        if ($usuario !== '') {
-            $whereClauses[] = "l.idusuario LIKE :usuario";
-            $parametros[':usuario'] = '%' . $usuario . '%';
+        if ($usuario > 0) {
+            $where[] = "l.idusuario = :usuario";
+            $parametros[':usuario'] = $usuario;
+        }
+        if ($buscar !== '') {
+            $where[] = "(l.detalle LIKE :buscar OR l.modulo LIKE :buscar2 OR l.accion LIKE :buscar3)";
+            $parametros[':buscar'] = '%' . $buscar . '%';
+            $parametros[':buscar2'] = '%' . $buscar . '%';
+            $parametros[':buscar3'] = '%' . $buscar . '%';
+        }
+        if ($ocultarRutina) {
+            $where[] = "NOT ((l.modulo = 'Inventario' AND l.accion = 'Actualizar') OR (l.modulo = 'Login' AND l.accion = 'Login'))";
         }
 
-        $consulta = "SELECT l.*, u.nombre
-            FROM log l
-            INNER JOIN usuario u ON l.idusuario = u.idusuario
-            WHERE " . implode(' AND ', $whereClauses) . "
-            ORDER BY l.creado_el DESC
-            LIMIT $limit OFFSET $offset";
-
-        return (new conexion())->SQND_PARAMS($consulta, $parametros);
+        return array(implode(' AND ', $where), $parametros);
     }
-    public static function getActionsAndModulesFilters()
+
+    public static function getLogs($startDate = '', $endDate = '', $modulo = '', $accion = '', $usuario = 0, $buscar = '', $page = 1, $perPage = 20, $ocultarRutina = false)
+    {
+        if ($startDate === '') $startDate = date('Y-m-d', strtotime('-7 days'));
+        if ($endDate === '') $endDate = date('Y-m-d');
+        $page = max(1, (int) $page);
+        $perPage = max(1, min(200, (int) $perPage));
+        $offset = ($page - 1) * $perPage;
+
+        list($where, $parametros) = self::construirFiltros($startDate, $endDate, $modulo, $accion, (int) $usuario, $buscar, $ocultarRutina);
+
+        $con = new conexion();
+        $count = $con->SQR_ONEROW_PARAMS("SELECT COUNT(*) AS total FROM log l WHERE $where", $parametros);
+        $total = (int) ($count['data']['total'] ?? 0);
+
+        // La lista no trae el JSON completo: se consulta solo al abrir el detalle.
+        $consulta = "SELECT l.idlog, l.accion, l.modulo, l.detalle, l.idusuario, l.creado_el,
+                           COALESCE(NULLIF(u.nombre, ''), u.usuario, 'Sistema') AS nombre
+                    FROM log l
+                    LEFT JOIN usuario u ON u.idusuario = l.idusuario
+                    WHERE $where
+                    ORDER BY l.creado_el DESC, l.idlog DESC
+                    LIMIT $perPage OFFSET $offset";
+        $datos = $con->SQND_PARAMS($consulta, $parametros);
+
+        return array(
+            'data' => $datos['data'] ?? array(),
+            'total' => $total,
+            'page' => $page,
+            'perPage' => $perPage,
+        );
+    }
+
+    public static function getEstadisticas($startDate, $endDate, $modulo = '', $accion = '', $usuario = 0, $buscar = '', $ocultarRutina = false)
+    {
+        list($where, $parametros) = self::construirFiltros($startDate, $endDate, $modulo, $accion, (int) $usuario, $buscar, $ocultarRutina);
+        $con = new conexion();
+        $res = $con->SQR_ONEROW_PARAMS(
+            "SELECT COUNT(*) AS eventos,
+                    COUNT(DISTINCT l.idusuario) AS usuarios,
+                    COUNT(DISTINCT l.modulo) AS modulos,
+                    SUM(CASE WHEN l.accion = 'Error' THEN 1 ELSE 0 END) AS errores
+             FROM log l
+             WHERE $where",
+            $parametros
+        );
+        $fila = $res['data'] ?? array();
+        return array(
+            'eventos' => (int) ($fila['eventos'] ?? 0),
+            'usuarios' => (int) ($fila['usuarios'] ?? 0),
+            'modulos' => (int) ($fila['modulos'] ?? 0),
+            'errores' => (int) ($fila['errores'] ?? 0),
+        );
+    }
+
+    public static function getAcciones()
     {
         $con = new conexion();
-        $consulta = "SELECT DISTINCT l.accion
-            FROM log l
-            ORDER BY l.accion ASC";
-        $result1 = $con->MRQ($consulta);
-
-        $consulta = "SELECT DISTINCT l.modulo
-            FROM log l
-            ORDER BY l.modulo ASC";
-        $result2 = $con->MRQ($consulta);
-
-
-
-        return [
-            "acciones" => $result1,
-            "modulos" => $result2
-        ];
+        return $con->SQND(
+            "SELECT COALESCE(NULLIF(accion, ''), '(sin acción)') AS accion, COUNT(*) AS total
+             FROM log GROUP BY accion ORDER BY total DESC, accion ASC"
+        )['data'] ?? array();
     }
-    
-    
-}
 
+    public static function getModulos()
+    {
+        $con = new conexion();
+        return $con->SQND(
+            "SELECT COALESCE(NULLIF(modulo, ''), '(sin módulo)') AS modulo, COUNT(*) AS total
+             FROM log GROUP BY modulo ORDER BY total DESC, modulo ASC"
+        )['data'] ?? array();
+    }
+
+    public static function getUsuariosFiltro()
+    {
+        $con = new conexion();
+        return $con->SQND(
+            "SELECT u.idusuario, COALESCE(NULLIF(u.nombre, ''), u.usuario) AS nombre, u.usuario
+             FROM usuario u
+             WHERE EXISTS (SELECT 1 FROM log l WHERE l.idusuario = u.idusuario)
+             ORDER BY nombre ASC"
+        )['data'] ?? array();
+    }
+
+    public static function getDetalle($idlog)
+    {
+        $con = new conexion();
+        return $con->SQR_ONEROW_PARAMS(
+            "SELECT l.*, COALESCE(NULLIF(u.nombre, ''), u.usuario, 'Sistema') AS nombre
+             FROM log l
+             LEFT JOIN usuario u ON u.idusuario = l.idusuario
+             WHERE l.idlog = :id",
+            array(':id' => (int) $idlog)
+        );
+    }
+
+    public static function getStorageStats()
+    {
+        $con = new conexion();
+        $datos = $con->SQR_ONEROW(
+            "SELECT COUNT(*) AS total, MIN(creado_el) AS minimo, MAX(creado_el) AS maximo FROM log"
+        );
+        $tamano = $con->SQR_ONEROW(
+            "SELECT ROUND((COALESCE(data_length, 0) + COALESCE(index_length, 0)) / 1024 / 1024, 2) AS mb
+             FROM information_schema.tables
+             WHERE table_schema = DATABASE() AND table_name = 'log'"
+        );
+        return array(
+            'total' => (int) ($datos['data']['total'] ?? 0),
+            'minimo' => $datos['data']['minimo'] ?? null,
+            'maximo' => $datos['data']['maximo'] ?? null,
+            'mb' => (float) ($tamano['data']['mb'] ?? 0),
+        );
+    }
+}

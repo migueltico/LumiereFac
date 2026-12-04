@@ -1,94 +1,136 @@
-<div class="card mb-5 shadow">
-	<div class="card-header">
-		<?php //var_dump($_SESSION)  
-		?>
-		<h4>Logs</h4>
-	</div>
-	<div>
-		<!-- Agrega start date, end date y filtros adicionales para acción, módulo y usuario -->
-		<div class="card-body">
-			<h5 class="card-title">Filtros</h5>
-			<hr>
-			<div class="form-row">
-				<div class="form-group col-md-6">
-					<label for="startDate">Fecha Inicio</label>
-					<?php
-					// Calcula la fecha 7 días antes de la fecha actual
-					$defaultStartDate = date('Y-m-d', strtotime('-7 days'));
-					// Calcula la fecha actual
-					$endDate = date('Y-m-d');
-					?>
-					<input type="date" class="form-control" id="startDate" value="<?= $defaultStartDate ?>">
-				</div>
-				<div class="form-group col-md-6">
-					<label for="endDate">Fecha Fin</label>
-					<input type="date" class="form-control" id="endDate" value="<?= $endDate ?>">
-				</div>
-			</div>
-			<div class="form-row">
-				<div class="form-group col-md-4">
-					<label for="accion">Acción</label>
-					<select class="form-control" id="accion">
-						<option value="" selected>Seleccione una acción</option>
-						<?php foreach ($acciones as $accion) : ?>
-							<option value="<?= $accion['accion'] ?>"><?= $accion['accion'] ?></option>
-						<?php endforeach; ?>
-					</select>
-				</div>
-				<div class="form-group col-md-4">
-					<label for="modulo">Módulo</label>
-					<select class="form-control" id="modulo">
-						<option value="" selected>Seleccione un módulo</option>
-						<?php foreach ($modulos as $modulo) : ?>
-							<option value="<?= $modulo['modulo'] ?>"><?= $modulo['modulo'] ?></option>
-						<?php endforeach; ?>
+<?php
+require_once __DIR__ . '/logsHelpers.php';
+$filtros = $filtros ?? array();
+$stats = $stats ?? array('eventos' => 0, 'usuarios' => 0, 'modulos' => 0, 'errores' => 0);
+$storage = $storage ?? array('total' => 0, 'mb' => 0);
+$valorSeleccionado = function ($valor, $actual) {
+    return (string) $valor === (string) $actual ? 'selected' : '';
+};
+?>
+<div class="historial-hub">
+    <div class="historial-head">
+        <div>
+            <h4>Historial</h4>
+            <p>Actividad del sistema para revisar quién hizo qué y cuándo.</p>
+        </div>
+        <span class="historial-storage" title="Registros disponibles en línea. El historial más antiguo se conserva en el archivo de retención.">
+            <i class="bi bi-database"></i>
+            <?= number_format((int) $storage['total'], 0, '.', ',') ?> eventos en línea
+            <span>·</span>
+            <?= number_format((float) $storage['mb'], 2, '.', ',') ?> MB
+        </span>
+    </div>
 
+    <div class="historial-stats">
+        <div class="historial-stat">
+            <span>Eventos</span>
+            <strong id="historialStatEventos"><?= number_format((int) $stats['eventos'], 0, '.', ',') ?></strong>
+            <small>en el período</small>
+        </div>
+        <div class="historial-stat">
+            <span>Usuarios</span>
+            <strong id="historialStatUsuarios"><?= number_format((int) $stats['usuarios'], 0, '.', ',') ?></strong>
+            <small>con actividad</small>
+        </div>
+        <div class="historial-stat">
+            <span>Módulos</span>
+            <strong id="historialStatModulos"><?= number_format((int) $stats['modulos'], 0, '.', ',') ?></strong>
+            <small>involucrados</small>
+        </div>
+        <div class="historial-stat historial-stat-error">
+            <span>Errores</span>
+            <strong id="historialStatErrores"><?= number_format((int) $stats['errores'], 0, '.', ',') ?></strong>
+            <small>registrados</small>
+        </div>
+    </div>
 
-					</select>
-				</div>
-				<div class="form-group col-md-4">
-					<label for="usuario">ID Usuario</label>
-					<input type="text" class="form-control" id="usuario" placeholder="Filtrar por ID de usuario">
-				</div>
+    <div class="historial-filtros">
+        <div class="historial-fechas">
+            <label class="historial-campo">
+                <span>Desde</span>
+                <input type="date" class="form-control form-control-sm" id="historialInicio" value="<?= historialEscapar($filtros['inicio'] ?? '') ?>">
+            </label>
+            <span class="historial-hasta">hasta</span>
+            <label class="historial-campo">
+                <span>Hasta</span>
+                <input type="date" class="form-control form-control-sm" id="historialFin" value="<?= historialEscapar($filtros['fin'] ?? '') ?>">
+            </label>
+            <div class="historial-presets">
+                <button type="button" class="historial-preset" data-dias="0">Hoy</button>
+                <button type="button" class="historial-preset" data-dias="7">7 días</button>
+                <button type="button" class="historial-preset" data-dias="30">30 días</button>
+                <button type="button" class="historial-preset" data-mes="1">Este mes</button>
+            </div>
+        </div>
 
-				<!-- Input for row per page -->
-				<div class="form-group col-md-4" style="max-width: 130px;" <label for="perPage">cantidad por página</label>
-					<select class="form-control" id="perPage">
-						<option value="20" selected>20</option>
-						<option value="50">50</option>
-						<option value="100">100</option>
-						<option value="200">200</option>
-						<option value="500">500</option>
-						<option value="1000">1000</option>
-					</select>
-				</div>
+        <div class="historial-filtros-grid">
+            <label class="historial-campo">
+                <span>Módulo</span>
+                <select class="form-control form-control-sm" id="historialModulo">
+                    <option value="">Todos</option>
+                    <?php foreach (($modulos ?? array()) as $modulo) : ?>
+                        <option value="<?= historialEscapar($modulo['modulo']) ?>" <?= $valorSeleccionado($modulo['modulo'], $filtros['modulo'] ?? '') ?>><?= historialEscapar($modulo['modulo']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label class="historial-campo">
+                <span>Acción</span>
+                <select class="form-control form-control-sm" id="historialAccion">
+                    <option value="">Todas</option>
+                    <?php foreach (($acciones ?? array()) as $accion) : ?>
+                        <option value="<?= historialEscapar($accion['accion']) ?>" <?= $valorSeleccionado($accion['accion'], $filtros['accion'] ?? '') ?>><?= historialEscapar($accion['accion']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label class="historial-campo">
+                <span>Usuario</span>
+                <select class="form-control form-control-sm" id="historialUsuario">
+                    <option value="">Todos</option>
+                    <?php foreach (($usuarios ?? array()) as $usuario) : ?>
+                        <option value="<?= (int) $usuario['idusuario'] ?>" <?= $valorSeleccionado((int) $usuario['idusuario'], $filtros['usuario'] ?? 0) ?>><?= historialEscapar($usuario['nombre']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label class="historial-campo historial-campo-buscar">
+                <span>Buscar</span>
+                <input type="search" class="form-control form-control-sm" id="historialBuscar" maxlength="100" placeholder="Detalle, acción o módulo" value="<?= historialEscapar($filtros['buscar'] ?? '') ?>">
+            </label>
+            <label class="historial-toggle">
+                <input type="checkbox" id="historialOcultarRutina" <?= !empty($filtros['ocultarRutina']) ? 'checked' : '' ?>>
+                <span>Ocultar actividad rutinaria</span>
+            </label>
+            <label class="historial-campo historial-campo-cantidad">
+                <span>Por página</span>
+                <select class="form-control form-control-sm" id="historialPorPagina">
+                    <?php foreach (array(20, 50, 100) as $cantidad) : ?>
+                        <option value="<?= $cantidad ?>" <?= (int) ($filtros['porPagina'] ?? 20) === $cantidad ? 'selected' : '' ?>><?= $cantidad ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <div class="historial-acciones">
+                <button type="button" class="btn btn-primary btn-sm" id="historialBuscarBtn"><i class="bi bi-search"></i> Buscar</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="historialLimpiar">Limpiar</button>
+            </div>
+        </div>
+    </div>
 
-			</div>
-			<div class="form-row">
-				<div class="form-group col-md-12">
-					<button class="btn btn-primary" id="btnSearchLogs">Buscar</button>
-				</div>
-			</div>
-		</div>
+    <div class="historial-resultado-card">
+        <?php include __DIR__ . '/logsTable.php'; ?>
+    </div>
+</div>
 
-
-
-
-	</div>
-
-	<div class="card-body loadTable">
-	</div>
-	<div id="floatButtoToGoTop" class="floatButtoToGoTop">
-		<button class="btn btn-primary" id="btnGoTop">Ir arriba</button>
-	</div>
-	<style>
-		.floatButtoToGoTop {
-			position: fixed;
-			bottom: 0;
-			right: 0;
-			margin: 0 auto;
-			z-index: 999;
-			background-color: blue;
-		}
-	</style>
+<div class="modal fade" id="historialDetalleModal" tabindex="-1" role="dialog" aria-labelledby="historialDetalleTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="historialDetalleTitulo">Detalle del evento</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" id="historialDetalleContenido">
+                <div class="historial-detalle-cargando"><span class="spinner-border spinner-border-sm"></span> Cargando detalle…</div>
+            </div>
+        </div>
+    </div>
 </div>
