@@ -8,6 +8,17 @@
     $hasPay = 1;
     $hasSaldo = 0;
     $wasPayTarjeta = true;
+    $etiquetaMetodoPago = function ($method) {
+        $tipo = (string) ($method['methods']['tipo'] ?? '');
+        $etiqueta = strtoupper($tipo) . ($tipo === 'tarjeta' ? '-' . ($method['methods']['tarjeta'] ?? '') : '');
+        if ($tipo === 'sinpe' && !empty($method['methods']['referencia'])) {
+            $etiqueta .= ' · Ref. ' . htmlspecialchars((string) $method['methods']['referencia'], ENT_QUOTES, 'UTF-8');
+        }
+        if ($tipo === 'transferencia' && !empty($method['methods']['referencia'])) {
+            $etiqueta .= ' · Ref. ' . htmlspecialchars((string) $method['methods']['referencia'], ENT_QUOTES, 'UTF-8');
+        }
+        return $etiqueta;
+    };
     ?>
     <div class="row col">
         <h4 class='col-12 text-center mt-2'><?= $info['nombre_local'] ?></h4>
@@ -180,7 +191,7 @@
         <?php if ($hasPay == 1) : ?>
             <?php if ($tipoVenta == 1) : ?>
                 <?php foreach ($methodPay as $method) : ?>
-                    <p class="col-9 text-right" style="font-size: 1.1rem; margin-top:0; margin-bottom:0;"><?= strtoupper($method['methods']['tipo']) . ($method['methods']['tipo'] == "tarjeta" ? "-" . $method['methods']['tarjeta'] : "") ?>:</p>
+                    <p class="col-9 text-right" style="font-size: 1.1rem; margin-top:0; margin-bottom:0;"><?= $etiquetaMetodoPago($method) ?>:</p>
                     <p class="col-3 text-left" style="font-size: 1.1rem; margin-top:0; margin-bottom:0;"><?= $method['methods']['montoWithFormat'] ?></p>
                     <?php if ($method['methods']['tipo'] == "tarjeta") : ?>
                         <?php if ($method['methods']['hasMore']) : ?>
@@ -193,7 +204,7 @@
                 <?php endforeach; ?>
             <?php elseif ($tipoVenta == 2) : ?>
                 <?php foreach ($methodPay as $method) : ?>
-                    <p class="col-9 text-right" style="font-size: 1.1rem; margin-top:0; margin-bottom:0;"><?= strtoupper($method['methods']['tipo']) . ($method['methods']['tipo'] == "tarjeta" ? "-" . $method['methods']['tarjeta'] : "") ?>:</p>
+                    <p class="col-9 text-right" style="font-size: 1.1rem; margin-top:0; margin-bottom:0;"><?= $etiquetaMetodoPago($method) ?>:</p>
                     <p class="col-3 text-left" style="font-size: 1.1rem; margin-top:0; margin-bottom:0;"><?= $method['methods']['montoWithFormat'] ?></p>
                     <?php if ($method['methods']['tipo'] == "tarjeta") : ?>
                         <?php if ($method['methods']['hasMore']) : ?>
