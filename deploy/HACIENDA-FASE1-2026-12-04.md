@@ -124,3 +124,11 @@ La cola automática ya cubre:
 El worker cierra la cola como `completado` cuando Hacienda devuelve
 `aceptado`, y como `error` con el detalle cuando falla. Si no hay certificado
 o credenciales, el error queda registrado y no se reintenta en bucle infinito.
+
+## Prueba automática del núcleo
+
+```bash
+php tools/test_hacienda_core.php
+```
+
+Verifica claves, consecutivos, XML de FE/TE/NC/ND, referencias y cifrado de secretos. No usa certificado ni envía a Hacienda.

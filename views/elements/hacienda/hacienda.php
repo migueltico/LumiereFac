@@ -236,6 +236,9 @@ foreach ($certificados as $cert) {
                                 <?php if (!empty($doc['xml_sin_firma'])) : ?>
                                     <a class="btn btn-sm btn-outline-secondary" href="/hacienda/descargar?idfe=<?= (int) $doc['idfe'] ?>&archivo=sinfirma" title="XML sin firma"><i class="bi bi-file-earmark"></i></a>
                                 <?php endif; ?>
+                                <?php if (!empty($doc['respuesta_xml'])) : ?>
+                                    <a class="btn btn-sm btn-outline-info" href="/hacienda/descargar?idfe=<?= (int) $doc['idfe'] ?>&archivo=respuesta" title="Respuesta de Hacienda"><i class="bi bi-reply"></i></a>
+                                <?php endif; ?>
                                 <?php if (in_array($doc['estado'], array('firmado', 'error', 'enviado'), true)) : ?>
                                     <button class="btn btn-sm btn-outline-primary hdaEnviar" data-id="<?= (int) $doc['idfe'] ?>"><i class="bi bi-send"></i> Enviar</button>
                                 <?php endif; ?>

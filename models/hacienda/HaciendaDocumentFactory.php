@@ -86,8 +86,8 @@ class HaciendaDocumentFactory
                 'tipoDoc' => $origen['tipo'] === 'TE' ? '04' : '01',
                 'numero' => $origen['clave'],
                 'fechaEmision' => $this->fechaIso($origen['fecha_emision']),
-                'codigo' => '01',
-                'razon' => $nota['motivo'] ?: 'Ajuste',
+                'codigo' => $tipo === 'NC' ? '01' : '04',
+                'razon' => $nota['motivo'] ?: ($tipo === 'NC' ? 'Anulación de documento por error' : 'Cargo adicional por diferencia de precio'),
             )),
         );
         return array(
@@ -189,10 +189,19 @@ class HaciendaDocumentFactory
                 'cabys' => null,
             ));
         }
+        $baseTotalLineas = 0.0;
+        foreach ($detalles as $d) {
+            $cantidad = (float) $d['cantidad'];
+            $precio = (float) $d['precio_unitario'];
+            $baseTotalLineas += round($precio * $cantidad, 2);
+        }
+        $impuestoNota = (float) ($nota['impuesto'] ?? 0);
         foreach ($detalles as $d) {
             $cantidad = (float) $d['cantidad'];
             $precio = (float) $d['precio_unitario'];
             $monto = round($precio * $cantidad, 2);
+            $impuestoLinea = $baseTotalLineas > 0 ? round($impuestoNota * ($monto / $baseTotalLineas), 2) : 0;
+            $tarifaIva = $monto > 0 && $impuestoLinea > 0 ? round(($impuestoLinea / $monto) * 100, 2) : 0;
             $lineas[] = array(
                 'numeroLinea' => $numero++,
                 'codigoCabys' => preg_replace('/\D+/', '', (string) ($d['cabys'] ?? '')) ?: '8314300000000',
@@ -205,10 +214,10 @@ class HaciendaDocumentFactory
                 'montoTotal' => $monto,
                 'subTotal' => $monto,
                 'baseImponible' => $monto,
-                'impuestos' => array(),
+                'impuestos' => $impuestoLinea > 0 ? array(array('codigo' => '01', 'codigoTarifa' => '08', 'tarifa' => $tarifaIva, 'montoImpuesto' => $impuestoLinea)) : array(),
                 'impuestoAsumidoEmisorFabrica' => 0,
-                'impuestoNeto' => 0,
-                'montoTotalLinea' => $monto,
+                'impuestoNeto' => $impuestoLinea,
+                'montoTotalLinea' => round($monto + $impuestoLinea, 2),
             );
         }
         return $lineas;
@@ -256,15 +265,21 @@ class HaciendaDocumentFactory
 
     private function resumenNota(array $lineas, array $nota)
     {
-        $total = 0.0;
-        foreach ($lineas as $l) $total += $l['montoTotalLinea'];
+        $base = 0.0;
+        $impuesto = 0.0;
+        foreach ($lineas as $l) {
+            $base += (float) $l['subTotal'];
+            foreach ($l['impuestos'] as $imp) $impuesto += (float) $imp['montoImpuesto'];
+        }
         return array(
             'codigoTipoMoneda' => 'CRC', 'tipoCambio' => 1,
             'totalServGravados' => 0, 'totalServExentos' => 0,
-            'totalMercanciasGravadas' => 0, 'totalMercanciasExentas' => $total,
-            'totalGravado' => 0, 'totalExento' => $total,
-            'totalVenta' => $total, 'totalDescuentos' => 0, 'totalVentaNeta' => $total,
-            'totalImpuesto' => 0, 'totalComprobante' => (float) $nota['total'],
+            'totalMercanciasGravadas' => $impuesto > 0 ? $base : 0,
+            'totalMercanciasExentas' => $impuesto > 0 ? 0 : $base,
+            'totalGravado' => $impuesto > 0 ? $base : 0,
+            'totalExento' => $impuesto > 0 ? 0 : $base,
+            'totalVenta' => $base, 'totalDescuentos' => 0, 'totalVentaNeta' => $base,
+            'totalImpuesto' => $impuesto, 'totalComprobante' => (float) $nota['total'],
         );
     }
 
