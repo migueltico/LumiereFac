@@ -2461,9 +2461,12 @@ $("#bodyContent").on(
 	}
 );
 $("#bodyContent").on("click", ".codeToAddInputSearch", function (e) {
+	// Si el código está dentro de una tarjeta, la tarjeta completa maneja el
+	// clic y evita que el modal se abra/cierre dos veces.
+	if ($(this).closest(".codeToAddInputSearchCard").length) return;
 	$("#bodyContent #ScanCode").val("");
 	$("#bodyContent #ScanCode").val(this.innerText);
-	$("#SearchProductModal").modal("toggle");
+	$("#SearchProductModal").modal("hide");
 
 	let element = document.getElementById("ScanCode");
 	let toSearch = document.getElementById("ScanCode").value;
@@ -2471,26 +2474,27 @@ $("#bodyContent").on("click", ".codeToAddInputSearch", function (e) {
 	element.setSelectionRange(0, toSearch.length);
 });
 $("#bodyContent").on("click", ".codeToAddInputSearchCard", function (e) {
-	let codigo = this.dataset.codebar;
+	const card = $(e.target).closest(".codeToAddInputSearchCard")[0];
+	const codigo = card ? card.dataset.codebar : this.dataset.codebar;
 
 	$("#bodyContent #ScanCode").val(codigo);
-	$("#SearchProductModal").modal("toggle");
+	$("#SearchProductModal").modal("hide");
 	let element = document.getElementById("ScanCode");
 	let toSearch = document.getElementById("ScanCode").value;
 	element.focus();
 	element.setSelectionRange(0, toSearch.length);
 });
-$("#bodyContent").on("click", ".codeToAddInputSearchClient", function (e) {
-	let id = e.target.dataset.id;
-	let name = e.target.dataset.name;
-	let inputCliente = document.getElementById("fac_cliente_input");
-	let idclienteFacCambio = document.getElementById("idclienteFacCambio");
-	inputCliente.value = name;
-	inputCliente.dataset.cliente = id;
-	// idclienteFacCambio.dataset.cliente = id
-	// idclienteFacCambio.value = name
-
-	$("#SearchClientModal").modal("toggle");
+$("#bodyContent").on("click", ".codeToAddInputSearchClientCard", function (e) {
+	// Toda la tarjeta del cliente es clickeable, no solo el nombre.
+	const card = $(e.target).closest(".codeToAddInputSearchClientCard")[0];
+	if (!card) return;
+	const id = card.dataset.id;
+	const name = card.dataset.name;
+	const inputCliente = document.getElementById("fac_cliente_input");
+	if (!inputCliente) return;
+	inputCliente.value = name || "";
+	inputCliente.dataset.cliente = id || "";
+	$("#SearchClientModal").modal("hide");
 });
 $("#bodyContent").on("click", "#fac_cliente", function (e) {
 	clearBodySearchClient();
@@ -2740,7 +2744,7 @@ function searchClient(toSearch, page) {
 
 			resp.data.map((el, i) => {
 				let cliente = `    <div class="col-6">
-                                        <div class="card mb-2 codeToAddInputSearchClientCard" style="width: 100%;">
+                                        <div class="card mb-2 codeToAddInputSearchClientCard" style="width: 100%; cursor:pointer;" data-name="${String(el.nombre || "").replace(/"/g, "&quot;")}" data-id="${el.idcliente}">
                                         <div class="row no-gutters">                                           
                                             <div class="col-md-8">
                                             <div class="card-body">
@@ -3715,4 +3719,5 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 	});
 	$(document).ready(inicializarCajas);
 })();
+
 

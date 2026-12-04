@@ -1,5 +1,5 @@
 <div class="modal fade" id="SearchClientModal">
-    <div class="modal-dialog modal-dialog-top modal-lg"  style="background:red;">
+    <div class="modal-dialog modal-dialog-top modal-lg">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 id="galleryShowTitle" class="modal-title">Buscar Cliente</h5>

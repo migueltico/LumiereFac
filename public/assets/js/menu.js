@@ -71,13 +71,6 @@ function loadPage(e, link) {
         .then((result) => result.text())
         .then((html) => {
             $(".bodyContent").html(html)
-            // Facturación conserva intacto su layout y sus estilos originales.
-            // El tema visual del contenido se desactiva solo en esa pantalla;
-            // el tema del shell (sidebar/topbar) permanece.
-            const hojaTema = document.getElementById("ui-system-css");
-            if (hojaTema) {
-                hojaTema.disabled = String(url).indexOf("/facturacion/facturar") === 0;
-            }
             // Aviso a los módulos que necesitan inicializarse después del AJAX.
             document.dispatchEvent(new CustomEvent("pagina:cargada", { detail: { url: url } }));
             let w = $(window).width()
