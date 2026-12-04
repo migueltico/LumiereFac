@@ -247,6 +247,14 @@ class productModel
             || (int) $actual['data']['aceptado'] !== 0) {
             return array('error' => 'TRASLADO_ESTADO', 'msg' => 'El traslado ya fue procesado o no está pendiente.', 'dbNow' => null);
         }
+        // Verificar la otra base antes de mover el estado local. Si no está
+        // disponible, no se deja el traslado a medias.
+        $dbContraria = $aceptado === 2 ? $dbTraslado : $dbOrigen;
+        try {
+            new conexion((string) $dbContraria);
+        } catch (\Throwable $e) {
+            return array('error' => 'TRASLADO_DB', 'msg' => 'La tienda contraria no está disponible.', 'dbNow' => null);
+        }
         // Los códigos y cantidades salen del traslado guardado, no del POST.
         $productosGuardados = json_decode((string) $actual['data']['productos'], true);
         if (!is_array($productosGuardados) || empty($productosGuardados)) {
@@ -363,6 +371,11 @@ class productModel
         if ((int) ($actual['rows'] ?? 0) !== 1 || (int) $actual['data']['estado'] !== 1 || (int) $actual['data']['aceptado'] !== 0) {
             return array('error' => 'TRASLADO_ESTADO', 'msg' => 'Solo se puede devolver un traslado pendiente.', 'dbNow' => null);
         }
+        try {
+            new conexion((string) $dbOrigen);
+        } catch (\Throwable $e) {
+            return array('error' => 'TRASLADO_DB', 'msg' => 'La tienda de origen no está disponible.', 'dbNow' => null);
+        }
         $result = $con->SQ("UPDATE traslados SET aceptado = 0, estado = :estado WHERE uniqId = :id", array(':estado' => $estado, ':id' => (string) $id));
         $data = [];
         $data['dbNow'] = $result;
@@ -396,6 +409,11 @@ class productModel
         );
         if ((int) ($actual['rows'] ?? 0) !== 1 || (int) $actual['data']['estado'] !== 1 || (int) $actual['data']['aceptado'] !== 0) {
             return array('error' => 'TRASLADO_ESTADO', 'msg' => 'Solo se pueden cancelar traslados pendientes.', 'dbNow' => null);
+        }
+        try {
+            new conexion((string) $dbTraslado);
+        } catch (\Throwable $e) {
+            return array('error' => 'TRASLADO_DB', 'msg' => 'La tienda destino no está disponible.', 'dbNow' => null);
         }
         $productosGuardados = json_decode((string) $actual['data']['productos'], true);
         $codigos = array();
