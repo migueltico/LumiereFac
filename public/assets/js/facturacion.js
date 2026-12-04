@@ -968,13 +968,9 @@ $("#bodyContent").on("click", "#PrintFactBtn", function (e) {
 		$(".lbMontoToPay").prop("disabled", true);
 	}
 });
-$("#bodyContent").on("click", "#group_type_fac .btn", function (e) {
-	$("#group_type_fac .btn").removeClass("active");
-	$("#group_type_fac .btn").removeClass("btn-primary");
-	$("#group_type_fac .btn").addClass("btn-info");
-	$(this).removeClass("btn-info");
-	$(this).addClass("btn-primary");
-	$(this).addClass("active");
+$("#bodyContent").on("click", "#group_type_fac .tipo-opcion", function (e) {
+	$("#group_type_fac .tipo-opcion").removeClass("active btn-primary btn-info").attr("aria-pressed", "false");
+	$(this).addClass("active").attr("aria-pressed", "true");
 
 	let cliente = document.getElementById("fac_cliente_input");
 	let precioEnvioWrapper = document.getElementById("precioEnvioWrapper");
@@ -1010,15 +1006,9 @@ $("#bodyContent").on("click", "#group_type_fac .btn", function (e) {
 		parseInt(cliente.dataset.cliente)
 	) {
 		if (abono || envio) {
-			btnTypeApartado.classList.remove("active");
-			btnTypeApartado.classList.remove("btn-primary");
-			btnTypeApartado.classList.add("btn-info");
-			btnTypeEnvio.classList.remove("active");
-			btnTypeEnvio.classList.remove("btn-primary");
-			btnTypeEnvio.classList.add("btn-info");
+			$("#group_type_fac .tipo-opcion").removeClass("active btn-primary btn-info").attr("aria-pressed", "false");
 			btnTypeLocal.classList.add("active");
-			btnTypeLocal.classList.add("btn-primary");
-			btnTypeLocal.classList.remove("btn-info");
+			btnTypeLocal.setAttribute("aria-pressed", "true");
 			wrapperAbono.style.display = "none";
 			wrapperAbono.checked = false;
 			precioEnvioWrapper.style.display = "none";

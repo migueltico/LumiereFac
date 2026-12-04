@@ -48,17 +48,30 @@
 
                     <div class="col-lg-4 col-md-6 col-sm-12">
 
-                        <div class="btn-group " role="group" id="group_type_fac">
-                            <button type="button" data-tipo="1" id="btnTypeLocal" class="btn active btn-primary">Local</button>
-                            <button type="button" data-tipo="2" id="btnTypeEnvio" class="btn btn-info">Envio</button>
-                            <button type="button" data-tipo="3" id="btnTypeApartado" class="btn btn-info">Apartado</button>
-                            <div class="custom-control custom-switch mt-2 ml-3" style="display: none;" id="ckAbonoSwWrapper">
-                                <input type="checkbox" class="custom-control-input" id="ckAbonoSw">
-                                <label class="custom-control-label" for="ckAbonoSw">Abono</label>
+                        <div class="tipo-venta-wrap">
+                            <div class="venta-tipo" id="group_type_fac" role="group" aria-label="Tipo de venta">
+                                <button type="button" data-tipo="1" id="btnTypeLocal" class="tipo-opcion tipo-local active" aria-pressed="true">
+                                    <span class="tipo-opcion-icon"><i class="bi bi-shop"></i></span>
+                                    <span class="tipo-opcion-texto"><strong>Local</strong><small>Venta en tienda</small></span>
+                                </button>
+                                <button type="button" data-tipo="2" id="btnTypeEnvio" class="tipo-opcion tipo-envio" aria-pressed="false">
+                                    <span class="tipo-opcion-icon"><i class="bi bi-truck"></i></span>
+                                    <span class="tipo-opcion-texto"><strong>Envío</strong><small>Entrega a domicilio</small></span>
+                                </button>
+                                <button type="button" data-tipo="3" id="btnTypeApartado" class="tipo-opcion tipo-apartado" aria-pressed="false">
+                                    <span class="tipo-opcion-icon"><i class="bi bi-bookmark-check"></i></span>
+                                    <span class="tipo-opcion-texto"><strong>Apartado</strong><small>Con abonos</small></span>
+                                </button>
                             </div>
-                            <div class="custom-control custom-switch mt-2 ml-3" id="ckCambiosWrapper">
-                                <input type="checkbox" class="custom-control-input" id="ckCambios">
-                                <label class="custom-control-label" for="ckCambios">Cambio o devoluciones</label>
+                            <div class="tipo-venta-extras">
+                                <div class="custom-control custom-switch" style="display: none;" id="ckAbonoSwWrapper">
+                                    <input type="checkbox" class="custom-control-input" id="ckAbonoSw">
+                                    <label class="custom-control-label" for="ckAbonoSw">Abono</label>
+                                </div>
+                                <div class="custom-control custom-switch" id="ckCambiosWrapper">
+                                    <input type="checkbox" class="custom-control-input" id="ckCambios">
+                                    <label class="custom-control-label" for="ckCambios">Cambio o devoluciones</label>
+                                </div>
                             </div>
                         </div>
                         <div class="input-group mb-3 mt-3" id="apartadosWrapper" style="display: none;">
