@@ -1,24 +1,34 @@
-<div class="card mb-5 shadow">
-    <div class="card-header">
-        <h4>Stock y Precios</h4>
-        <div class="row">
-            <div class="input-group mb-3 col-lg-6 col-md-8 col-sm-12 mt-3">
-
-                <input autocomplete="off" type="text" class="form-control inputSearchPagination" id="productSearchStockInventario" placeholder="Buscar Producto">
-
-                
-            </div>
-            <div class="col-2 input-group-append">
-                    <label class="form-check-label mt-4" for="checkestado">
-                        Buscar Inactivos
-                    </label>
-                    <input class="form-check-input mt-4" type="checkbox" id="checkestado" value="">
-
-                </div>
+<div class="stock-hub">
+    <div class="stock-head">
+        <div>
+            <span class="stock-eyebrow"><i class="bi bi-boxes"></i> Inventario</span>
+            <h3>Stock y precios</h3>
+            <p>Revisá existencias, mínimos y precios de venta de cada producto.</p>
         </div>
     </div>
-    <div class="card-body loadTable">
-        <?php include(self::element('inventario/productosTableStock')) ?>
+
+    <div class="stock-toolbar">
+        <div class="stock-search">
+            <i class="bi bi-search"></i>
+            <input autocomplete="off" type="text" class="form-control inputSearchPagination" id="productSearchStockInventario" placeholder="Buscar producto por nombre, código o marca...">
+        </div>
+        <div class="product-stock-filter" data-stock-context="stock" role="group" aria-label="Filtrar por stock">
+            <button type="button" class="active" data-stock-filter="all">Todos</button>
+            <button type="button" data-stock-filter="con">Con stock</button>
+            <button type="button" data-stock-filter="sin">Sin stock</button>
+        </div>
+        <label class="product-switch-row stock-inactive-switch">
+            <span class="product-switch">
+                <input class="form-check-input" type="checkbox" id="checkestado" value="">
+                <span class="product-switch-track"></span>
+            </span>
+            <span class="product-switch-copy"><strong>Mostrar inactivos</strong><small>Incluye productos desactivados.</small></span>
+        </label>
     </div>
 
+    <div class="stock-table-card">
+        <div class="loadTable">
+            <?php include(self::element('inventario/productosTableStock')) ?>
+        </div>
+    </div>
 </div>

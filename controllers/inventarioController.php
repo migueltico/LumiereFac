@@ -43,6 +43,12 @@ class inventarioController extends view
     return in_array($valor, array(20, 50, 100), true) ? $valor : 20;
   }
 
+  private function stockFilter()
+  {
+    $valor = (string) ($_POST['stockFilter'] ?? 'all');
+    return in_array($valor, array('all', 'con', 'sin'), true) ? $valor : 'all';
+  }
+
   private function datosPaginacionInventario($result, $pagina, $porPagina)
   {
     return array(
@@ -388,7 +394,7 @@ class inventarioController extends view
     $toSearch = $_POST['toSearch'];
     $estado = $_POST['estado'];
     $icon = help::icon();
-    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct($toSearch, $paginaInv, $estado, $porPaginaInv);
+    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct($toSearch, $paginaInv, $estado, $porPaginaInv, $this->stockFilter());
     $data["products"] = $products['data'];
     $paginationInfo =  $products;
     unset($paginationInfo['data']);
@@ -414,7 +420,7 @@ class inventarioController extends view
     $icon = help::icon();
     $categorias = product::getCategory();
     $tallas = product::getTallas();
-    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct('', $paginaInv, $estado, $porPaginaInv);
+    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct('', $paginaInv, $estado, $porPaginaInv, $this->stockFilter());
     $cat_precios = admin::getCategoriaPrecios();
     $descuentos = product::getDescuentos();
     $data["products"] = $products['data'];
@@ -443,7 +449,7 @@ class inventarioController extends view
     $toSearch = $_POST['toSearch'];
     $estado = $_POST['estado'];
     $icon = help::icon();
-    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct($toSearch, $paginaInv, (isset($estado) ? $estado : 1), $porPaginaInv);
+    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct($toSearch, $paginaInv, (isset($estado) ? $estado : 1), $porPaginaInv, $this->stockFilter());
     $categorias = product::getCategory();
     $tallas = product::getTallas();
     $cat_precios = admin::getCategoriaPrecios();
@@ -467,7 +473,7 @@ class inventarioController extends view
     $toSearch = $_POST['toSearch'];
     $estado = $_POST['estado'];
     $icon = help::icon();
-    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct($toSearch, $paginaInv, $estado, $porPaginaInv);
+    $paginaInv = $this->paginaInventario(); $porPaginaInv = $this->porPaginaInventario(); $products = product::searchProduct($toSearch, $paginaInv, $estado, $porPaginaInv, $this->stockFilter());
     $paginationInfo =  $products;
     unset($paginationInfo['data']);
     $data["paginationInfo"] = $paginationInfo;

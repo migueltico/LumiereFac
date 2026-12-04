@@ -518,7 +518,7 @@ class productModel
      *
      * @return void
      */
-    public static function searchCodeProductCtrlQ($data, $nowPage)
+    public static function searchCodeProductCtrlQ($data, $nowPage, $stockFilter = 'all')
     {
         try {
             $con = new conexion();
@@ -533,17 +533,34 @@ class productModel
                  INNER JOIN tallas AS t ON p.idtalla = t.idtallas
                  WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda
                         OR p.estilo LIKE :busqueda OR p.codigo LIKE :busqueda)
-                   AND p.estado = 1",
-                array(':busqueda' => $busqueda)
+                   AND p.estado = 1
+                   AND (
+                        :stock_filter = 'all'
+                        OR (:stock_filter = 'con' AND p.stock > 0)
+                        OR (:stock_filter = 'sin' AND p.stock <= 0)
+                   )",
+                array(':busqueda' => $busqueda, ':stock_filter' => $stockFilter)
             );
             $totalRows = (int) ($total['data']['cantidad'] ?? 0);
             $paginas = max(1, (int) ceil($totalRows / $cantToshow));
             $nowPage = min(max(1, (int) $nowPage), $paginas);
             $paginacion = helper::paginacion($totalRows, $cantToshow, $nowPage);
             $init = (int) $paginacion['InitLimit'];
+            $stockSql = '';
+            if ($stockFilter === 'con') $stockSql = " AND p.stock > 0";
+            elseif ($stockFilter === 'sin') $stockSql = " AND p.stock <= 0";
             $result = $con->SQND_PARAMS(
-                "CALL sp_searchCodeProductCtrlQ(:busqueda, :inicio, :limite)",
-                array(':busqueda' => $busqueda, ':inicio' => $init, ':limite' => $cantToshow)
+                "SELECT p.*, c.descripcion AS categoria, p.estilo, t.talla AS talla, d.iddescuento, d.descripcion AS descuento_descripcion, d.descuento
+                 FROM producto AS p
+                 INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+                 LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
+                 INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+                 LEFT OUTER JOIN descuentos AS d ON p.iddescuento = d.iddescuento
+                 WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda OR p.estilo LIKE :busqueda OR p.codigo LIKE :busqueda)
+                   AND p.estado = 1" . $stockSql . "
+                 ORDER BY p.idproducto ASC
+                 LIMIT $init, $cantToshow",
+                array(':busqueda' => $busqueda)
             );
 
             if ($result['error'] == '00000'  &&  $result['rows'] > 0) {
@@ -560,7 +577,7 @@ class productModel
             );
         }
     }
-    public static function searchCodeProductWithState($busqueda, $offset, $limite, $estado)
+    public static function searchCodeProductWithState($busqueda, $offset, $limite, $estado, $stockFilter = 'all')
     {
         $con = new conexion();
         $offset = max(0, (int) $offset);
@@ -574,11 +591,17 @@ class productModel
         LEFT OUTER JOIN descuentos AS d ON p.iddescuento = d.iddescuento
         WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda OR p.estilo LIKE :busqueda OR p.codigo LIKE :busqueda)
           AND p.estado = :estado
+          AND (
+              :stock_filter = 'all'
+              OR (:stock_filter = 'con' AND p.stock > 0)
+              OR (:stock_filter = 'sin' AND p.stock <= 0)
+          )
         ORDER BY p.idproducto ASC
         LIMIT $offset, $limite";
         return $con->SQND_PARAMS($sql, array(
             ':busqueda' => (string) $busqueda,
-            ':estado' => (int) $estado
+            ':estado' => (int) $estado,
+            ':stock_filter' => $stockFilter
         ));
     }
     /**
@@ -586,7 +609,7 @@ class productModel
      *
      * @return void
      */
-    public static function searchProduct($data, $nowPage, $estado, $porPagina = 100)
+    public static function searchProduct($data, $nowPage, $estado, $porPagina = 100, $stockFilter = 'all')
     {
         try {
 
@@ -600,15 +623,20 @@ class productModel
                  INNER JOIN tallas AS t ON p.idtalla = t.idtallas
                  WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda
                         OR p.estilo LIKE :busqueda OR p.codigo LIKE :busqueda)
-                   AND p.estado = :estado",
-                array(':busqueda' => $busqueda, ':estado' => (int) $estado)
+                   AND p.estado = :estado
+                   AND (
+                        :stock_filter = 'all'
+                        OR (:stock_filter = 'con' AND p.stock > 0)
+                        OR (:stock_filter = 'sin' AND p.stock <= 0)
+                   )",
+                array(':busqueda' => $busqueda, ':estado' => (int) $estado, ':stock_filter' => $stockFilter)
             );
             $totalRows = (int) ($total['data']['cantidad'] ?? 0);
             $paginas = max(1, (int) ceil($totalRows / $cantToshow));
             $nowPage = min(max(1, (int) $nowPage), $paginas);
             $paginacion = helper::paginacion($totalRows, $cantToshow, $nowPage);
             $init = (int) $paginacion['InitLimit'];
-            $result = self::searchCodeProductWithState($busqueda, $init, $cantToshow, $estado);
+            $result = self::searchCodeProductWithState($busqueda, $init, $cantToshow, $estado, $stockFilter);
             if ($result['error'] == '00000'  &&  $result['rows'] > 0) {
                 return array("data" =>  $result['data'], "rows" => $result['rows'], "cantidad" => $totalRows, "total" => $totalRows, "nowPage" => (int) $nowPage, "porPagina" => $cantToshow, "paginacion" => $paginacion, "nextpage" => (int) $nowPage + 1, "previouspage" => (int) $nowPage - 1, "error" => 0, "msg" => "Se encontro resultado");
             } else if ($result['error'] !== '00000' || $result['data'] == false) {

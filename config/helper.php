@@ -27,16 +27,17 @@ class helper
     return $clear;
   }
 
-  public static function validarCodeAllDBs(int $code,array $dbs): bool
+  public static function validarCodeAllDBs($code, array $dbs): bool
   {
+    $code = trim((string) $code);
     $result = false;
     foreach ($dbs as $db) {
-
       $con = new conexion($db);
-      $codigoResult = $con->SQND(
-        "SELECT * FROM producto WHERE codigo = $code"
+      $codigoResult = $con->SQND_PARAMS(
+        "SELECT idproducto FROM producto WHERE codigo = :codigo LIMIT 1",
+        array(':codigo' => $code)
       );
-      if ($codigoResult['rows'] > 0) {
+      if (($codigoResult['rows'] ?? 0) > 0) {
         $result = true;
       }
     }

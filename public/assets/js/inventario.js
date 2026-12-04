@@ -254,6 +254,21 @@ $('#bodyContent').on("click", ".paginationInventario", function (e) {
     }
 })
 //SE EJECUTA AL PRESIONAR ENTER EN EL INPUT DE BUSQUEDA EN INVENTARIO
+function obtenerStockFilter() {
+    return document.querySelector(".product-stock-filter button.active")?.dataset.stockFilter || "all";
+}
+
+$('#bodyContent').on("click", ".product-stock-filter button", function () {
+    $(this).addClass("active").siblings().removeClass("active");
+    const contexto = this.closest(".product-stock-filter")?.dataset.stockContext;
+    if (contexto === "stock") {
+        refreshStock();
+    } else {
+        const buscador = document.getElementById("productSearch");
+        loadTable(null, 1, buscador ? buscador.value : "");
+    }
+});
+
 $('#bodyContent').on("keypress", "#productSearch", function (e) {
     if (e.charCode == 13) {
         let toSearch = document.getElementById('productSearch').value
@@ -267,6 +282,7 @@ $('#bodyContent').on("keypress", "#productSearch", function (e) {
         formData.append("toSearch", toSearch)
         formData.append('estado', (estado.checked ? 0 : 1))
         formData.append('porPagina', (document.querySelector('.porPaginaInventario') || {}).value || '20')
+        formData.append('stockFilter', obtenerStockFilter())
         // formData.append('pagination', pagination)
         fetch("/inventario/search", {
             method: "POST",
@@ -323,6 +339,7 @@ $('#bodyContent').on("keypress", "#productSearchStockInventario", function (e) {
         formData.append('estado', (estado.checked ? 0 : 1))
         formData.append('porPagina', (document.querySelector('.porPaginaInventario') || {}).value || '20')
         formData.append("toSearch", toSearch)
+        formData.append('stockFilter', obtenerStockFilter())
         fetch("/inventario/search/stock", {
             method: "POST",
             body: formData
@@ -412,6 +429,7 @@ function refreshStock() {
     formData.append('estado', (estado.checked ? 0 : 1))
         formData.append('porPagina', (document.querySelector('.porPaginaInventario') || {}).value || '20')
     formData.append('toSearch', toSearch.value)
+    formData.append('stockFilter', obtenerStockFilter())
     $(".loadTable").html('')
     $(".loadTable").append(img)
     let url = '/inventario/refreshProductstock';
@@ -630,9 +648,12 @@ function agregarProducto(e) {
 
         let dataCombos = ""
         dbs_string.forEach(db => {
-            let cat = document.getElementById(`addProduct_cbCategoria_${db}`).value
-            let catPre = document.getElementById(`addProduct_cbCategoriaPrecio_${db}`).value
-            let talla = document.getElementById(`addProduct_cbTalla_${db}`).value
+            const catEl = document.getElementById(`addProduct_cbCategoria_${db}`) || document.getElementById('addProduct_cbCategoria');
+            const catPreEl = document.getElementById(`addProduct_cbCategoriaPrecio_${db}`) || document.getElementById('addProduct_cbCategoriaPrecio');
+            const tallaEl = document.getElementById(`addProduct_cbTalla_${db}`) || document.getElementById('addProduct_cbTalla');
+            let cat = catEl ? catEl.value : '0';
+            let catPre = catPreEl ? catPreEl.value : '0';
+            let talla = tallaEl ? tallaEl.value : '0';
             dataCombos += `${db},${cat},${catPre},${talla};`
         });
 
@@ -714,6 +735,7 @@ function loadTable(e, pagination, search = "") {
         formData.append('porPagina', (document.querySelector('.porPaginaInventario') || {}).value || '20')
     formData.append('pagination', pagination)
     formData.append('toSearch', search)
+    formData.append('stockFilter', obtenerStockFilter())
     //console.log("To search: " + search);
     $(".loadTable").html('')
     $(".loadTable").append(img)
@@ -738,6 +760,80 @@ function removeImgAdd2({
         $(`${modalId}_imageContainer`).html('');
     }
 }
+
+function actualizarIvaProducto(modalId) {
+    const prefix = String(modalId).replace(/^#/, "");
+    const check = document.getElementById(prefix + "_iva");
+    const valor = document.getElementById(prefix + "_iva_valor");
+    if (!check || !valor) return;
+    valor.disabled = !check.checked;
+    const campo = valor.closest(".product-field");
+    if (campo) campo.classList.toggle("is-disabled", !check.checked);
+    if (check.checked) {
+        valor.placeholder = "13";
+        if (!valor.value) valor.value = "13";
+    } else {
+        valor.value = "";
+        valor.placeholder = "No aplica";
+    }
+}
+
+$(document).on("change", "#addProduct_iva, #EditProduct_iva", function () {
+    const modalId = this.id.indexOf("addProduct") === 0 ? "#addProduct" : "#EditProduct";
+    actualizarIvaProducto(modalId);
+});
+$(document).on("shown.bs.modal", "#addProduct, #EditProduct", function () {
+    actualizarIvaProducto(this.id === "addProduct" ? "#addProduct" : "#EditProduct");
+});
+
+function productViewEsc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+        return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+    });
+}
+
+$(document).on("click", ".ViewProductBtn", function () {
+    const id = this.dataset.idproductedit;
+    const modal = $("#viewProductModal");
+    const contenido = document.getElementById("viewProductContent");
+    if (!contenido) return;
+    contenido.innerHTML = '<div class="product-view-loading"><span class="spinner-border spinner-border-sm"></span> Cargando producto...</div>';
+    modal.modal("show");
+    const fd = new FormData();
+    fd.append("idproducto", id);
+    fetch("/inventario/getProductById", { method: "POST", body: fd })
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+            const d = resp && resp.data ? resp.data[0] : null;
+            if (!d) throw new Error("Producto no encontrado");
+            const imagen = (d.image_url || "").split(",")[0];
+            const precio = function (v) { return "₡" + Number(v || 0).toLocaleString("es-CR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+            contenido.innerHTML = `
+                <div class="product-view-layout">
+                    <div class="product-view-image">
+                        ${imagen ? '<img src="' + productViewEsc(imagen) + '" alt="' + productViewEsc(d.descripcion) + '">' : '<div class="product-view-noimg"><i class="bi bi-image"></i>Sin imagen</div>'}
+                    </div>
+                    <div class="product-view-body">
+                        <div class="product-view-title"><h4>${productViewEsc(d.descripcion)}</h4><span>${productViewEsc(d.descripcion_short || "")}</span></div>
+                        <div class="product-view-grid">
+                            <div><span>Código</span><strong>${productViewEsc(d.codigo || "—")}</strong></div>
+                            <div><span>CABYS</span><strong>${productViewEsc(d.cabys || "Sin asignar")}</strong></div>
+                            <div><span>Categoría</span><strong>${productViewEsc(d.categoria || "—")}</strong></div>
+                            <div><span>Marca / estilo</span><strong>${productViewEsc(d.marca || "—")} · ${productViewEsc(d.estilo || "—")}</strong></div>
+                            <div><span>Talla</span><strong>${productViewEsc(d.talla_descripcion || d.talla || "—")}</strong></div>
+                            <div><span>Stock / mínimo</span><strong>${Number(d.stock || 0)} / ${Number(d.min_stock || 0)}</strong></div>
+                            <div><span>Precio de venta</span><strong>${precio(d.precio_venta)}</strong></div>
+                            <div><span>Precio costo</span><strong>${precio(d.precio_costo)}</strong></div>
+                            <div><span>IVA</span><strong>${Number(d.activado_iva) === 1 ? Number(d.iva || 0) + "%" : "Exento"}</strong></div>
+                            <div><span>Estado</span><strong>${Number(d.estado) === 1 ? "Activo" : "Inactivo"}</strong></div>
+                        </div>
+                    </div>
+                </div>`;
+        })
+        .catch(function (e) {
+            contenido.innerHTML = '<div class="product-view-loading text-danger">' + productViewEsc(e.message) + "</div>";
+        });
+});
 
 function validarFormADD(modalId) {
     let descripcion = $(modalId + "_descripcion").val()
@@ -927,6 +1023,7 @@ function loadDataEditModal(e, modalId) {
                     $(`${modalId}_iva`).prop('checked', true)
                 }
                 $(`${modalId}_iva_valor`).val(datos.iva)
+                actualizarIvaProducto(modalId)
 
                 $(`${modalId}_cbTalla option`).each((i, option) => {
                     if ($(option).val() == datos.idtalla) {

@@ -1170,9 +1170,11 @@ class facturacionController extends view
     {
         $busqueda = trim((string) ($_POST['toSearch'] ?? ''));
         $pagina = max(1, (int) ($_POST['initLimit'] ?? 1));
-        $clave = 'modal:productos:v2:' . md5(($_SESSION['db'] ?? 'default') . '|' . $busqueda . '|' . $pagina);
-        $product = cache::remember($clave, cache::MODAL_TTL, function () use ($busqueda, $pagina) {
-            return product::searchCodeProductCtrlQ($busqueda, $pagina);
+        $stockFilter = (string) ($_POST['stockFilter'] ?? 'all');
+        if (!in_array($stockFilter, array('all', 'con', 'sin'), true)) $stockFilter = 'all';
+        $clave = 'modal:productos:v3:' . md5(($_SESSION['db'] ?? 'default') . '|' . $busqueda . '|' . $pagina . '|' . $stockFilter);
+        $product = cache::remember($clave, cache::MODAL_TTL, function () use ($busqueda, $pagina, $stockFilter) {
+            return product::searchCodeProductCtrlQ($busqueda, $pagina, $stockFilter);
         });
         header('Content-Type: application/json');
         echo json_encode($product);

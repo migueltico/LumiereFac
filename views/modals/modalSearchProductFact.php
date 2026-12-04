@@ -8,6 +8,11 @@
                 </button>
             </div>
             <div class="modal-body">
+                <div class="product-stock-filter mb-3" role="group" aria-label="Filtrar por stock">
+                    <button type="button" class="active" data-stock-filter="all">Todos</button>
+                    <button type="button" data-stock-filter="con">Con stock</button>
+                    <button type="button" data-stock-filter="sin">Sin stock</button>
+                </div>
                 <div class="input-group mb-3">
                     <div class="input-group-prepend">
                         <label id="SearchProductInputCtrlQBtn" class="btn btn-outline-secondary " type="button">Buscar</label>

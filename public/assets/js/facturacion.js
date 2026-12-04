@@ -2824,9 +2824,11 @@ function saldoDevoluciones(fac) {
 function SearchProductModalFact(toSearch, page) {
 	let formData = new FormData();
 	let initLimit = page;
+	const filtroStock = document.querySelector("#SearchProductModal .product-stock-filter .active")?.dataset.stockFilter || "all";
 
 	formData.append("toSearch", toSearch);
 	formData.append("initLimit", initLimit);
+	formData.append("stockFilter", filtroStock);
 	fetch("/facturacion/search/product/ctrlq", {
 		method: "POST",
 		body: formData,
@@ -2898,6 +2900,11 @@ function SearchProductModalFact(toSearch, page) {
 			$("#paginationModal").html(items);
 		});
 }
+$("#bodyContent").on("click", "#SearchProductModal .product-stock-filter button", function () {
+    $(this).addClass("active").siblings().removeClass("active");
+    const input = document.getElementById("SearchProductInputCtrlQ");
+    SearchProductModalFact(input ? input.value : "", 1);
+});
 $("#bodyContent").on("click", "#callModalAddClient", function (e) {
 	$("#SearchClientModal").modal("hide");
 	$("#clientes_addCliente").modal("toggle");
