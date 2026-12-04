@@ -2,7 +2,7 @@
     <div class="modal-dialog 1modal-dialog-centered modal-lg fac-pago-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 id="galleryShowTitle" class="modal-title">Metodo de Pago | Monto a pagar: </h5>
+                <h5 id="galleryShowTitle" class="modal-title">Método de pago | Monto a pagar: </h5>
                 <h5 id="amountModalTitle" style="color:var(--primaryColor);font-weight:bold;margin-left:1rem" class="modal-title">0.00</h5>
 
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
@@ -13,7 +13,7 @@
                 <div class="row container">
                     <div class="custom-control custom-switch mb-3">
                         <input type="checkbox" class="custom-control-input" id="MultiTipoPagoFact">
-                        <label class="custom-control-label" for="MultiTipoPagoFact">Habilitar Seleccion Multiple</label>
+                        <label class="custom-control-label" for="MultiTipoPagoFact">Habilitar selección múltiple</label>
                     </div>
                     <div class="custom-control custom-switch mb-3 ml-2" style="display: none;" id="pagoContraEntregaContainer">
                         <input type="checkbox" class="custom-control-input" id="pagoContraEntrega">
@@ -54,14 +54,14 @@
                         </div>
                     </div>
                     <div class="card-body">
-                        <label for="addNewTarjeta">Añadir mas tarjetas</label>
+                        <label for="addNewTarjeta">Añadir más tarjetas</label>
                         <button class="btn btn-warning btn-sm ml-2" id="addNewTarjeta"><?= $icons['plus'] ?></button>
                         <div class="row">
                             <div class="input-group mb-3 mt-3  col-lg-5 col-md-5 col-sm-11">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"># Tarjeta</span>
                                 </div>
-                                <input type="text" class="form-control tarjertaInputs_tarjeta" maxlength="4" placeholder="Ultimos 4 Digitos">
+                                <input type="text" class="form-control tarjertaInputs_tarjeta" maxlength="4" placeholder="Últimos 4 dígitos">
                             </div>
                             <div class="input-group mb-3 mt-3 col-lg-6 col-md-6 col-sm-12">
                                 <div class="input-group-prepend">

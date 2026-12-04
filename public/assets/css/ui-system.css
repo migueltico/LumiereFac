@@ -1873,27 +1873,43 @@ hr {
 }
 #FacSendModal .card.pago-card-seleccionado {
     border: 2px solid var(--ui-primary);
-    box-shadow: 0 0 0 3px rgba(31, 131, 196, .12);
-}
-#FacSendModal .card.pago-card-seleccionado .cardHeaderSwitch {
-    background: var(--ui-primary);
-    color: #fff;
-}
-#FacSendModal .card.pago-card-seleccionado .cardHeaderSwitch::after {
-    content: "Seleccionado";
-    display: inline-block;
-    margin-left: .6rem;
-    padding: .1rem .45rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .2);
-    color: #fff;
-    font-size: .62rem;
-    font-weight: 700;
-    letter-spacing: .02em;
-    white-space: nowrap;
+    box-shadow: 0 0 0 3px rgba(31, 131, 196, .10);
 }
 #FacSendModal .cardHeaderSwitch {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
     padding: .8rem 1rem;
+    background: #f4f7fa;
+}
+#FacSendModal .cardHeaderSwitch h5 {
+    flex: 1;
+    margin: 0;
+    color: var(--ui-ink);
+}
+#FacSendModal .inputGroupFact {
+    margin-left: auto;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+}
+#FacSendModal .cardHeaderSwitch.selectedMethodPay,
+#FacSendModal .card.pago-card-seleccionado .cardHeaderSwitch {
+    background: #eaf6fd !important;
+    color: #0b4f75 !important;
+    border-left: 4px solid var(--ui-primary);
+}
+#FacSendModal .cardHeaderSwitch.selectedMethodPay h5,
+#FacSendModal .card.pago-card-seleccionado .cardHeaderSwitch h5 {
+    color: #0b4f75 !important;
+}
+#FacSendModal .cardHeaderSwitch::after {
+    content: none !important;
+    display: none !important;
+}
+#FacSendModal .fact_switchBtns {
+    margin-left: 0;
 }
 #FacSendModal .card .card-body {
     padding: .85rem 1rem 1rem;

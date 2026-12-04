@@ -811,6 +811,7 @@ function multiState(e) {
 	removeElements(rowtarjetas);
 	let btnApartado = document.getElementById("btnTypeApartado");
 	$(".cardHeaderSwitch").removeClass("selectedMethodPay");
+	$("#FacSendModal .card").removeClass("pago-card-seleccionado");
 	let pagoContraEntrega =
 		document.getElementById("pagoContraEntrega").checked;
 	if (!pagoContraEntrega) {
@@ -898,6 +899,15 @@ function multiState(e) {
 					MultipagoSwitch.style.display = "block";
 				}
 			}
+		}
+	}
+	if (!MultipagoSwitch.checked) {
+		const radioSeleccionado = document.querySelector(
+			"#FacSendModal .fact_rbRadiosBtns:checked"
+		);
+		if (radioSeleccionado) {
+			const card = radioSeleccionado.closest(".card");
+			if (card) $(card).addClass("pago-card-seleccionado");
 		}
 	}
 }
@@ -1469,27 +1479,23 @@ function PagoMultipleFac(hasPagoNormal, isApartado) {
 		let newAmount = document.getElementById("amountModalTitle");
 		parseInt(newAmount.innerText.replace(",", ""));
 		montoTotalFactura = parseFloat(newAmount.innerHTML.replace(",", ""));
-	} else {
-		montoTotalFactura = montoTotalFactura.replace(",", "");
 	}
+	const totalFactura = parseFloat(String(montoTotalFactura).replace(/,/g, "")) || 0;
+	const totalPagado = parseFloat(sumaDeCamposTotal) || 0;
+	const totalCoincide = Math.abs(totalPagado - totalFactura) <= 0.01;
 	//get 3third part of amount
-	let thirdPart = roundUpToNearest100(montoTotalFactura / 3);
+	let thirdPart = roundUpToNearest100(totalFactura / 3);
 	let thirPartWithFormat = ConvertLabelFormat(thirdPart);
-	console.log("thirdPart", thirdPart);
 
 	//PAGO ES LO MISMO QUE PAGO CONTRA ENTREGA
-	if (
-		(parseFloat(sumaDeCamposTotal) == parseFloat(montoTotalFactura) &&
-			hasPagoNormal) ||
-		(!hasPagoNormal && !isApartado)
-	) {
+	if ((totalCoincide && hasPagoNormal) || (!hasPagoNormal && !isApartado)) {
 		return {
 			state: true,
 			methodsArray,
 		};
 	} else if (hasPagoNormal && isApartado) {
 		//verificamos que el monto de apartado sea al menos el 1/3 del total
-		if (parseFloat(sumaDeCamposTotal) >= parseFloat(thirdPart)) {
+		if (totalPagado >= parseFloat(thirdPart)) {
 			methodsArray = {
 				state: true,
 				methodsArray,
@@ -1516,10 +1522,11 @@ function PagoMultipleFac(hasPagoNormal, isApartado) {
 		};
 		Swal.fire({
 			position: "top",
-			title: "Monto Incorrecto",
+			title: "Monto incorrecto",
+			html: `Pagos: <strong>₡${formatearMonto(totalPagado)}</strong><br>Total: <strong>₡${formatearMonto(totalFactura)}</strong>`,
 			icon: "error",
 			confirmButtonText: "OK",
-			timer: 2500,
+			timer: 3500,
 		});
 		resetFactBlockeo();
 	}
@@ -1947,15 +1954,33 @@ $(document).on("shown.bs.modal", "#FacSendModal", function () {
 	const card = document.querySelector("#FacSendModal .fact_rbRadiosBtns:checked");
 	if (card) marcarTarjetaPagoSeleccionada(card.closest(".card"));
 });
+function activarMetodoPagoDesdeCampo(campo) {
+	const card = campo.closest(".card");
+	if (!card) return;
+	if (!document.getElementById("MultiTipoPagoFact").checked) {
+		marcarTarjetaPagoSeleccionada(card);
+		return;
+	}
+	if (campo.closest(".fact_switchBtns")) return;
+	const toggle = card.querySelector(".switchGroupAmount");
+	if (toggle && !toggle.checked) {
+		toggle.checked = true;
+		$(toggle).trigger("change");
+	}
+}
+
 $(document).on(
-	"click focusin",
+	"click focusin input",
 	"#FacSendModal .card .form-control, #FacSendModal .card select, #FacSendModal .card input[type='checkbox'], #FacSendModal .card .custom-control-label, #FacSendModal .card .input-group-text",
 	function () {
-		if ($("#MultiTipoPagoFact").prop("checked")) return;
-		const card = this.closest(".card");
-		if (card) marcarTarjetaPagoSeleccionada(card);
+		activarMetodoPagoDesdeCampo(this);
 	}
 );
+$(document).on("change", ".fact_switchBtns input[type='checkbox']", function () {
+	const card = this.closest(".card");
+	if (!card) return;
+	$(card).toggleClass("pago-card-seleccionado", this.checked);
+});
 $(document).on("click", "#FacSendModal .cardHeaderSwitch", function () {
 	if ($("#MultiTipoPagoFact").prop("checked")) return;
 	marcarTarjetaPagoSeleccionada(this.closest(".card"));
