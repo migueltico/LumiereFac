@@ -23,11 +23,11 @@
                 <th data-type="0" data-inner="0" scope="col" style="text-align: center;">Estilo</th>
                 <th data-type="0" data-inner="0" scope="col" style="text-align: center;">Talla</th>
                 <?php if (array_key_exists("stock_ver_precios", $_SESSION['permisos'])) :  ?>
-                    <th data-type="1" data-inner="1" scope="col" style="text-align: center;">Precio Unitario</th>
-                    <th data-type="1" data-inner="1" scope="col" style="text-align: center;">Precio Costo</th>
-                    <th data-type="1" data-inner="1" scope="col" style="text-align: left;">Precio Sugerido</th>
+                    <th data-type="1" data-inner="1" scope="col" style="text-align: center;">Precio unit. s/IVA</th>
+                    <th data-type="1" data-inner="1" scope="col" style="text-align: center;">Costo s/IVA</th>
+                    <th data-type="1" data-inner="1" scope="col" style="text-align: left;">Sugerido s/IVA</th>
                 <?php endif;  ?>
-                <th data-type="1" data-inner="1" scope="col" style="text-align: center;">Precio</th>
+                <th data-type="1" data-inner="1" scope="col" style="text-align: center;">Precio venta s/IVA</th>
                 <th data-type="1" data-inner="0" scope="col" style="text-align: center;">Min. Stock</th>
                 <th data-type="1" data-inner="0" scope="col" style="text-align: center;">Stock</th>
                 <?php if (array_key_exists("stock_cambiar_precios", $_SESSION['permisos'])) :  ?>

@@ -4534,3 +4534,6 @@ small { font-size: 12px; }
 .gallery-empty strong { color: #cfe3f0; font-size: 15px; }
 .gallery-empty span { color: #8fa8ba; font-size: 12px; }
 .products-table-card table th:nth-child(2), .stock-table-card table th:nth-child(2) { width: 62px; min-width: 62px; }
+
+.compras-iva-fixed { display: flex; align-items: center; gap: .35rem; min-height: 38px; padding: .45rem .6rem; border: 1px solid #dce8f1; border-radius: 8px; background: #f7fbfe; color: #527187; font-size: 12px; font-weight: 600; }
+.compras-iva-fixed i { color: #1f83c4; font-size: 13px; }

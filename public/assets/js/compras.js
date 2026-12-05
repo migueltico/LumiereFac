@@ -120,8 +120,7 @@
         if (proveedor && proveedor.options.length) proveedor.selectedIndex = 0;
         const fecha = document.getElementById("compraFecha");
         if (fecha) fecha.value = fechaCR();
-        const modoIva = document.getElementById("compraModoIva");
-        if (modoIva) modoIva.value = "incluido";
+
         const resultados = document.getElementById("compraResultados");
         if (resultados) {
             resultados.classList.add("d-none");
@@ -152,19 +151,9 @@
     }
 
     function actualizarResumenCompra() {
-        const bruto = lineas.reduce(function (suma, l) { return suma + Number(l.cantidad || 0) * Number(l.costo || 0); }, 0);
-        const modo = document.getElementById("compraModoIva")?.value || "incluido";
-        let subtotal = bruto;
-        let impuesto = 0;
-        let total = bruto;
-        if (modo === "incluido") {
-            subtotal = bruto / 1.13;
-            impuesto = bruto - subtotal;
-            total = bruto;
-        } else if (modo === "agregado") {
-            impuesto = bruto * 0.13;
-            total = bruto + impuesto;
-        }
+        const subtotal = lineas.reduce(function (suma, l) { return suma + Number(l.cantidad || 0) * Number(l.costo || 0); }, 0);
+        const impuesto = subtotal * 0.13;
+        const total = subtotal + impuesto;
         const contenedor = document.getElementById("compraResumen");
         if (contenedor) {
             contenedor.innerHTML = `<span>Subtotal ${money(subtotal)}</span><span>IVA ${money(impuesto)}</span><strong>Total ${money(total)}</strong>`;
@@ -244,7 +233,7 @@
             formData.append("numero_factura", document.getElementById("compraNumeroFactura")?.value || "");
             formData.append("fecha", fecha);
             formData.append("observaciones", document.getElementById("compraObservaciones")?.value || "");
-            formData.append("modo_iva", document.getElementById("compraModoIva")?.value || "incluido");
+            formData.append("modo_iva", "agregado");
             formData.append("request_id", (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
             formData.append("items_json", JSON.stringify(lineas.map(function (l) {
                 return { idproducto: l.idproducto, cantidad: Number(l.cantidad), costo_unitario: Number(l.costo), actualiza_costo: l.actualiza ? 1 : 0 };
@@ -373,7 +362,6 @@
             document.getElementById("compraBuscarProducto").value = "";
         }
     });
-    $(document).on("change", "#compraModoIva", actualizarResumenCompra);
     $(document).on("click", "#btnGuardarCompra", guardarCompra);
     $(document).on("click", "#btnBuscarCompras", function () { cargarCompras(1, true); });
     $(document).on("keydown", "#compraBuscar", function (e) { if (e.key === "Enter") cargarCompras(1, true); });

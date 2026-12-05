@@ -186,10 +186,10 @@
                                 <th scope="col">IVA</th>
                                 <th scope="col">Cantidad</th>
                                 <th scope="col">Stock</th>
-                                <th scope="col">Precio</th>
+                                <th scope="col">Precio s/IVA</th>
                                 <th scope="col">Descuento</th>
-                                <th scope="col">SubTotal</th>
-                                <th scope="col">Total IVA</th>
+                                <th scope="col">Subtotal s/IVA</th>
+                                <th scope="col">Total con IVA</th>
                                 <th scope="col"></th>
                             </tr>
                         </thead>

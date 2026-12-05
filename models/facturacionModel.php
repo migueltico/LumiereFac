@@ -203,6 +203,7 @@ class facturacionModel
             }
 
             $totalCalculado = 0.0;
+            $baseCalculada = 0.0;
             foreach ($items['items'] as $item) {
                 $idproducto = (int) ($item['id'] ?? 0);
                 $cantidad = (int) ($item['cantidad'] ?? 0);
@@ -255,11 +256,13 @@ class facturacionModel
 
                 $factorDescuento = 1 - ($descuentoItem / 100);
                 $factorIva = 1 + ($ivaItem / 100);
+                $baseLinea = round($precioItem * $factorDescuento * $cantidad, 2);
                 $totalLineaCalculado = round($precioItem * $factorDescuento * $factorIva * $cantidad, 2);
                 if (abs($totalLineaCalculado - $totalItem) > 0.05) {
                     throw new \RuntimeException('El total de la línea del producto ' . $idproducto . ' no coincide.');
                 }
                 $totalCalculado += $totalLineaCalculado;
+                $baseCalculada += $baseLinea;
 
                 $insert = $con->SQ(
                     "INSERT INTO detalle_factura (idfactura, idproducto, cantidad, precio, descuento, iva, total, fecha)
@@ -291,6 +294,11 @@ class facturacionModel
 
             $montoEnvio = (float) ($data[':monto_envio'] ?? 0);
             $totalDeclarado = (float) ($data[':total'] ?? 0);
+            $ivaDeclarado = (float) ($data[':impuesto'] ?? 0);
+            $ivaCalculado = round($totalCalculado - $baseCalculada, 2);
+            if (abs($ivaCalculado - $ivaDeclarado) > 0.05) {
+                throw new \RuntimeException('El IVA de la factura no coincide con el detalle.');
+            }
             if (abs(($totalCalculado + $montoEnvio) - $totalDeclarado) > 0.05) {
                 throw new \RuntimeException('El total de la factura no coincide con los productos y el envío.');
             }

@@ -3,7 +3,7 @@
         <div>
             <span class="stock-eyebrow"><i class="bi bi-boxes"></i> Inventario</span>
             <h3>Stock y precios</h3>
-            <p>Revisá existencias, mínimos y precios de venta de cada producto.</p>
+            <p>Revisá existencias, mínimos y precios de venta. Los precios se manejan sin IVA; el IVA se agrega al facturar.</p>
         </div>
     </div>
 

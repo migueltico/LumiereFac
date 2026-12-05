@@ -832,8 +832,8 @@ $(document).on("click", ".ViewProductBtn", function () {
                             <div><span>Marca / estilo</span><strong>${productViewEsc(d.marca || "—")} · ${productViewEsc(d.estilo || "—")}</strong></div>
                             <div><span>Talla</span><strong>${productViewEsc(d.talla_descripcion || d.talla || "—")}</strong></div>
                             <div><span>Stock / mínimo</span><strong>${Number(d.stock || 0)} / ${Number(d.min_stock || 0)}</strong></div>
-                            <div><span>Precio de venta</span><strong>${precio(d.precio_venta)}</strong></div>
-                            <div><span>Precio costo</span><strong>${precio(d.precio_costo)}</strong></div>
+                            <div><span>Precio de venta (sin IVA)</span><strong>${precio(d.precio_venta)}</strong></div>
+                            <div><span>Costo (sin IVA)</span><strong>${precio(d.precio_costo)}</strong></div>
                             <div><span>IVA</span><strong>${Number(d.activado_iva) === 1 ? Number(d.iva || 0) + "%" : "Exento"}</strong></div>
                             <div><span>Estado</span><strong>${Number(d.estado) === 1 ? "Activo" : "Inactivo"}</strong></div>
                         </div>

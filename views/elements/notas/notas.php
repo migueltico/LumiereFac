@@ -129,7 +129,7 @@ $resumen = $resumen ?? array('creditos' => 0, 'debitos' => 0, 'cantidad' => 0);
                     </label>
                     <label class="notas-campo">
                         <span>Impuesto</span>
-                        <span class="nota-check"><input type="checkbox" id="notaConIva" checked> IVA incluido (13%)</span>
+                        <span class="nota-check"><input type="checkbox" id="notaConIva" checked> El monto incluye IVA (13%)</span>
                     </label>
                     <label class="notas-campo">
                         <span>Motivo</span>

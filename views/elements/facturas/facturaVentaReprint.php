@@ -7,7 +7,8 @@
     $HasIva = false;
     $hasPay = 1;
     $hasSaldo = 0;
-    $wasPayTarjeta = true;
+    // La reimpresión usa los importes guardados, igual que el tiquete original.
+    $wasPayTarjeta = false;
     $etiquetaMetodoPago = function ($method) {
         $tipo = (string) ($method['methods']['tipo'] ?? '');
         $etiqueta = strtoupper($tipo) . ($tipo === 'tarjeta' ? '-' . ($method['methods']['tarjeta'] ?? '') : '');
@@ -45,10 +46,10 @@
             <span class="text-right">&nbsp;&nbsp;Descripcion</span>
         </div>
         <div class="colFac col-2">
-            <span class="text-left">P. Unidad</span>
+            <span class="text-left">P. Unit. sin IVA</span>
         </div>
         <div class="colFac col-2">
-            <span class="text-right">&nbsp;&nbsp;M.Total</span>
+            <span class="text-right">&nbsp;&nbsp;Total</span>
         </div>
     </div>
     <br>

@@ -187,7 +187,7 @@ class HaciendaDocumentFactory
                 'descuentos' => $descuento > 0 ? array(array('montoDescuento' => $descuento, 'codigoDescuento' => '99', 'naturalezaDescuento' => 'Descuento')) : array(),
                 'subTotal' => $subtotal,
                 'baseImponible' => $subtotal,
-                'impuestos' => array(array('codigo' => '01', 'codigoTarifa' => $iva > 0 ? '08' : '01', 'tarifa' => $iva > 0 ? 13 : 0, 'montoImpuesto' => $impuesto)),
+                'impuestos' => array(array('codigo' => '01', 'codigoTarifa' => $iva > 0 ? '08' : '01', 'tarifa' => $iva > 0 ? $iva : 0, 'montoImpuesto' => $impuesto)),
                 'impuestoAsumidoEmisorFabrica' => 0,
                 'impuestoNeto' => $impuesto,
                 'montoTotalLinea' => round($subtotal + $impuesto, 2),

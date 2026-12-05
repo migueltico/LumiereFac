@@ -29,7 +29,7 @@ $maxpage = @$paginationInfo['paginacion']['paginas'];
         <th data-type="0" data-inner="0" scope="col" style="text-align: center;">Talla</th>
         <th data-type="0" data-inner="0" scope="col" style="text-align: center;">Descuento</th>
         <th data-type="1" data-inner="1" scope="col" style="text-align: center;">IVA</th>
-        <th data-type="1" data-inner="1" scope="col" style="text-align: center;">Precio</th>
+        <th data-type="1" data-inner="1" scope="col" style="text-align: center;">Precio s/IVA</th>
         <th data-type="1" data-inner="0" scope="col" style="text-align: center;">Stock</th>
         <th data-type="0" data-inner="0" scope="col" style="text-align: center;">fecha modificacion</th>
         <th data-type="0" data-inner="1" scope="col">Activado</th>

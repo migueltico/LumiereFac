@@ -2577,18 +2577,11 @@ function RefreshCalcTotalRowPrice(tds, sum) {
 
 	$(tds[4]).children("input").val(total);
 	$(tds[8]).text(totalAll.toFixed(2));
-	let ivaPercent =
-		parseInt($(tds[3]).text()) == 0 ? 1 : parseInt($(tds[3]).text());
-	if (ivaPercent > 0) {
-		let iva = parseInt(ivaPercent) / 100;
-		let iva_sum = parseFloat(totalAll * iva);
-		if (ivaPercent == 1) {
-			iva = 1;
-			iva_sum = 0;
-		}
-		let newTotal = parseFloat(totalAll + iva_sum);
-		$(tds[9]).text(newTotal.toFixed(2));
-	}
+	let ivaPercent = parseInt($(tds[3]).text(), 10) || 0;
+	let iva = ivaPercent / 100;
+	let iva_sum = parseFloat(totalAll * iva);
+	let newTotal = parseFloat(totalAll + iva_sum);
+	$(tds[9]).text(newTotal.toFixed(2));
 	updateOferta(tds[4].dataset.oferta, false, parseInt(cant) + parseInt(sum));
 }
 

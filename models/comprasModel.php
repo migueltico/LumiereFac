@@ -150,10 +150,8 @@ class comprasModel
         $fecha = trim((string) ($entrada['fecha'] ?? ''));
         $observaciones = trim((string) ($entrada['observaciones'] ?? ''));
         $requestId = trim((string) ($entrada['request_id'] ?? ''));
-        $modoIva = (string) ($entrada['modo_iva'] ?? '');
-        if (!in_array($modoIva, array('incluido', 'agregado', 'sin_iva'), true)) {
-            $modoIva = !empty($entrada['con_iva']) ? 'incluido' : 'sin_iva';
-        }
+        // Convención única: el costo de compra se ingresa sin IVA y el
+        // impuesto se suma al total. Evita mezclar precios con/sin impuesto.
         $idsucursal = (int) ($_SESSION['idsucursal'] ?? 1);
 
         $fechaObj = \DateTime::createFromFormat('Y-m-d', $fecha);
@@ -235,20 +233,9 @@ class comprasModel
                 );
             }
 
-            $bruto = $total;
-            if ($modoIva === 'incluido') {
-                $subtotal = round($bruto / 1.13, 2);
-                $impuesto = round($bruto - $subtotal, 2);
-                $total = $bruto;
-            } elseif ($modoIva === 'agregado') {
-                $subtotal = round($bruto, 2);
-                $impuesto = round($bruto * 0.13, 2);
-                $total = round($bruto + $impuesto, 2);
-            } else {
-                $subtotal = round($bruto, 2);
-                $impuesto = 0.00;
-                $total = round($bruto, 2);
-            }
+            $subtotal = round($total, 2);
+            $impuesto = round($subtotal * 0.13, 2);
+            $total = round($subtotal + $impuesto, 2);
             $idusuario = (int) ($_SESSION['id'] ?? 0);
             $insertar = $con->SQ(
                 "INSERT INTO compras
@@ -276,7 +263,7 @@ class comprasModel
 
             foreach ($normalizados as $item) {
                 $stockAnterior = (int) ($item['stock'] ?? 0);
-                $costoNeto = $modoIva === 'incluido' ? round($item['costo'] / 1.13, 2) : $item['costo'];
+                $costoNeto = $item['costo'];
                 $actualizar = $con->SQ(
                     "UPDATE producto
                      SET stock = stock + :cantidad,

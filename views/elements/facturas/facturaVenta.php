@@ -8,6 +8,10 @@
     $generator = new Picqer\Barcode\BarcodeGeneratorSVG();
     $HasDescuento = false;
     $HasIva = false;
+    // La impresión debe reflejar exactamente lo guardado en la factura:
+    // precio unitario sin IVA y total de línea con IVA. No se recalcula
+    // según la forma de pago.
+    $wasPayTarjeta = false;
     ?>
     <div class="row col">
         <h4 class='col-12 text-center mt-2'><?= $info['nombre_local'] ?></h4>
@@ -34,10 +38,10 @@
             <span class="text-right">&nbsp;&nbsp;Descripcion</span>
         </div>
         <div class="colFac col-2">
-            <span class="text-left">P. Unidad</span>
+            <span class="text-left">P. Unit. sin IVA</span>
         </div>
         <div class="colFac col-2">
-            <span class="text-right">&nbsp;&nbsp;M.Total</span>
+            <span class="text-right">&nbsp;&nbsp;Total</span>
         </div>
     </div>
     <br>

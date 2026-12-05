@@ -153,7 +153,7 @@
             <aside class="product-form-side">
               <section class="product-form-section product-tax-section">
                 <div class="product-section-head">
-                  <div><span class="product-section-icon"><i class="bi bi-percent"></i></span><div><h6>Impuestos y CABYS</h6><small>Opcional, para facturación electrónica.</small></div></div>
+                  <div><span class="product-section-icon"><i class="bi bi-percent"></i></span><div><h6>Impuestos y CABYS</h6><small>El precio de venta se maneja sin IVA; el impuesto se agrega en la factura.</small></div></div>
                 </div>
                 <div class="product-tax-block">
                   <label class="product-switch-row">

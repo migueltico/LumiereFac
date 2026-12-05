@@ -29,7 +29,7 @@
     </div>
 
     <table>
-        <thead><tr><th>Cant.</th><th>Descripción</th><th class="right">Precio</th><th class="right">Total</th></tr></thead>
+        <thead><tr><th>Cant.</th><th>Descripción</th><th class="right">Precio sin IVA</th><th class="right">Total con IVA</th></tr></thead>
         <tbody>
         <?php foreach ($detalles as $linea) : ?>
             <tr>
@@ -42,7 +42,18 @@
         </tbody>
     </table>
 
-    <p class="right total">Total: ₡<?= number_format((float) $factura['total'], 2, '.', ',') ?></p>
+    <?php
+    $totalPdf = (float) $factura['total'];
+    $ivaPdf = (float) ($factura['impuesto'] ?? 0);
+    $envioPdf = (float) ($factura['monto_envio'] ?? 0);
+    $subtotalPdf = $totalPdf - $ivaPdf - $envioPdf;
+    ?>
+    <p class="right">Subtotal sin IVA: ₡<?= number_format($subtotalPdf, 2, '.', ',') ?></p>
+    <p class="right">IVA: ₡<?= number_format($ivaPdf, 2, '.', ',') ?></p>
+    <?php if ($envioPdf > 0) : ?>
+        <p class="right">Envío: ₡<?= number_format($envioPdf, 2, '.', ',') ?></p>
+    <?php endif; ?>
+    <p class="right total">Total: ₡<?= number_format($totalPdf, 2, '.', ',') ?></p>
     <div class="footer">
         Documento electrónico del ambiente de <?= ($doc['ambiente'] ?? 'staging') === 'production' ? 'producción' : 'pruebas' ?>. Consulte el estado en Hacienda con la clave indicada.
     </div>

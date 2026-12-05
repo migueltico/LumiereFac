@@ -1,46 +1,19 @@
 <?php
 function calcIva(float $precio, int $iva, bool $hasIva, string $defaultReturn = null)
 {
-    if ($GLOBALS["DB_NAME"][$_SESSION['db']] == 'maindb') {
-        return 0;
-    }
-    if ($hasIva) {
-        $floatIva   = (float)($iva / 100);
-        $floatPrice = (float)(1 + $floatIva);
-        $priceWithOutIva = (float) $precio * $floatPrice;
-        $result = (float)($priceWithOutIva - $precio);
-        return $result;
-    } else
-        return $defaultReturn == null ? 0 : $defaultReturn;
+    if (!$hasIva || $iva <= 0) return $defaultReturn == null ? 0 : (float) $defaultReturn;
+    return round($precio * ($iva / 100), 2);
 }
 function calcIvaFromTotalAmount(float $total, int $iva, bool $hasIva, float $envio = null)
 {
-    if ($GLOBALS["DB_NAME"][$_SESSION['db']] == 'maindb') {
-        return 0;
-    }
-    if ($hasIva) {
-        if ($envio != null) {
-            $total = $total - $envio;
-        }
-        $floatIva   = (float)($iva / 100);
-        $floatPrice = (float)(1 + $floatIva);
-        $priceWithOutIva = (float) $total / $floatPrice;
-        $result = (float)($total - $priceWithOutIva);
-        return $result;
-    } else
-        return $envio == null ? 0 : $envio;
+    if (!$hasIva || $iva <= 0) return 0;
+    $base = $total - (float) $envio;
+    return round($base - ($base / (1 + ($iva / 100))), 2);
 }
 function calcPrecioSinIva(float $precio, int $iva, bool $hasIva = true, string $defaultReturn = null)
 {
-    if ($GLOBALS["DB_NAME"][$_SESSION['db']] == 'maindb') {
-        return $precio;
-    }
-    if ($hasIva) {
-        $precioSinIva = $precio / (1 + ($iva / 100));
-        $precioSinIva = $precioSinIva;
-        return $precioSinIva;
-    } else
-        return $defaultReturn == null ? 0 : $defaultReturn;
+    if (!$hasIva || $iva <= 0) return $precio;
+    return round($precio / (1 + ($iva / 100)), 2);
 }
 function aplicarDescuento(float $precio, int $descuento)
 {
@@ -115,7 +88,7 @@ function aplicarDescuento(float $precio, int $descuento)
                             <div class="col-3">
                                 <p><strong>Descuento:</strong> <?= number_format($factura['descuento'], 2, '.', ',') ?></p>
                                 <!-- <p><strong>Impuesto:</strong> <?= number_format($factura['impuesto'], 2, '.', ',') ?></p> -->
-                                <p><strong>Impuesto:</strong> <?= number_format(calcIvaFromTotalAmount($factura['total'], 13, $hasTarjetaIva, $factura['monto_envio']), 2, '.', ',') ?></p>
+                                <p><strong>Impuesto:</strong> <?= number_format((float) $factura['impuesto'], 2, '.', ',') ?></p>
                                 <p><strong>Saldo:</strong> <?= number_format($factura['saldo'], 2, '.', ',') ?> </p>
                             </div>
                         </div>
@@ -183,11 +156,11 @@ function aplicarDescuento(float $precio, int $descuento)
                                         <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Talla</th>
                                         <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Marca</th>
                                         <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Estilo</th>
-                                        <th data-type="1" data-inner="0" scope="col" style="text-align: left;">Precio</th>
+                                        <th data-type="1" data-inner="0" scope="col" style="text-align: left;">Precio sin IVA</th>
                                         <th data-type="1" data-inner="1" scope="col" style="text-align: center;">Desc %</th>
                                         <th data-type="1" data-inner="0" scope="col" style="text-align: left;">Precio Desc.</th>
                                         <th data-type="1" data-inner="0" scope="col" style="text-align: center;">Cant.</th>
-                                        <th data-type="1" data-inner="0" scope="col" style="text-align: center;">Sub.T</th>
+                                        <th data-type="1" data-inner="0" scope="col" style="text-align: center;">Subtotal sin IVA</th>
                                         <th data-type="1" data-inner="1" scope="col" style="text-align: center;">IVA</th>
                                         <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Total</th>
 
@@ -204,14 +177,13 @@ function aplicarDescuento(float $precio, int $descuento)
                                     ?>
                                     <?php foreach ($factura['details'] as $detail) : ?>
                                         <?php
-                                        $precioSinIvaRow = calcPrecioSinIva($detail['precio'], 13, $hasTarjetaIva);
-                                        $finalDescuento  = aplicarDescuento($precioSinIvaRow, $detail['descuento']);
-                                        $subTotal = calcIva($finalDescuento * (int)$detail["cantidad"], 13, $hasTarjetaIva, 0);
-                                        $subTotalAmount = $finalDescuento * (int)$detail["cantidad"];
-                                        $iva = calcIva($finalDescuento * (int)$detail["cantidad"], 13, $hasTarjetaIva, 0);
-                                        $totalProducts += $detail['total'];
+                                        $precioBase = (float) $detail['precio'];
+                                        $finalDescuento = aplicarDescuento($precioBase, (int) $detail['descuento']);
+                                        $subTotalAmount = $finalDescuento * (int) $detail["cantidad"];
+                                        $iva = calcIva($subTotalAmount, (int) $detail['iva'], true, 0);
+                                        $totalProducts += (float) $detail['total'];
                                         $totalIva += $iva;
-                                        $totalPreDesc += $precioSinIvaRow * (int)$detail["cantidad"];
+                                        $totalPreDesc += $precioBase * (int) $detail["cantidad"];
                                         $totalSubTotalPreciosConDesPorCantidad += $subTotalAmount;
 
                                         // $finalIvaPrecioProducto = aplicarIva($finalDescuento, $detail['iva']);
@@ -222,12 +194,12 @@ function aplicarDescuento(float $precio, int $descuento)
                                             <td scope="row" style="text-align: left;"><?= htmlspecialchars((string) $detail["talla"], ENT_QUOTES, 'UTF-8') ?></td>
                                             <td scope="row" style="text-align: left;"><?= htmlspecialchars((string) $detail["marca"], ENT_QUOTES, 'UTF-8') ?></td>
                                             <td scope="row" style="text-align: left;"><?= htmlspecialchars((string) $detail["estilo"], ENT_QUOTES, 'UTF-8') ?></td>
-                                            <td scope="row" style="text-align: left;"><?= number_format($precioSinIvaRow, 2, '.', ',') ?></td>
+                                            <td scope="row" style="text-align: left;"><?= number_format($precioBase, 2, '.', ',') ?></td>
                                             <td scope="row" style="text-align: center;"><?= $detail["descuento"] > 1 ? $detail['descuento'] . "%" : 'N/A' ?></td>
                                             <td scope="row" style="text-align: left;"><?= number_format($finalDescuento, 2, '.', ',') ?></td><!-- Descuento Price Amount -->
                                             <td scope="row" style="text-align: center;"><?= $detail["cantidad"] ?></td>
                                             <td scope="row" style="text-align: center;"><?= number_format($finalDescuento * (int)$detail["cantidad"], 2, '.', ',') ?></td><!-- Sub Total -->
-                                            <td scope="row" style="text-align: center;"><?= number_format($subTotal, 2, '.', ',') ?></td><!-- Iva Sub Total -->
+                                            <td scope="row" style="text-align: center;"><?= number_format($iva, 2, '.', ',') ?></td><!-- Iva Sub Total -->
                                             <!-- <td scope="row" style="text-align: center;"><?= $detail["iva"] > 1 ? $detail['iva'] : 'N/A' ?></td> -->
                                             <td scope="row" style="text-align: left;"><?= number_format($detail['total'], 2, '.', ',') ?></td>
                                         </tr>
