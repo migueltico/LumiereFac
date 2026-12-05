@@ -182,7 +182,7 @@
 					xAxes: [{ ticks: { beginAtZero: true, callback: (v) => "₡" + Number(v).toLocaleString("es-CR") } }],
 					yAxes: [{ ticks: { fontSize: 11 } }],
 				},
-				tooltips: { callbacks: { label: (item) => " " + dinero(item.xLabel) } },
+				tooltips: { callbacks: { label: (item) => " " + dinero(item.xLabel != null ? item.xLabel : item.value) } },
 			},
 		});
 
@@ -197,7 +197,7 @@
 				responsive: true,
 				maintainAspectRatio: false,
 				legend: { position: "bottom", labels: { boxWidth: 10, fontSize: 10 } },
-				tooltips: { callbacks: { label: (item) => " " + item.label + ": " + dinero(item.xLabel || item.yLabel) } },
+				tooltips: { callbacks: { label: (item) => " " + (item.label || "") + ": " + dinero(item.xLabel != null ? item.xLabel : (item.yLabel != null ? item.yLabel : item.value)) } },
 			},
 		});
 
@@ -221,7 +221,7 @@
 				maintainAspectRatio: false,
 				legend: { display: false },
 				scales: { yAxes: [{ ticks: { beginAtZero: true, callback: (v) => "₡" + Number(v).toLocaleString("es-CR") } }] },
-				tooltips: { callbacks: { label: (item) => " " + dinero(item.yLabel) } },
+				tooltips: { callbacks: { label: (item) => " " + dinero(item.yLabel != null ? item.yLabel : item.value) } },
 			},
 		});
 
@@ -303,7 +303,7 @@
 					xAxes: [{ ticks: { beginAtZero: true, callback: (v) => "₡" + Number(v).toLocaleString("es-CR") } }],
 					yAxes: [{ ticks: { fontSize: 11 } }],
 				},
-				tooltips: { callbacks: { label: (item) => " " + dinero(item.xLabel) } },
+				tooltips: { callbacks: { label: (item) => " " + dinero(item.xLabel != null ? item.xLabel : item.value) } },
 			},
 		});
 
@@ -318,7 +318,7 @@
 				responsive: true,
 				maintainAspectRatio: false,
 				legend: { position: "bottom", labels: { boxWidth: 10, fontSize: 10 } },
-				tooltips: { callbacks: { label: (item) => " " + item.label + ": " + dinero(item.xLabel || item.yLabel) } },
+				tooltips: { callbacks: { label: (item) => " " + (item.label || "") + ": " + dinero(item.xLabel != null ? item.xLabel : (item.yLabel != null ? item.yLabel : item.value)) } },
 			},
 		});
 
@@ -333,7 +333,7 @@
 				maintainAspectRatio: false,
 				legend: { display: false },
 				scales: { yAxes: [{ ticks: { beginAtZero: true, callback: (v) => "₡" + Number(v).toLocaleString("es-CR") } }] },
-				tooltips: { callbacks: { label: (item) => " " + dinero(item.yLabel) } },
+				tooltips: { callbacks: { label: (item) => " " + dinero(item.yLabel != null ? item.yLabel : item.value) } },
 			},
 		});
 
@@ -423,7 +423,14 @@
 				maintainAspectRatio: false,
 				legend: { position: "bottom", labels: { boxWidth: 12, fontSize: 11 } },
 				scales: { yAxes: [{ ticks: { beginAtZero: true, callback: (v) => "₡" + Number(v).toLocaleString("es-CR") } }] },
-				tooltips: { callbacks: { label: (item) => " " + item.dataset.label + ": " + dinero(item.yLabel) } },
+				tooltips: {
+					callbacks: {
+						label: (item) => {
+							const etiqueta = item.datasetIndex === 0 ? "Ventas " + anio : "Año anterior";
+							return " " + etiqueta + ": " + dinero(item.yLabel);
+						},
+					},
+				},
 			},
 		});
 
