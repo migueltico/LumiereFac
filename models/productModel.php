@@ -91,6 +91,46 @@ class productModel
         }
     }
 
+    private static function claveCatalogosProducto($dbName)
+    {
+        return 'catalogos:producto:' . md5((string) $dbName);
+    }
+
+    /**
+     * Catálogo de marcas y estilos derivado de los productos existentes.
+     * No duplica filas por mayúsculas/espacios y se mantiene en caché de archivo.
+     */
+    public static function catalogosProducto()
+    {
+        $dbName = (string) ($_SESSION['db'] ?? 'default');
+        return \config\cache::remember(self::claveCatalogosProducto($dbName), 21600, function () {
+            $con = new conexion();
+            $marcas = $con->SQND("SELECT valor FROM (
+                    SELECT TRIM(marca) AS valor, COUNT(*) AS n
+                    FROM producto
+                    WHERE marca IS NOT NULL AND TRIM(marca) <> ''
+                    GROUP BY LOWER(TRIM(marca))
+                ) t ORDER BY n DESC, valor ASC");
+            $estilos = $con->SQND("SELECT valor FROM (
+                    SELECT TRIM(estilo) AS valor, COUNT(*) AS n
+                    FROM producto
+                    WHERE estilo IS NOT NULL AND TRIM(estilo) <> ''
+                    GROUP BY LOWER(TRIM(estilo))
+                ) t ORDER BY n DESC, valor ASC");
+            return array(
+                'marcas' => array_column($marcas['data'] ?? array(), 'valor'),
+                'estilos' => array_column($estilos['data'] ?? array(), 'valor'),
+            );
+        });
+    }
+
+    public static function invalidarCatalogosProducto()
+    {
+        foreach (array_keys($GLOBALS['DB_NAME'] ?? array()) as $dbName) {
+            \config\cache::forget(self::claveCatalogosProducto($dbName));
+        }
+    }
+
     /**
      * obtiene todas las categorias
      *

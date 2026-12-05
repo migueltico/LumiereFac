@@ -796,6 +796,69 @@ $(document).on("shown.bs.modal", "#addProduct, #EditProduct", function () {
     actualizarIvaProducto(this.id === "addProduct" ? "#addProduct" : "#EditProduct");
 });
 
+let productCatalogTimer = null;
+
+function cerrarSugerenciasProducto(excepto) {
+    document.querySelectorAll(".product-autocomplete .product-suggest").forEach(function (lista) {
+        const contenedor = lista.closest(".product-autocomplete");
+        if (excepto && contenedor === excepto) return;
+        lista.classList.remove("show");
+        lista.innerHTML = "";
+    });
+}
+
+function cargarSugerenciasProducto(input) {
+    const contenedor = input.closest(".product-autocomplete");
+    if (!contenedor) return;
+    const lista = contenedor.querySelector(".product-suggest");
+    if (!lista) return;
+    const campo = input.dataset.catalogo || "marca";
+    const token = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    const fd = new FormData();
+    fd.append("campo", campo);
+    fd.append("q", input.value.trim());
+    fetch("/inventario/catalogos/producto", { method: "POST", headers: { "X-CSRF-Token": token }, body: fd })
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+            const items = Array.isArray(resp.items) ? resp.items : [];
+            if (!items.length) { cerrarSugerenciasProducto(); lista.innerHTML = ""; return; }
+            lista.innerHTML = items.map(function (valor) {
+                return '<button type="button" class="product-suggest-item" data-value="' + labelEsc(valor) + '">' + labelEsc(valor) + "</button>";
+            }).join("");
+            lista.classList.add("show");
+        })
+        .catch(function () { cerrarSugerenciasProducto(contenedor); });
+}
+
+$(document).on("focus input", ".product-autocomplete input", function () {
+    const input = this;
+    const contenedor = input.closest(".product-autocomplete");
+    cerrarSugerenciasProducto(contenedor);
+    clearTimeout(productCatalogTimer);
+    productCatalogTimer = setTimeout(function () { cargarSugerenciasProducto(input); }, 180);
+});
+
+$(document).on("click", ".product-suggest-item", function (e) {
+    e.preventDefault();
+    const contenedor = this.closest(".product-autocomplete");
+    const input = contenedor?.querySelector("input");
+    if (!input) return;
+    input.value = this.dataset.value || "";
+    cerrarSugerenciasProducto();
+});
+
+$(document).on("click", function (e) {
+    if (!$(e.target).closest(".product-autocomplete").length) cerrarSugerenciasProducto();
+});
+
+$(document).on("keydown", ".product-autocomplete input", function (e) {
+    if (e.key === "Escape") cerrarSugerenciasProducto();
+});
+
+$(document).on("hidden.bs.modal", "#addProduct, #EditProduct", function () {
+    cerrarSugerenciasProducto();
+});
+
 function productViewEsc(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
         return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];

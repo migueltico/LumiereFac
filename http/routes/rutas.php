@@ -75,6 +75,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
         route::post('/addproduct', 'inventarioController@addproduct');
         route::post('/updateProduct', 'inventarioController@updateProduct');
         route::post('/getProductById', 'inventarioController@getProductById');
+        route::post('/catalogos/producto', 'inventarioController@catalogoProducto');
         route::post('/refresh/producttable', 'inventarioController@producttable');
         route::post('/refresh/RefreshBySucursalTableProduct', 'inventarioController@RefreshBySucursalTableProduct');
         route::post('/generar/codigobarras', 'inventarioController@generarCodigo');

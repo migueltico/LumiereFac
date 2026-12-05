@@ -444,6 +444,31 @@ class inventarioController extends view
     echo json_encode($products);
   }
 
+  public function catalogoProducto()
+  {
+    if (!$this->tienePermisoInventario('inv_crear') && !$this->tienePermisoInventario('inv_editar')) {
+      $this->denegarPermisoInventario();
+      return;
+    }
+    $catalogo = product::catalogosProducto();
+    $campo = (string) ($_POST['campo'] ?? 'marca');
+    $campo = $campo === 'estilo' ? 'estilo' : 'marca';
+    $q = mb_strtolower(trim((string) ($_POST['q'] ?? '')));
+    $items = $catalogo[$campo === 'estilo' ? 'estilos' : 'marcas'] ?? array();
+    if ($q !== '') {
+      $items = array_values(array_filter($items, function ($valor) use ($q) {
+        return mb_stripos($valor, $q) !== false;
+      }));
+      usort($items, function ($a, $b) use ($q) {
+        $pa = mb_stripos($a, $q) === 0 ? 0 : 1;
+        $pb = mb_stripos($b, $q) === 0 ? 0 : 1;
+        return $pa === $pb ? strcasecmp($a, $b) : $pa - $pb;
+      });
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(array('items' => array_slice($items, 0, 12)));
+  }
+
   public function searchProduct($var)
   {
     $toSearch = $_POST['toSearch'];
@@ -524,6 +549,7 @@ class inventarioController extends view
       $addProduct = product::Addproduct($datos, $dbs, $combos);
 
       if ($addProduct['error'] == '00000') {
+        product::invalidarCatalogosProducto();
         admin::saveLog("Agregar", "Inventario",  "Se agrego el producto: " . $_POST['descripcion'], json_encode($datos), $_SESSION['id']);
       } else {
         admin::saveLog("Error", "Inventario",  "Error al agregar el producto: " . $_POST['descripcion'], json_encode($datos), $_SESSION['id']);
@@ -552,6 +578,7 @@ class inventarioController extends view
     $datos = array(
       ":descripcion" => $_POST["descripcion"],
       ":descripcion_short" => $_POST["descripcion_short"],
+      ":cabys" => trim((string) ($_POST["cabys"] ?? '')),
       ":marca" => $_POST["marca"],
       ":estilo" => $_POST["estilo"],
       ":categoria" => (int) $_POST["categoria"],
@@ -581,6 +608,7 @@ class inventarioController extends view
     $updateProduct['unlinkState'] = $unlinkState['data'];
 
     if ($updateProduct['error'] == '00000') {
+      product::invalidarCatalogosProducto();
       admin::saveLog("Actualizar", "Inventario",  "Se actualizo el producto: " . $_POST['descripcion'], json_encode($datos), $_SESSION['id']);
     } else {
       admin::saveLog("Error", "Inventario",  "Error al actualizar el producto: " . $_POST['descripcion'], json_encode($datos), $_SESSION['id']);

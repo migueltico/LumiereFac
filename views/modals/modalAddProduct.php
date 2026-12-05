@@ -67,11 +67,17 @@
                   </label>
                   <label class="product-field">
                     <span>Marca <em>*</em></span>
-                    <input type="text" name="marca" class="form-control" id="addProduct_marca" placeholder="Ej. Lumiere">
+                    <div class="product-autocomplete">
+                      <input type="text" name="marca" class="form-control" id="addProduct_marca" placeholder="Ej. Lumiere" autocomplete="off" data-catalogo="marca">
+                      <div class="product-suggest" role="listbox"></div>
+                    </div>
                   </label>
                   <label class="product-field">
                     <span>Estilo <em>*</em></span>
-                    <input type="text" name="estilo" class="form-control" id="addProduct_estilo" placeholder="Ej. Casual">
+                    <div class="product-autocomplete">
+                      <input type="text" name="estilo" class="form-control" id="addProduct_estilo" placeholder="Ej. Casual" autocomplete="off" data-catalogo="estilo">
+                      <div class="product-suggest" role="listbox"></div>
+                    </div>
                   </label>
                 </div>
               </section>

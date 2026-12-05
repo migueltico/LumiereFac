@@ -22,8 +22,8 @@
                 <div class="product-fields">
                   <label class="product-field product-field-full"><span>Descripción</span><input type="text" id="EditProduct_descripcion" name="descripcion" class="form-control"></label>
                   <label class="product-field"><span>Descripción corta</span><input type="text" id="EditProduct_descripcion_short" maxlength="30" name="descripcion_short" class="form-control" placeholder="Máximo 30 caracteres"></label>
-                  <label class="product-field"><span>Marca</span><input type="text" name="marca" class="form-control" id="EditProduct_marca"></label>
-                  <label class="product-field"><span>Estilo</span><input type="text" name="estilo" class="form-control" id="EditProduct_estilo"></label>
+                  <label class="product-field"><span>Marca</span><div class="product-autocomplete"><input type="text" name="marca" class="form-control" id="EditProduct_marca" autocomplete="off" data-catalogo="marca"><div class="product-suggest" role="listbox"></div></div></label>
+                  <label class="product-field"><span>Estilo</span><div class="product-autocomplete"><input type="text" name="estilo" class="form-control" id="EditProduct_estilo" autocomplete="off" data-catalogo="estilo"><div class="product-suggest" role="listbox"></div></div></label>
                   <label class="product-field product-field-full">
                     <span>Código de barras</span>
                     <div class="input-group">
