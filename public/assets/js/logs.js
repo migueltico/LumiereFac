@@ -31,6 +31,7 @@
             endDate: valor("historialFin"),
             modulo: valor("historialModulo"),
             accion: valor("historialAccion"),
+            nivel: valor("historialNivel"),
             usuario: valor("historialUsuario"),
             buscar: valor("historialBuscar").trim(),
             ocultarRutina: document.getElementById("historialOcultarRutina")?.checked ? "1" : "0",
@@ -46,6 +47,7 @@
         formData.append("endDate", filtro.endDate);
         formData.append("modulo", filtro.modulo);
         formData.append("accion", filtro.accion);
+        formData.append("nivel", filtro.nivel);
         formData.append("usuario", filtro.usuario);
         formData.append("buscar", filtro.buscar);
         formData.append("ocultarRutina", filtro.ocultarRutina);
@@ -88,6 +90,8 @@
             usuarios: "historialStatUsuarios",
             modulos: "historialStatModulos",
             errores: "historialStatErrores",
+            criticos: "historialStatCriticos",
+            validaciones: "historialStatValidaciones",
         };
         Object.keys(campos).forEach((clave) => {
             const nodo = document.getElementById(campos[clave]);

@@ -14,6 +14,7 @@ $logs = $logs ?? array();
             </div>
             <div class="historial-item-meta">
                 <span class="historial-chip <?= historialAccionClase($log['accion'] ?? '') ?>"><?= historialEscapar($log['accion'] ?: 'Actividad') ?></span>
+                            <?php if (historialNivelVisible($log['nivel'] ?? 'info')) : ?><span class="historial-chip <?= historialNivelClase($log['nivel'] ?? 'info') ?>"><?= historialNivelTexto($log['nivel'] ?? 'info') ?></span><?php endif; ?>
                 <span class="historial-chip historial-chip-modulo"><i class="bi bi-<?= historialModuloIcono($log['modulo'] ?? '') ?>"></i> <?= historialEscapar($log['modulo'] ?: 'General') ?></span>
                 <?php if (!empty($log['archivado'])) : ?><span class="historial-chip historial-chip-archivo"><i class="bi bi-archive"></i> Archivado</span><?php endif; ?>
                 <span class="historial-usuario"><i class="bi bi-person"></i> <?= historialEscapar($log['nombre'] ?? 'Sistema') ?></span>

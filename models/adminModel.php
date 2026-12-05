@@ -288,19 +288,47 @@ class adminModel
         return $json;
     }
 
-    public static function saveLog($accion, $modulo, $detalle, $datos, $idusuario)
+    public static function saveLog($accion, $modulo, $detalle, $datos, $idusuario, $nivel = null)
     {
+        if ($nivel === null) $nivel = self::clasificarNivelLog($accion, $detalle);
         $con = new conexion();
         $datos = self::depurarDatosLog($modulo, $accion, $datos);
         $datos = array(
             ':accion' => $accion,
             ':modulo' => $modulo,
+            ':nivel' => $nivel,
             ':detalle' => $detalle,
             ':datos' => $datos,
             ':idusuario' => $idusuario
         );
-        return $con->SQ('INSERT INTO log (accion, modulo, detalle, datos, idusuario) VALUES	(:accion,:modulo,:detalle,:datos,:idusuario)', $datos);
+        return $con->SQ('INSERT INTO log (accion, modulo, nivel, detalle, datos, idusuario) VALUES (:accion,:modulo,:nivel,:detalle,:datos,:idusuario)', $datos);
     }
+
+    private static function clasificarNivelLog($accion, $detalle)
+    {
+        if (strcasecmp((string) $accion, 'Error') !== 0) return 'info';
+        $texto = mb_strtolower((string) $detalle, 'UTF-8');
+        // Rechazos esperados del negocio: no son fallos del sistema.
+        $validacion = array(
+            'stock insuficiente', 'el precio', 'el iva', 'descuento', 'abono revertido',
+            'monto abonado', 'saldo', 'mayor a cero', 'excede', 'error al logear',
+            'no existe', 'no coincide', 'no está permitido', 'no esta permitido',
+            'inválid', 'invalid', 'vencid', 'permiso', 'sin caja', 'no podés facturar', 'no puedes facturar'
+        );
+        foreach ($validacion as $patron) {
+            if (strpos($texto, $patron) !== false) return 'validacion';
+        }
+        // Fallos técnicos: base de datos, bloqueos, errores de código.
+        $critico = array(
+            'no se pudo insertar', 'deadlock', 'sqlstate', 'pdoexception', 'error de base',
+            'conexión', 'conexion', 'timeout', 'lock wait', 'duplicate entry', 'no se pudo conectar'
+        );
+        foreach ($critico as $patron) {
+            if (strpos($texto, $patron) !== false) return 'critico';
+        }
+        return 'error';
+    }
+
     public static function makeBackupDB()
     {
         try {

@@ -36,6 +36,23 @@ if (!function_exists('historialEscapar')) {
         return $iconos[$accion] ?? 'activity';
     }
 
+    function historialNivelTexto($nivel)
+    {
+        $mapa = array('info' => 'Informativo', 'validacion' => 'Validación', 'error' => 'Error', 'critico' => 'Crítico');
+        return $mapa[strtolower(trim((string) $nivel))] ?? 'Informativo';
+    }
+
+    function historialNivelClase($nivel)
+    {
+        $clase = array('info' => 'historial-nivel-info', 'validacion' => 'historial-nivel-validacion', 'error' => 'historial-nivel-error', 'critico' => 'historial-nivel-critico');
+        return $clase[strtolower(trim((string) $nivel))] ?? 'historial-nivel-info';
+    }
+
+    function historialNivelVisible($nivel)
+    {
+        return in_array(strtolower(trim((string) $nivel)), array('validacion', 'error', 'critico'), true);
+    }
+
     function historialModuloIcono($modulo)
     {
         $modulo = strtolower(trim((string) $modulo));

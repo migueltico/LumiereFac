@@ -12,13 +12,13 @@ class logsModel
             return "log l";
         }
         return "(
-            SELECT idlog, accion, modulo, detalle, idusuario, creado_el, 0 AS archivado FROM log
+            SELECT idlog, accion, modulo, nivel, detalle, idusuario, creado_el, 0 AS archivado FROM log
             UNION ALL
-            SELECT idlog, accion, modulo, detalle, idusuario, creado_el, 1 AS archivado FROM log_archivo
+            SELECT idlog, accion, modulo, nivel, detalle, idusuario, creado_el, 1 AS archivado FROM log_archivo
         ) l";
     }
 
-    private static function construirFiltros($startDate, $endDate, $modulo, $accion, $usuario, $buscar, $ocultarRutina = false)
+    private static function construirFiltros($startDate, $endDate, $modulo, $accion, $usuario, $buscar, $ocultarRutina = false, $nivel = '')
     {
         $where = array("l.creado_el BETWEEN :inicio AND :fin");
         $parametros = array(
@@ -38,6 +38,10 @@ class logsModel
             $where[] = "l.idusuario = :usuario";
             $parametros[':usuario'] = $usuario;
         }
+        if (in_array($nivel, array('info', 'validacion', 'error', 'critico'), true)) {
+            $where[] = "l.nivel = :nivel";
+            $parametros[':nivel'] = $nivel;
+        }
         if ($buscar !== '') {
             $where[] = "(l.detalle LIKE :buscar OR l.modulo LIKE :buscar2 OR l.accion LIKE :buscar3)";
             $parametros[':buscar'] = '%' . $buscar . '%';
@@ -52,7 +56,7 @@ class logsModel
         return array(implode(' AND ', $where), $parametros);
     }
 
-    public static function getLogs($startDate = '', $endDate = '', $modulo = '', $accion = '', $usuario = 0, $buscar = '', $page = 1, $perPage = 20, $ocultarRutina = false, $incluirArchivo = false)
+    public static function getLogs($startDate = '', $endDate = '', $modulo = '', $accion = '', $usuario = 0, $buscar = '', $page = 1, $perPage = 20, $ocultarRutina = false, $incluirArchivo = false, $nivel = '')
     {
         if ($startDate === '') $startDate = date('Y-m-d', strtotime('-7 days'));
         if ($endDate === '') $endDate = date('Y-m-d');
@@ -60,7 +64,7 @@ class logsModel
         $perPage = max(1, min(200, (int) $perPage));
         $offset = ($page - 1) * $perPage;
 
-        list($where, $parametros) = self::construirFiltros($startDate, $endDate, $modulo, $accion, (int) $usuario, $buscar, $ocultarRutina);
+        list($where, $parametros) = self::construirFiltros($startDate, $endDate, $modulo, $accion, (int) $usuario, $buscar, $ocultarRutina, $nivel);
         $fuente = self::fuenteLogs($incluirArchivo);
         $campoArchivo = $incluirArchivo ? 'l.archivado' : '0 AS archivado';
 
@@ -69,7 +73,7 @@ class logsModel
         $total = (int) ($count['data']['total'] ?? 0);
 
         // La lista no trae el JSON completo: se consulta solo al abrir el detalle.
-        $consulta = "SELECT l.idlog, l.accion, l.modulo, l.detalle, l.idusuario, l.creado_el, $campoArchivo,
+        $consulta = "SELECT l.idlog, l.accion, l.modulo, l.nivel, l.detalle, l.idusuario, l.creado_el, $campoArchivo,
                            COALESCE(NULLIF(u.nombre, ''), u.usuario, 'Sistema') AS nombre
                     FROM $fuente
                     LEFT JOIN usuario u ON u.idusuario = l.idusuario
@@ -86,16 +90,18 @@ class logsModel
         );
     }
 
-    public static function getEstadisticas($startDate, $endDate, $modulo = '', $accion = '', $usuario = 0, $buscar = '', $ocultarRutina = false, $incluirArchivo = false)
+    public static function getEstadisticas($startDate, $endDate, $modulo = '', $accion = '', $usuario = 0, $buscar = '', $ocultarRutina = false, $incluirArchivo = false, $nivel = '')
     {
-        list($where, $parametros) = self::construirFiltros($startDate, $endDate, $modulo, $accion, (int) $usuario, $buscar, $ocultarRutina);
+        list($where, $parametros) = self::construirFiltros($startDate, $endDate, $modulo, $accion, (int) $usuario, $buscar, $ocultarRutina, $nivel);
         $fuente = self::fuenteLogs($incluirArchivo);
         $con = new conexion();
         $res = $con->SQR_ONEROW_PARAMS(
             "SELECT COUNT(*) AS eventos,
                     COUNT(DISTINCT l.idusuario) AS usuarios,
                     COUNT(DISTINCT l.modulo) AS modulos,
-                    SUM(CASE WHEN l.accion = 'Error' THEN 1 ELSE 0 END) AS errores
+                    SUM(CASE WHEN l.accion = 'Error' THEN 1 ELSE 0 END) AS errores,
+                    SUM(CASE WHEN l.nivel = 'critico' THEN 1 ELSE 0 END) AS criticos,
+                    SUM(CASE WHEN l.nivel = 'validacion' THEN 1 ELSE 0 END) AS validaciones
              FROM $fuente
              WHERE $where",
             $parametros
@@ -106,6 +112,8 @@ class logsModel
             'usuarios' => (int) ($fila['usuarios'] ?? 0),
             'modulos' => (int) ($fila['modulos'] ?? 0),
             'errores' => (int) ($fila['errores'] ?? 0),
+            'criticos' => (int) ($fila['criticos'] ?? 0),
+            'validaciones' => (int) ($fila['validaciones'] ?? 0),
         );
     }
 

@@ -4645,3 +4645,9 @@ small { font-size: 12px; }
 .nota-lineas-head small { color: #7b8fa1; font-size: 10px; }
 .nota-lineas-wrap .notas-tabla { font-size: 11px; }
 .nota-lineas-wrap .nota-linea-cantidad { max-width: 78px; margin: 0 auto; }
+
+/* Niveles del historial: rechazo de negocio vs fallo técnico */
+.historial-nivel-validacion { background: #fff5df; color: #96660a; }
+.historial-nivel-error { background: #fff0e0; color: #a35412; }
+.historial-nivel-critico { background: #ffe4e4; color: #a52222; font-weight: 700; }
+.historial-nivel-info { background: #eef3fa; color: #476c96; }

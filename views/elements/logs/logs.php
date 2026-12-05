@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/logsHelpers.php';
 $filtros = $filtros ?? array();
-$stats = $stats ?? array('eventos' => 0, 'usuarios' => 0, 'modulos' => 0, 'errores' => 0);
+$stats = $stats ?? array('eventos' => 0, 'usuarios' => 0, 'modulos' => 0, 'errores' => 0, 'criticos' => 0, 'validaciones' => 0);
 $storage = $storage ?? array('total' => 0, 'mb' => 0);
 $valorSeleccionado = function ($valor, $actual) {
     return (string) $valor === (string) $actual ? 'selected' : '';
@@ -42,7 +42,7 @@ $valorSeleccionado = function ($valor, $actual) {
         <div class="historial-stat historial-stat-error">
             <span>Errores</span>
             <strong id="historialStatErrores"><?= number_format((int) $stats['errores'], 0, '.', ',') ?></strong>
-            <small>registrados</small>
+            <small><span id="historialStatCriticos"><?= number_format((int) $stats['criticos'], 0, '.', ',') ?></span> críticos · <span id="historialStatValidaciones"><?= number_format((int) $stats['validaciones'], 0, '.', ',') ?></span> rechazos</small>
         </div>
     </div>
 
@@ -82,6 +82,16 @@ $valorSeleccionado = function ($valor, $actual) {
                     <?php foreach (($acciones ?? array()) as $accion) : ?>
                         <option value="<?= historialEscapar($accion['accion']) ?>" <?= $valorSeleccionado($accion['accion'], $filtros['accion'] ?? '') ?>><?= historialEscapar($accion['accion']) ?></option>
                     <?php endforeach; ?>
+                </select>
+            </label>
+            <label class="historial-campo">
+                <span>Nivel</span>
+                <select class="form-control form-control-sm" id="historialNivel">
+                    <option value="">Todos</option>
+                    <option value="critico" <?= $valorSeleccionado('critico', $filtros['nivel'] ?? '') ?>>Crítico</option>
+                    <option value="validacion" <?= $valorSeleccionado('validacion', $filtros['nivel'] ?? '') ?>>Validación / rechazo</option>
+                    <option value="error" <?= $valorSeleccionado('error', $filtros['nivel'] ?? '') ?>>Error sin clasificar</option>
+                    <option value="info" <?= $valorSeleccionado('info', $filtros['nivel'] ?? '') ?>>Informativo</option>
                 </select>
             </label>
             <label class="historial-campo">

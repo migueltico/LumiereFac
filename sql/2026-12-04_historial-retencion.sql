@@ -53,8 +53,8 @@ BEGIN
 
     WHILE v_filas > 0 DO
         INSERT IGNORE INTO log_archivo
-            (idlog, accion, modulo, detalle, datos, idusuario, creado_el)
-        SELECT idlog, accion, modulo, detalle, datos, idusuario, creado_el
+            (idlog, accion, modulo, nivel, detalle, datos, idusuario, creado_el)
+        SELECT idlog, accion, modulo, nivel, detalle, datos, idusuario, creado_el
         FROM log
         WHERE creado_el < v_corte
         ORDER BY idlog ASC
