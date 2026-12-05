@@ -101,6 +101,8 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     //+++++++++++ FACTURACION +++++++++++//
     route::group('facturacion', function () {
         route::post('/facturar', 'facturacionController@index', ['cajasMiddleware@cajaAsignada']);
+route::post('/saldos-favor', 'facturacionController@saldosFavor');
+route::post('/saldos-favor/buscar', 'facturacionController@saldosFavorBuscar');
         route::post('/search/product', 'facturacionController@searchProduct');
         route::post('/search/product/ctrlq', 'facturacionController@searchProductCtrlQ');
         route::post('/facturaVenta', 'facturacionController@getFact');

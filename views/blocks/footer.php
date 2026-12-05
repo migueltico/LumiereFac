@@ -13,6 +13,7 @@
 <script src="/public/assets/js/admin.js?v=<?= rand(1, 1000) ?>"></script>
 <script src="/public/assets/js/facturacion.js?v=<?= rand(1, 1000) ?>"></script>
 <script src="/public/assets/js/factura-borrador.js?v=<?= rand(1, 1000) ?>"></script>
+<script src="/public/assets/js/saldos-favor.js?v=<?= rand(1, 1000) ?>"></script>
 <script src="/public/assets/js/secciones-facturacion.js?v=<?= rand(1, 1000) ?>"></script>
 <script src="/public/assets/js/reportes.js?v=<?= rand(1, 1000) ?>"></script>
 <script src="/public/assets/js/notas.js?v=<?= rand(1, 1000) ?>"></script>

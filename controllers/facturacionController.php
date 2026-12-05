@@ -130,6 +130,68 @@ class facturacionController extends view
      * Valida el rango de fechas del historial de cajas.
      * Por defecto abre el mes actual de Costa Rica. Máximo 2 años por consulta.
      */
+    private function filtrosSaldosFavor()
+    {
+        $hoyObj = new \DateTime('now', new \DateTimeZone('America/Costa_Rica'));
+        $estado = (string) ($_POST['estado'] ?? 'todos');
+        if (!in_array($estado, array('vigentes', 'vencidos', 'todos'), true)) $estado = 'todos';
+        $pagina = max(1, (int) ($_POST['page'] ?? 1));
+        $porPagina = (int) ($_POST['porPagina'] ?? 20);
+        if (!in_array($porPagina, array(20, 50, 100), true)) $porPagina = 20;
+        return array(
+            'hoy' => $hoyObj->format('Y-m-d'),
+            'busqueda' => trim((string) ($_POST['busqueda'] ?? '')),
+            'estado' => $estado,
+            'pagina' => $pagina,
+            'porPagina' => $porPagina,
+        );
+    }
+
+    private function datosSaldosFavor($filtros)
+    {
+        $resultado = fac::getSaldosFavorPaginado(
+            $filtros['hoy'],
+            $filtros['busqueda'],
+            $filtros['estado'],
+            $filtros['porPagina'],
+            ($filtros['pagina'] - 1) * $filtros['porPagina']
+        );
+        return array(
+            'saldos' => $resultado['data'],
+            'stats' => fac::getSaldosFavorStats($filtros['hoy']),
+            'paginacion' => array(
+                'total' => (int) $resultado['total'],
+                'pagina' => (int) $filtros['pagina'],
+                'porPagina' => (int) $filtros['porPagina'],
+            ),
+            'filtrosSaldos' => $filtros,
+        );
+    }
+
+    public function saldosFavor()
+    {
+        if (!$this->puedeFacturacion('fac_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
+        $data = $this->datosSaldosFavor($this->filtrosSaldosFavor());
+        echo view::renderElement('facturacion/saldosFavor', $data);
+    }
+
+    public function saldosFavorBuscar()
+    {
+        if (!$this->puedeFacturacion('fac_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
+        $filtros = $this->filtrosSaldosFavor();
+        $data = $this->datosSaldosFavor($filtros);
+        header('Content-Type: text/html; charset=utf-8');
+        header('X-Saldos-Total: ' . (int) $data['paginacion']['total']);
+        header('X-Saldos-Vigentes: ' . (int) $data['stats']['vigentes']);
+        echo view::renderElement('facturacion/saldosFavorResultado', $data);
+    }
+
     private function rangoCajas($inicioRaw, $finRaw)
     {
         // El corte de cajas se maneja en la zona horaria de Costa Rica,

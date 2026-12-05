@@ -68,6 +68,9 @@
                 <?php if (array_key_exists("fac_modulo", $_SESSION['permisos'])) :  ?>
                     <li data-functionName="0" data-linkto="/facturacion/facturar" class="dataLink"><span class="spanStyleMenu"></span><span>Facturar</span><span></span></li>
                 <?php endif; ?>
+                <?php if (array_key_exists("fac_modulo", $_SESSION['permisos'])) :  ?>
+                    <li data-functionName="0" data-linkto="/facturacion/saldos-favor" class="dataLink"><span class="spanStyleMenu"></span><span>Saldos a favor</span><span></span></li>
+                <?php endif; ?>
                 <?php if (array_key_exists("caja_modulo", $_SESSION['permisos'])) :  ?>
                     <li data-functionName="0" data-linkto="/facturacion/cajas" class="dataLink"><span class="spanStyleMenu"></span><span>Cajas</span><span></span></li>
                 <?php endif; ?>

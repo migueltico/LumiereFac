@@ -1235,6 +1235,79 @@ class facturacionModel
     /**
      * Historial de cajas cerradas en un rango de fechas (inclusive).
      */
+    /**
+     * Saldos a favor (devoluciones con saldo pendiente), con búsqueda por
+     * cliente/cédula/factura y filtro por vigencia.
+     */
+    public static function getSaldosFavorPaginado($hoy, $busqueda = '', $estado = 'todos', $limite = 20, $offset = 0)
+    {
+        $con = new conexion();
+        $where = array("d.Saldo > 0");
+        $params = array();
+        if ($estado === 'vigentes') {
+            $where[] = "d.fechaMaxReclamo >= :hoy";
+            $params[':hoy'] = $hoy;
+        } elseif ($estado === 'vencidos') {
+            $where[] = "d.fechaMaxReclamo < :hoy";
+            $params[':hoy'] = $hoy;
+        }
+        $busqueda = trim((string) $busqueda);
+        if ($busqueda !== '') {
+            $where[] = "(c.nombre LIKE :q OR c.cedula LIKE :q OR c.telefono LIKE :q OR c.email LIKE :q OR CAST(d.fac AS CHAR) LIKE :q)";
+            $params[':q'] = '%' . $busqueda . '%';
+        }
+        $whereSql = implode(' AND ', $where);
+        $from = "FROM devoluciones d
+                 INNER JOIN facturas f ON f.consecutivo = d.fac
+                 LEFT JOIN cliente c ON c.idcliente = f.idcliente";
+        $totalRes = $con->SQR_ONEROW_PARAMS("SELECT COUNT(*) AS total $from WHERE $whereSql", $params);
+        $total = (int) ($totalRes['data']['total'] ?? 0);
+
+        $limite = max(1, min(100, (int) $limite));
+        $offset = max(0, (int) $offset);
+        $paramsOrden = $params;
+        $paramsOrden[':hoyOrden'] = $hoy;
+        $paramsOrden[':hoyDif'] = $hoy;
+        $rows = $con->SQND_PARAMS(
+            "SELECT d.fac, d.fechaDevolucion, d.fechaMaxReclamo, d.total, d.Saldo,
+                    f.idcliente, COALESCE(NULLIF(c.nombre, ''), 'Cliente sin nombre') AS nombre,
+                    c.cedula, c.telefono, c.email,
+                    DATEDIFF(d.fechaMaxReclamo, :hoyDif) AS dias_restantes
+             $from
+             WHERE $whereSql
+             ORDER BY (d.fechaMaxReclamo < :hoyOrden) ASC, d.fechaMaxReclamo ASC, d.Saldo DESC
+             LIMIT $limite OFFSET $offset",
+            $paramsOrden
+        );
+        return array('data' => $rows['data'] ?? array(), 'total' => $total);
+    }
+
+    public static function getSaldosFavorStats($hoy)
+    {
+        $con = new conexion();
+        $res = $con->SQR_ONEROW_PARAMS(
+            "SELECT COUNT(*) AS saldos,
+                    COUNT(DISTINCT f.idcliente) AS clientes,
+                    COALESCE(SUM(d.Saldo), 0) AS total,
+                    SUM(CASE WHEN d.fechaMaxReclamo >= :hoy THEN 1 ELSE 0 END) AS vigentes,
+                    SUM(CASE WHEN d.fechaMaxReclamo >= :hoy THEN d.Saldo ELSE 0 END) AS monto_vigente,
+                    SUM(CASE WHEN d.fechaMaxReclamo < :hoy THEN 1 ELSE 0 END) AS vencidos
+             FROM devoluciones d
+             INNER JOIN facturas f ON f.consecutivo = d.fac
+             WHERE d.Saldo > 0",
+            array(':hoy' => $hoy)
+        );
+        $fila = $res['data'] ?? array();
+        return array(
+            'saldos' => (int) ($fila['saldos'] ?? 0),
+            'clientes' => (int) ($fila['clientes'] ?? 0),
+            'total' => (float) ($fila['total'] ?? 0),
+            'vigentes' => (int) ($fila['vigentes'] ?? 0),
+            'monto_vigente' => (float) ($fila['monto_vigente'] ?? 0),
+            'vencidos' => (int) ($fila['vencidos'] ?? 0),
+        );
+    }
+
     public static function getCajasByRange($start, $end, $usuarioId = 0, $limit = 0, $offset = 0)
     {
         $con = new conexion();

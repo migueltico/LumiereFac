@@ -4651,3 +4651,56 @@ small { font-size: 12px; }
 .historial-nivel-error { background: #fff0e0; color: #a35412; }
 .historial-nivel-critico { background: #ffe4e4; color: #a52222; font-weight: 700; }
 .historial-nivel-info { background: #eef3fa; color: #476c96; }
+
+/* ------------------------------ Saldos a favor ------------------------------ */
+.saldos-favor-hub { max-width: 1450px; margin: 0 auto; padding-bottom: 1rem; }
+.saldos-favor-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.saldos-favor-eyebrow { display: inline-flex; align-items: center; gap: .35rem; color: #1f83c4; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.saldos-favor-head h3 { margin: .2rem 0 .25rem; font-size: 1.45rem; color: #16324a; }
+.saldos-favor-head p { margin: 0; color: #6e8193; font-size: .86rem; max-width: 720px; }
+.saldos-favor-note { display: inline-flex; align-items: flex-start; gap: .4rem; max-width: 330px; color: #6e8193; font-size: .76rem; line-height: 1.35; background: #f7fbfe; border: 1px solid #e2eaf2; border-radius: 8px; padding: .6rem .7rem; }
+.saldos-favor-note i { color: #1f83c4; }
+.saldos-favor-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; margin-bottom: 1rem; }
+.saldos-favor-stat { background: #fff; border: 1px solid #e2eaf2; border-radius: 10px; padding: .8rem .9rem; box-shadow: 0 3px 12px rgba(21, 43, 63, .04); }
+.saldos-favor-stat > span { display: block; color: #6e8193; font-size: .72rem; font-weight: 600; }
+.saldos-favor-stat > strong { display: block; color: #16324a; font-size: 1.25rem; line-height: 1.25; margin: .1rem 0; }
+.saldos-favor-stat > small { display: block; color: #8a9bab; font-size: .67rem; }
+.saldos-favor-stat-ok { border-top: 3px solid #2da97a; }
+.saldos-favor-stat-money { border-top: 3px solid #1f83c4; }
+.saldos-favor-stat-warn { border-top: 3px solid #d99a32; }
+.saldos-favor-filtros { display: flex; align-items: flex-end; gap: .65rem; flex-wrap: wrap; background: #fff; border: 1px solid #e2eaf2; border-radius: 10px; padding: .8rem .9rem; margin-bottom: .85rem; }
+.saldos-favor-campo { display: flex; flex-direction: column; gap: .25rem; margin: 0; min-width: 145px; }
+.saldos-favor-campo > span { color: #527187; font-size: .7rem; font-weight: 600; }
+.saldos-favor-buscar { flex: 1 1 320px; min-width: 240px; }
+.saldos-favor-search-wrap { position: relative; }
+.saldos-favor-search-wrap > i { position: absolute; left: .65rem; top: 50%; transform: translateY(-50%); color: #93a8b9; font-size: .8rem; pointer-events: none; }
+.saldos-favor-search-wrap input { padding-left: 1.9rem; }
+.saldos-favor-porpagina { min-width: 125px; }
+.saldos-favor-acciones { display: flex; align-items: center; gap: .25rem; padding-bottom: .05rem; }
+.saldos-favor-resumen { display: flex; justify-content: space-between; gap: .75rem; flex-wrap: wrap; color: #6e8193; font-size: .77rem; padding: .1rem .15rem .55rem; }
+.saldos-favor-resumen strong { color: #16324a; }
+.saldos-favor-tabla-wrap { background: #fff; border: 1px solid #e2eaf2; border-radius: 10px; overflow: hidden; }
+.saldos-favor-tabla { margin: 0; }
+.saldos-favor-tabla thead th { background: #f5f9fc; color: #527187; border-top: 0; border-bottom: 1px solid #e2eaf2; font-size: .7rem; text-transform: uppercase; letter-spacing: .035em; white-space: nowrap; }
+.saldos-favor-tabla tbody td { vertical-align: middle; font-size: .8rem; color: #355066; }
+.saldos-favor-tabla tbody tr:hover { background: #f8fbfd; }
+.saldos-favor-contacto { display: block; color: #8a9bab; font-size: .68rem; margin-top: .1rem; }
+.saldos-favor-fac { color: #1f83c4; font-weight: 700; }
+.saldos-favor-monto { color: #14765a; white-space: nowrap; }
+.saldos-favor-badge { display: inline-flex; align-items: center; padding: .18rem .45rem; border-radius: 999px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+.saldos-favor-badge-vigente { background: #eaf8f2; color: #14765a; }
+.saldos-favor-badge-hoy { background: #fff5df; color: #96660a; }
+.saldos-favor-badge-vencido { background: #fff0f0; color: #b83a3a; }
+.saldos-favor-vacio { background: #fff; border: 1px dashed #d7e3ec; border-radius: 10px; padding: 2rem 1rem; text-align: center; color: #6e8193; }
+.saldos-favor-vacio i { display: block; font-size: 1.6rem; color: #a8b9c6; margin-bottom: .4rem; }
+.saldos-favor-vacio strong { display: block; color: #355066; margin-bottom: .2rem; }
+.saldos-favor-vacio span { display: block; font-size: .78rem; }
+.saldos-favor-cargando { opacity: .55; pointer-events: none; }
+@media (max-width: 900px) {
+    .saldos-favor-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+    .saldos-favor-head { flex-direction: column; }
+    .saldos-favor-note { max-width: none; }
+    .saldos-favor-stats { grid-template-columns: 1fr; }
+}
