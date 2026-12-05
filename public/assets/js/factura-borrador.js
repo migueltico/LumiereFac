@@ -11,6 +11,11 @@
 (function () {
 	const KEY = "lumiere:factura-borrador:v1";
 	let restaurando = false;
+	function claveBorrador() {
+		const vendedor = document.getElementById("InputVendedorFact");
+		const id = vendedor ? String(vendedor.dataset.vendedor || "") : "";
+		return KEY + ":" + (id || "anon");
+	}
 	let restaurandoPagina = false;
 	let dejarPasar = false;
 	let tGuardar = null;
@@ -35,7 +40,7 @@
 
 	function leerBorrador() {
 		try {
-			const valor = localStorage.getItem(KEY);
+			const valor = localStorage.getItem(claveBorrador());
 			if (!valor) return null;
 			const borrador = JSON.parse(valor);
 			if (!borrador || !Array.isArray(borrador.items)) return null;
@@ -74,17 +79,17 @@
 			guardadoEl: Date.now(),
 		};
 		if (!items.length && !borrador.cliente?.id) {
-			localStorage.removeItem(KEY);
+			localStorage.removeItem(claveBorrador());
 			return;
 		}
 		try {
-			localStorage.setItem(KEY, JSON.stringify(borrador));
+			localStorage.setItem(claveBorrador(), JSON.stringify(borrador));
 		} catch (error) {}
 	}
 
 	function limpiarBorrador() {
 		try {
-			localStorage.removeItem(KEY);
+			localStorage.removeItem(claveBorrador());
 		} catch (error) {}
 	}
 	window.facBorradorLimpiar = limpiarBorrador;
