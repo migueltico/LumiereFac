@@ -246,7 +246,7 @@
     </div>
     <div class="row col mt-3">
         <p class="col-12 text-center colFac" style="font-size: 1.3rem;"><?= $info['mensaje_footer_fac'] ?></p>
-        <p class="col-12 text-center  mt-2" style="font-size: 0.9rem;"><?= $info['mensaje_restricciones'] ?></p>
+        <p class="col-12 text-center mt-2" style="font-size: 0.9rem;"><?= htmlspecialchars((string) ($info['mensaje_restricciones'] ?? ''), ENT_QUOTES, 'UTF-8') ?></p>
 
     </div>
     <div class="row col mt-4 svg_codeFac" style="display: flex;flex-direction: row; justify-content: center; padding: 0 50px">
@@ -291,7 +291,14 @@
     .hoja .colFac { line-height: 1.3; }
     .hoja .svg_codeFac { padding: .35rem 0 0 !important; }
     .hoja .svg_codeFac p { margin: 0; white-space: nowrap; font-size: .75rem; }
-    .hoja .row.mt-3 > p:nth-child(2) { white-space: nowrap; font-size: .8rem; }
+    .hoja .row.mt-3 > p:nth-child(2) { white-space: normal; font-size: .75rem; }
     .hoja .row.mt-2 > p { white-space: nowrap; }
+
+
+    @media print {
+        /* El contenedor de impresión se agrega como hijo de <html>.
+           Ocultar el body elimina la primera hoja en blanco. */
+        body { display: none !important; }
+    }
 
 </style>
