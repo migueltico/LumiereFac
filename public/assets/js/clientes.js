@@ -173,10 +173,13 @@ $("#bodyContent").on("click", "#clientesTablaWrap .pagina-btn", function () {
 })
 
 function refreshClients(pagina = 1) {
-    let img = ` <div class = "loading"><img src ="/public/assets/img/loading.gif" ></div>`;
     const contenedor = document.getElementById("clientesTablaWrap") || document.querySelector(".loadTable");
     if (!contenedor) return;
-    $(contenedor).html(img);
+    if (window.LumiereUI && window.LumiereUI.showTableSkeleton) {
+        window.LumiereUI.showTableSkeleton(contenedor, 6, 5);
+    } else {
+        $(contenedor).html('<div class="loading"></div>');
+    }
     const formData = new FormData();
     formData.append("page", String(pagina));
     formData.append("porPagina", document.getElementById("clientesPorPagina")?.value || "20");

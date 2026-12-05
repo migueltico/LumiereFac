@@ -1,12 +1,5 @@
-/**
- * Sección Saldos a favor: búsqueda por cliente, estado y paginación.
- */
 (function () {
 	$(function () {
-		const formulario = document.getElementById("saldosFavorForm");
-		const resultado = document.getElementById("saldosFavorResultado");
-		if (!formulario || !resultado) return;
-
 		let cargando = false;
 
 		function filtros(pagina) {
@@ -20,14 +13,20 @@
 
 		async function cargar(pagina) {
 			if (cargando) return;
+			const resultado = document.getElementById("saldosFavorResultado");
+			if (!resultado) return;
 			cargando = true;
+			const anterior = resultado.innerHTML;
 			const boton = document.getElementById("saldosFavorBuscarBtn");
 			const textoOriginal = boton ? boton.innerHTML : "";
 			if (boton) {
 				boton.disabled = true;
 				boton.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Buscando…';
 			}
-			resultado.classList.add("saldos-favor-cargando");
+			resultado.setAttribute("aria-busy", "true");
+			resultado.innerHTML = window.LumiereUI && window.LumiereUI.tableSkeleton
+				? window.LumiereUI.tableSkeleton(6, 7)
+				: '<div class="loading"></div>';
 			try {
 				const respuesta = await fetch("/facturacion/saldos-favor/buscar", {
 					method: "POST",
@@ -38,6 +37,7 @@
 				const total = Number(respuesta.headers.get("X-Saldos-Total") || 0);
 				resultado.dataset.total = String(total);
 			} catch (error) {
+				resultado.innerHTML = anterior;
 				Swal.fire({
 					title: "No se pudo cargar",
 					text: error.message || "Revisá la conexión e intentá nuevamente.",
@@ -46,7 +46,7 @@
 				});
 			} finally {
 				cargando = false;
-				resultado.classList.remove("saldos-favor-cargando");
+				resultado.removeAttribute("aria-busy");
 				if (boton) {
 					boton.disabled = false;
 					boton.innerHTML = textoOriginal;
@@ -54,24 +54,27 @@
 			}
 		}
 
-		formulario.addEventListener("submit", function (evento) {
+		$(document).on("submit", "#saldosFavorForm", function (evento) {
 			evento.preventDefault();
 			cargar(1);
 		});
 
-		$("#saldosFavorResultado").on("click", ".pagina-btn", function () {
+		$(document).on("click", "#saldosFavorResultado .pagina-btn", function () {
 			const pagina = Number(this.dataset.page || 1);
 			if (pagina > 0) cargar(pagina);
 		});
 
-		$("#saldosFavorEstado, #saldosFavorPorPagina").on("change", function () {
+		$(document).on("change", "#saldosFavorEstado, #saldosFavorPorPagina", function () {
 			cargar(1);
 		});
 
-		$("#saldosFavorLimpiar").on("click", function () {
-			document.getElementById("saldosFavorBusqueda").value = "";
-			document.getElementById("saldosFavorEstado").value = "todos";
-			document.getElementById("saldosFavorPorPagina").value = "20";
+		$(document).on("click", "#saldosFavorLimpiar", function () {
+			const busqueda = document.getElementById("saldosFavorBusqueda");
+			const estado = document.getElementById("saldosFavorEstado");
+			const porPagina = document.getElementById("saldosFavorPorPagina");
+			if (busqueda) busqueda.value = "";
+			if (estado) estado.value = "todos";
+			if (porPagina) porPagina.value = "20";
 			cargar(1);
 		});
 	});

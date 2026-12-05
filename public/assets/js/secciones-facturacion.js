@@ -5,13 +5,22 @@
  */
 (function () {
 	const cargarParcial = async (url, datos, contenedor, onOk) => {
-		const respuesta = await fetch(url, { method: "POST", body: datos });
-		if (!respuesta.ok) throw new Error("No se pudo cargar la sección.");
-		const html = await respuesta.text();
 		const destino = typeof contenedor === "string" ? document.querySelector(contenedor) : contenedor;
-		if (destino) destino.innerHTML = html;
-		if (typeof onOk === "function") onOk(respuesta);
-		return respuesta;
+		const anterior = destino ? destino.innerHTML : "";
+		if (destino && window.LumiereUI && window.LumiereUI.showTableSkeleton) {
+			window.LumiereUI.showTableSkeleton(destino, 6, 5);
+		}
+		try {
+			const respuesta = await fetch(url, { method: "POST", body: datos });
+			if (!respuesta.ok) throw new Error("No se pudo cargar la sección.");
+			const html = await respuesta.text();
+			if (destino) destino.innerHTML = html;
+			if (typeof onOk === "function") onOk(respuesta);
+			return respuesta;
+		} catch (error) {
+			if (destino && anterior) destino.innerHTML = anterior;
+			throw error;
+		}
 	};
 
 	const valor = (id) => {

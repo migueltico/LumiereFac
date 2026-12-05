@@ -104,9 +104,11 @@
     }
 
     function loadTableSucursal(e) {
-        let img = '<div class="loading"><img src="/public/assets/img/loading.gif"></div>';
-        $(".sucursalTable").html('')
-        $(".sucursalTable").append(img)
+        if (window.LumiereUI && window.LumiereUI.showTableSkeleton) {
+            window.LumiereUI.showTableSkeleton(".sucursalTable", 5, 5);
+        } else {
+            $(".sucursalTable").html('<div class="loading"></div>');
+        }
         fetch('/sucursal/refresh/sucursaltable', {
                 method: 'POST'
             })

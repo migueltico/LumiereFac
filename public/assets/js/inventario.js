@@ -274,9 +274,7 @@ $('#bodyContent').on("keypress", "#productSearch", function (e) {
         let toSearch = document.getElementById('productSearch').value
         let element = document.getElementById('productSearch')
         let estado = document.getElementById('checkestado')
-        let img = '<div class="loading"><img src="/public/assets/img/loading.gif"></div>';
-        $(".loadTable").html('')
-        $(".loadTable").append(img)
+        mostrarCargandoTablaInventario(8, 5);
         //console.log(toSearch);
         let formData = new FormData()
         formData.append("toSearch", toSearch)
@@ -331,9 +329,7 @@ $('#bodyContent').on("keypress", "#productSearchStockInventario", function (e) {
         let toSearch = document.getElementById('productSearchStockInventario').value
         let element = document.getElementById('productSearchStockInventario')
         let estado = document.getElementById('checkestado')
-        let img = '<div class="loading"><img src="/public/assets/img/loading.gif"></div>';
-        $(".loadTable").html('')
-        $(".loadTable").append(img)
+        mostrarCargandoTablaInventario(8, 5);
         //console.log(toSearch);
         let formData = new FormData()
         formData.append('estado', (estado.checked ? 0 : 1))
@@ -432,7 +428,7 @@ $("#bodyContent").on('click', '.addMinStockBtn', function (e) {
 })
 
 function refreshStock() {
-    let img = '<div class="loading"><img src="/public/assets/img/loading.gif" alt="Loading..."></div>';
+    mostrarCargandoTablaInventario(8, 5);
     let toSearch = document.getElementById('productSearchStockInventario')
     let estado = document.getElementById('checkestado')
     let formData = new FormData()
@@ -440,8 +436,6 @@ function refreshStock() {
         formData.append('porPagina', (document.querySelector('.porPaginaInventario') || {}).value || '20')
     formData.append('toSearch', toSearch.value)
     formData.append('stockFilter', obtenerStockFilter())
-    $(".loadTable").html('')
-    $(".loadTable").append(img)
     let url = '/inventario/refreshProductstock';
     fetch(url, {
         method: 'POST',
@@ -736,7 +730,7 @@ function generarCodigo(e, modalId) {
 }
 
 function loadTable(e, pagination, search = "") {
-    let img = ` <div class = "loading"><img src ="/public/assets/img/loading.gif" ></div>`;
+    mostrarCargandoTablaInventario(8, 5);
     let formData = new FormData()
     let url = document.getElementsByClassName('urlPagination')[0].dataset.url
     let estado = document.getElementById('checkestado')
@@ -747,8 +741,6 @@ function loadTable(e, pagination, search = "") {
     formData.append('toSearch', search)
     formData.append('stockFilter', obtenerStockFilter())
     //console.log("To search: " + search);
-    $(".loadTable").html('')
-    $(".loadTable").append(img)
     fetch(url, {
         method: 'POST',
         body: formData
@@ -760,6 +752,14 @@ function loadTable(e, pagination, search = "") {
         .catch((err) => {
             //console.log('error en FETCH:', err);
         });
+}
+
+function mostrarCargandoTablaInventario(filas, columnas) {
+    if (window.LumiereUI && window.LumiereUI.showTableSkeleton) {
+        window.LumiereUI.showTableSkeleton(".loadTable", filas || 8, columnas || 5);
+        return;
+    }
+    $(".loadTable").html('<div class="loading"></div>');
 }
 
 function removeImgAdd2({

@@ -419,7 +419,11 @@ function SetNewUserPassword() {
 function cargarUsuarios(pagina = 1) {
     const contenedor = document.getElementById("usuariosTablaWrap");
     if (!contenedor) return;
-    contenedor.innerHTML = '<div class="loading"><img src="/public/assets/img/loading.gif" alt="Cargando"></div>';
+    if (window.LumiereUI && window.LumiereUI.showTableSkeleton) {
+        window.LumiereUI.showTableSkeleton(contenedor, 6, 5);
+    } else {
+        contenedor.innerHTML = '<div class="loading"></div>';
+    }
     const formData = new FormData();
     formData.append("page", String(pagina));
     formData.append("porPagina", document.getElementById("usuariosPorPagina")?.value || "20");

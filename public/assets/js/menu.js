@@ -203,7 +203,7 @@ function loadPage(e, link, opciones) {
     scrollToTop()
     localStorage.removeItem('saldo')
     localStorage.removeItem('ofertas')
-    let img = '<div class="loading"><img src="/public/assets/img/loading.gif"></div>';
+    let img = window.LumiereUI && window.LumiereUI.pageSkeleton ? window.LumiereUI.pageSkeleton() : '<div class="loading"></div>';
     $(".bodyContent").html('')
     $(".bodyContent").append(img)
     fetch(url, {
