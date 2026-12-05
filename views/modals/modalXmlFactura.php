@@ -15,7 +15,15 @@
                             <h6>Emisor</h6>
                             <div class="xml-form-grid">
                                 <label><span>Nombre</span><input type="text" class="form-control xml-input" data-group="emisor" data-field="nombre"></label>
-                                <label><span>Tipo identificación</span><input type="text" class="form-control xml-input" data-group="emisor" data-field="tipo_id"></label>
+                                <label><span>Tipo identificación</span><select class="form-control xml-input" data-group="emisor" data-field="tipo_id">
+                                        <option value="">Sin configurar</option>
+                                        <option value="01">01 · Cédula física</option>
+                                        <option value="02">02 · Cédula jurídica</option>
+                                        <option value="03">03 · DIMEX</option>
+                                        <option value="04">04 · NITE</option>
+                                        <option value="05">05 · Pasaporte</option>
+                                        <option value="06">06 · Extranjero / no contribuyente</option>
+                                    </select></label>
                                 <label><span>Número identificación</span><input type="text" class="form-control xml-input" data-group="emisor" data-field="numero_id"></label>
                                 <label><span>Nombre comercial</span><input type="text" class="form-control xml-input" data-group="emisor" data-field="nombre_comercial"></label>
                                 <label><span>Correo</span><input type="email" class="form-control xml-input" data-group="emisor" data-field="correo"></label>
@@ -32,7 +40,15 @@
                             <h6>Receptor</h6>
                             <div class="xml-form-grid">
                                 <label><span>Nombre</span><input type="text" class="form-control xml-input" data-group="receptor" data-field="nombre"></label>
-                                <label><span>Tipo identificación</span><input type="text" class="form-control xml-input" data-group="receptor" data-field="tipo_id"></label>
+                                <label><span>Tipo identificación</span><select class="form-control xml-input" data-group="receptor" data-field="tipo_id">
+                                        <option value="">Sin configurar</option>
+                                        <option value="01">01 · Cédula física</option>
+                                        <option value="02">02 · Cédula jurídica</option>
+                                        <option value="03">03 · DIMEX</option>
+                                        <option value="04">04 · NITE</option>
+                                        <option value="05">05 · Pasaporte</option>
+                                        <option value="06">06 · Extranjero / no contribuyente</option>
+                                    </select></label>
                                 <label><span>Número identificación</span><input type="text" class="form-control xml-input" data-group="receptor" data-field="numero_id"></label>
                                 <label><span>Correo</span><input type="email" class="form-control xml-input" data-group="receptor" data-field="correo"></label>
                                 <label><span>Teléfono</span><input type="text" class="form-control xml-input" data-group="receptor" data-field="telefono"></label>
@@ -61,12 +77,7 @@
 
                         <section class="xml-form-section">
                             <h6>Líneas</h6>
-                            <div class="table-responsive">
-                                <table class="table xml-lines-table mb-0">
-                                    <thead><tr><th>CABYS</th><th>Código</th><th>Detalle</th><th>Cant.</th><th>Unidad</th><th>Precio</th><th>Desc. %</th><th>IVA %</th></tr></thead>
-                                    <tbody id="xmlFacturaLineas"></tbody>
-                                </table>
-                            </div>
+                            <div id="xmlFacturaLineas" class="xml-lines-list"></div>
                         </section>
                     </div>
 

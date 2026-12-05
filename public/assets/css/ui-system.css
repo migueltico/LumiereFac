@@ -4608,3 +4608,27 @@ small { font-size: 12px; }
     .xml-form-grid { grid-template-columns: 1fr; }
     .xml-factura-modal .modal-dialog { margin: .4rem; }
 }
+
+/* Líneas editables del XML */
+.xml-lines-list { display: flex; flex-direction: column; gap: .55rem; }
+.xml-line-card { padding: .55rem; border: 1px solid #e1eaf2; border-radius: 8px; background: #f9fcfe; }
+.xml-line-head { margin-bottom: .4rem; color: #527187; font-size: 11px; font-weight: 750; }
+.xml-line-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem .55rem; }
+.xml-line-grid label { display: flex; flex-direction: column; gap: .15rem; min-width: 0; margin: 0; }
+.xml-line-grid label > span { color: #7b8fa1; font-size: 10px; font-weight: 650; }
+.xml-line-detail { grid-column: 1 / -1; }
+.xml-line-input { height: 33px; border-color: #d7e3ec; font-size: 12px; }
+.xml-empty-lines { padding: .75rem; border: 1px dashed #d7e3ec; border-radius: 8px; color: #8a9aab; font-size: 12px; text-align: center; }
+@media (max-width: 575.98px) {
+    .xml-line-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.fac-resumen-meta { display: flex; gap: .4rem; flex-wrap: wrap; margin: .2rem 0 .8rem; }
+.fac-resumen-meta span { padding: .3rem .55rem; border: 1px solid #e1eaf2; border-radius: 6px; background: #f7fbfe; color: #6e8193; font-size: 12px; }
+.fac-resumen-meta strong { color: #355066; }
+
+/* Factura procesada (historial) */
+.factura-procesada-info { display: flex; align-items: center; gap: .45rem; margin-bottom: .75rem; padding: .45rem .65rem; border: 1px solid #b7e0c4; border-radius: 7px; background: #eefaf1; color: #24633b; font-size: 12px; }
+.factura-procesada-info .bi { color: #2e8b57; }
+.factura-procesada-fecha { font-weight: 600; }
+.marcarProcesadaBtn:disabled { cursor: default; opacity: .95; }

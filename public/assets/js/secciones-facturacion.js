@@ -285,6 +285,42 @@
 		if (item.length) abrirDetalleFactura(item, numero);
 	});
 
+	$("#bodyContent").on("click", ".marcarProcesadaBtn", async function () {
+		const button = this;
+		if (button.dataset.procesada === "1") return;
+		const fac = button.dataset.fac || "";
+		if (!fac) return;
+		const textoOriginal = button.innerHTML;
+		button.disabled = true;
+		button.innerHTML = '<i class="bi bi-hourglass-split"></i> Procesando…';
+		try {
+			const token = document.querySelector('meta[name="csrf-token"]')?.content || "";
+			const respuesta = await fetch("/facturacion/historial/marcarProcesada", {
+				method: "POST",
+				headers: { "Content-Type": "application/x-www-form-urlencoded", "X-CSRF-Token": token },
+				body: new URLSearchParams({ fac: fac }).toString(),
+			});
+			const json = await respuesta.json();
+			if (!respuesta.ok || json.error !== "00000") throw new Error(json.msg || "No se pudo marcar la factura.");
+			button.dataset.procesada = "1";
+			button.classList.remove("btn-outline-success");
+			button.classList.add("btn-success");
+			button.disabled = true;
+			button.innerHTML = '<i class="bi bi-check2-circle"></i> Procesada';
+			const item = $(button).closest(".factura-item");
+			const info = item.find(".factura-procesada-info").first();
+			info.show().find(".factura-procesada-fecha").text(json.procesada_fecha || "");
+			if ($("#modalDetalleFactura").hasClass("show") && $("#detalleFacturaNumero").text().trim() === "#" + fac) {
+				const contenido = item.find(".factura-detalle-original .card-body").first().html();
+				if (contenido) $("#detalleFacturaContenido").html(contenido);
+			}
+		} catch (error) {
+			button.disabled = false;
+			button.innerHTML = textoOriginal;
+			Swal.fire("No se pudo marcar", error.message, "error");
+		}
+	});
+
 	$("#bodyContent").on("click", ".copiar-factura", function (event) {
 		event.preventDefault();
 		event.stopPropagation();

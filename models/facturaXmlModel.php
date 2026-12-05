@@ -42,7 +42,7 @@ class facturaXmlModel
         if (empty($factura['data'])) return null;
         $f = $factura['data'];
         $detalles = $con->SQND_PARAMS(
-            "SELECT d.*, p.codigo, p.descripcion, p.descripcion_short, p.marca, p.estilo
+            "SELECT d.*, p.codigo, p.cabys, p.descripcion, p.descripcion_short, p.marca, p.estilo
              FROM detalle_factura d
              INNER JOIN producto p ON p.idproducto = d.idproducto
              WHERE d.idfactura = :fac

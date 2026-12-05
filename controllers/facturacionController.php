@@ -347,6 +347,18 @@ class facturacionController extends view
         header('X-Historial-Total: ' . (int) $result['total']);
         echo view::renderElement('facturacion/historialDiarioRows', $data);
     }
+    public function marcarProcesada()
+    {
+        if (!$this->puedeFacturacion('historial_diario_modulo')) {
+            $this->denegarFacturacion('No tenés permiso para marcar facturas como procesadas.');
+            return;
+        }
+        $fac = (int) ($_POST['fac'] ?? 0);
+        $result = fac::marcarFacturaProcesada($fac, (int) ($_SESSION['id'] ?? 0));
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($result);
+    }
+
     public function lastFactRePrint()
     {
         if (!$this->puedeFacturacion('reprint_modulo')) {

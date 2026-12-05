@@ -1440,6 +1440,33 @@ class facturacionModel
     /**
      * Historial de facturas paginado, respetando el alcance por rol.
      */
+    public static function marcarFacturaProcesada($fac, $usuarioId = 0)
+    {
+        $fac = (int) $fac;
+        if ($fac <= 0) return array('error' => true, 'msg' => 'Factura inválida.');
+        $con = new conexion();
+        $update = $con->SRQ(
+            "UPDATE facturas
+             SET procesada = 1,
+                 procesada_el = COALESCE(procesada_el, NOW()),
+                 procesada_por = COALESCE(procesada_por, :usuario)
+             WHERE consecutivo = :fac",
+            array(':fac' => $fac, ':usuario' => (int) $usuarioId)
+        );
+        $row = $con->SQR_ONEROW_PARAMS(
+            "SELECT procesada, DATE_FORMAT(procesada_el, '%d-%m-%Y %h:%i %p') AS procesada_fecha
+             FROM facturas WHERE consecutivo = :fac LIMIT 1",
+            array(':fac' => $fac)
+        );
+        if (empty($row['data'])) return array('error' => true, 'msg' => 'La factura no existe.');
+        $procesada = (int) ($row['data']['procesada'] ?? 0);
+        return array(
+            'error' => '00000',
+            'procesada' => $procesada,
+            'procesada_fecha' => (string) ($row['data']['procesada_fecha'] ?? ''),
+        );
+    }
+
     public static function getHistorialDiarioPaginado($start, $end, $busqueda = '', $tipo = 0, $limit = 20, $offset = 0)
     {
         $con = new conexion();

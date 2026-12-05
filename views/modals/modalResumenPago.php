@@ -4,7 +4,7 @@
             <div class="modal-header">
                 <div>
                     <h5 class="modal-title" id="facResumenTitle">Revisar venta antes de cobrar</h5>
-                    <small class="text-muted">Verificá los productos, el total y la forma de pago.</small>
+                    <small class="text-muted">Verificá el total y la forma de pago.</small>
                 </div>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
                     <span aria-hidden="true">&times;</span>

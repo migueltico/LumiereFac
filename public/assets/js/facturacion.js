@@ -1297,13 +1297,8 @@ function mostrarResumenPago(datos) {
 	const tipoTexto = tipo === 2 ? "Envío" : tipo === 3 ? "Apartado" : "Local";
 	const caja = document.getElementById("id_caja_fac_input");
 	const cliente = document.getElementById("fac_cliente_input");
-	const filas = (Array.isArray(datos.items) ? datos.items : []).map((item) => `
-		<tr>
-			<td>${escapeHtml(item.descripcion || "")}</td>
-			<td class="text-center">${escapeHtml(item.talla || "")}</td>
-			<td class="text-center">${escapeHtml(item.cantidad || 0)}</td>
-			<td class="text-right">₡${formatearMonto(item.total_iva || 0)}</td>
-		</tr>`).join("");
+	const lineasResumen = Array.isArray(datos.items) ? datos.items : [];
+	const unidadesResumen = lineasResumen.reduce((total, item) => total + (Number(item.cantidad) || 0), 0);
 	const metodos = metodosPagoResumen(datos).map((metodo) => {
 		let detalle = "";
 		if (metodo.tipo === "tarjeta") {
@@ -1339,11 +1334,9 @@ function mostrarResumenPago(datos) {
 			<span><strong>Tipo:</strong> ${tipoTexto}</span>
 			<span><strong>Caja:</strong> #${escapeHtml(caja ? caja.value : "")}</span>
 		</div>
-		<div class="table-responsive fac-resumen-tabla">
-			<table class="table table-sm mb-2">
-				<thead><tr><th>Producto</th><th class="text-center">Talla</th><th class="text-center">Cant.</th><th class="text-right">Total</th></tr></thead>
-				<tbody>${filas || '<tr><td colspan="4" class="text-center text-muted">Sin productos</td></tr>'}</tbody>
-			</table>
+		<div class="fac-resumen-meta">
+			<span><strong>${lineasResumen.length}</strong> línea${lineasResumen.length === 1 ? "" : "s"}</span>
+			<span><strong>${unidadesResumen}</strong> unidad${unidadesResumen === 1 ? "" : "es"}</span>
 		</div>
 		<div class="fac-resumen-linea"><span>Subtotal</span><strong>₡${formatearMonto(subtotalAntesDescuento)}</strong></div>
 		<div class="fac-resumen-linea"><span>Descuento</span><strong>${descuento > 0 ? "−₡" + formatearMonto(descuento) : "₡" + formatearMonto(0)}</strong></div>
@@ -4409,19 +4402,24 @@ function xmlFacturaRenderLineas(lineas) {
     if (!cuerpo) return;
     cuerpo.innerHTML = (lineas || []).map(function (linea, index) {
         const campos = [
-            ["cabys", linea.cabys, "13 dígitos"],
-            ["codigo", linea.codigo, "Código"],
-            ["detalle", linea.detalle, "Descripción"],
-            ["cantidad", linea.cantidad, "1"],
-            ["unidad", linea.unidad || "Unid", "Unid"],
-            ["precio", linea.precio, "0.00"],
-            ["descuento", linea.descuento, "0"],
-            ["iva", linea.iva, "13"],
+            ["cabys", "CABYS", linea.cabys, "13 dígitos", "xml-line-short"],
+            ["codigo", "Código", linea.codigo, "Código comercial", "xml-line-short"],
+            ["cantidad", "Cantidad", linea.cantidad, "1", "xml-line-short"],
+            ["unidad", "Unidad", linea.unidad || "Unid", "Unid", "xml-line-short"],
+            ["precio", "Precio unitario", linea.precio, "0.00", "xml-line-short"],
+            ["descuento", "Descuento %", linea.descuento, "0", "xml-line-short"],
+            ["iva", "IVA %", linea.iva, "13", "xml-line-short"],
         ];
-        return "<tr>" + campos.map(function (campo) {
-            return '<td><input type="text" class="form-control xml-line-input" data-index="' + index + '" data-field="' + campo[0] + '" value="' + escapeHtml(campo[1] || "") + '" placeholder="' + campo[2] + '"></td>';
-        }).join("") + "</tr>";
-    }).join("");
+        return `<div class="xml-line-card">
+            <div class="xml-line-head"><strong>Línea ${index + 1}</strong></div>
+            <div class="xml-line-grid">
+                ${campos.map(function (campo) {
+                    return `<label class="${campo[4]}"><span>${campo[1]}</span><input type="text" class="form-control xml-line-input" data-index="${index}" data-field="${campo[0]}" value="${escapeHtml(campo[2] || "")}" placeholder="${campo[3]}"></label>`;
+                }).join("")}
+                <label class="xml-line-detail"><span>Detalle</span><input type="text" class="form-control xml-line-input" data-index="${index}" data-field="detalle" value="${escapeHtml(linea.detalle || "")}" placeholder="Descripción del producto"></label>
+            </div>
+        </div>`;
+    }).join("") || '<div class="xml-empty-lines">Sin líneas para editar.</div>';
 }
 
 function xmlFacturaPintar(datos, xml) {
