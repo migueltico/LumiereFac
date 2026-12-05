@@ -1898,7 +1898,7 @@ hr {
 #FacSendModal .card.pago-card-seleccionado .cardHeaderSwitch {
     background: #eaf6fd !important;
     color: #0b4f75 !important;
-    border-left: 4px solid var(--ui-primary);
+    box-shadow: 0 0 0 2px rgba(31, 131, 196, .18);
 }
 #FacSendModal .cardHeaderSwitch.selectedMethodPay h5,
 #FacSendModal .card.pago-card-seleccionado .cardHeaderSwitch h5 {
@@ -2153,7 +2153,8 @@ hr {
 .caja-detalle-resumen strong { font-size: .92rem; }
 .caja-detalle-formula {
     padding: .55rem .7rem;
-    border-left: 3px solid #1f83c4;
+    border: 1px solid #cfe4f2;
+    border-radius: 8px;
     background: #f1f8fd;
     color: #31556d;
     font-size: .8rem;
@@ -2226,7 +2227,7 @@ hr {
     gap: .6rem;
     padding: .55rem .65rem;
     border-radius: 9px;
-    border-left: 3px solid #1f83c4;
+    border: 1px solid #e3edf5;
     background: #fff;
     box-shadow: 0 2px 7px rgba(24, 72, 105, .07);
     font-size: .8rem;
@@ -2277,7 +2278,7 @@ hr {
 }
 
 .caja-detalle-alerta {
-    border-left: 4px solid #d79a1e;
+    border: 1px solid #efd9a8;
     border-radius: 8px;
     background: #fff9e9;
     color: #62450e;
@@ -4665,9 +4666,22 @@ small { font-size: 12px; }
 .saldos-favor-stat > span { display: block; color: #6e8193; font-size: .72rem; font-weight: 600; }
 .saldos-favor-stat > strong { display: block; color: #16324a; font-size: 1.25rem; line-height: 1.25; margin: .1rem 0; }
 .saldos-favor-stat > small { display: block; color: #8a9bab; font-size: .67rem; }
-.saldos-favor-stat-ok { border-top: 3px solid #2da97a; }
-.saldos-favor-stat-money { border-top: 3px solid #1f83c4; }
-.saldos-favor-stat-warn { border-top: 3px solid #d99a32; }
+.saldos-favor-stat-ok { background: #f7fcfa; }
+.saldos-favor-stat-money { background: #f7fbfe; }
+.saldos-favor-stat-warn { background: #fffbf2; }
+.saldos-favor-stat > span::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: .32rem;
+    border-radius: 50%;
+    background: #b7c8d5;
+    vertical-align: middle;
+}
+.saldos-favor-stat-ok > span::before { background: #2da97a; }
+.saldos-favor-stat-money > span::before { background: #1f83c4; }
+.saldos-favor-stat-warn > span::before { background: #d99a32; }
 .saldos-favor-filtros { display: flex; align-items: flex-end; gap: .65rem; flex-wrap: wrap; background: #fff; border: 1px solid #e2eaf2; border-radius: 10px; padding: .8rem .9rem; margin-bottom: .85rem; }
 .saldos-favor-campo { display: flex; flex-direction: column; gap: .25rem; margin: 0; min-width: 145px; }
 .saldos-favor-campo > span { color: #527187; font-size: .7rem; font-weight: 600; }
