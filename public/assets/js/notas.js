@@ -103,7 +103,11 @@
         const contenedor = document.getElementById("notasResultadoCard");
         const boton = document.querySelector("#notasResultado .notas-pie button");
         if (reemplazar && contenedor) {
-            contenedor.innerHTML = '<div class="notas-cargando"><span class="spinner-border spinner-border-sm"></span> Consultando notas…</div>';
+            if (window.LumiereUI && window.LumiereUI.showTableSkeleton) {
+                window.LumiereUI.showTableSkeleton(contenedor, 7, 5);
+            } else {
+                contenedor.innerHTML = '<div class="notas-cargando"><span class="spinner-border spinner-border-sm"></span> Consultando notas…</div>';
+            }
         }
         try {
             const respuesta = await fetch("/notas/getNotas", { method: "POST", body: parametros(pagina) });

@@ -114,7 +114,13 @@ function getRoles() {
     const formData = new FormData();
     formData.append("id", cb.value);
     const tablerols = document.getElementById("tablerols");
-    if (tablerols) tablerols.innerHTML = '<div class="roles-empty"><i class="bi bi-hourglass-split"></i><strong>Cargando permisos...</strong></div>';
+    if (tablerols) {
+        if (window.LumiereUI && window.LumiereUI.showTableSkeleton) {
+            window.LumiereUI.showTableSkeleton(tablerols, 5, 4);
+        } else {
+            tablerols.innerHTML = '<div class="roles-empty"><i class="bi bi-hourglass-split"></i><strong>Cargando permisos...</strong></div>';
+        }
+    }
     fetch("/roles/getRoles", { method: "POST", body: formData })
         .then((resp) => resp.text())
         .then((resp) => {

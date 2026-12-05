@@ -80,7 +80,11 @@
         cargando = true;
         const contenedor = document.getElementById("comprasResultadoCard");
         if (reemplazar && contenedor) {
-            contenedor.innerHTML = '<div class="compras-cargando"><span class="spinner-border spinner-border-sm"></span> Consultando compras…</div>';
+            if (window.LumiereUI && window.LumiereUI.showTableSkeleton) {
+                window.LumiereUI.showTableSkeleton(contenedor, 7, 5);
+            } else {
+                contenedor.innerHTML = '<div class="compras-cargando"><span class="spinner-border spinner-border-sm"></span> Consultando compras…</div>';
+            }
         }
         try {
             const respuesta = await fetch("/inventario/compras/getCompras", { method: "POST", body: parametros(pagina) });
