@@ -279,7 +279,11 @@ class facturacionModel
                     )
                 );
                 if (!self::sentenciaOk($insert)) {
-                    throw new \RuntimeException('No se pudo insertar el detalle de la factura.');
+                    $detalleError = 'error de base de datos';
+                    if (is_array($insert)) {
+                        $detalleError = (string) (($insert['errorMsg'][2] ?? null) ?: ($insert['errorMsg'][1] ?? null) ?: ($insert['error'] ?? $detalleError));
+                    }
+                    throw new \RuntimeException('No se pudo insertar el detalle de la factura: ' . $detalleError);
                 }
 
                 // Descuento atómico del stock para evitar pérdidas por concurrencia.
