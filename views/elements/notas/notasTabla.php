@@ -34,12 +34,7 @@ $resumen = $resumen ?? array('creditos' => 0, 'debitos' => 0, 'cantidad' => 0);
                             <td><?= notasEsc($nota['cliente']) ?></td>
                             <td class="text-nowrap"><?= notasEsc($nota['fecha_format']) ?></td>
                             <td class="text-right"><strong>₡<?= number_format((float) $nota['total'], 2, '.', ',') ?></strong></td>
-                            <td>
-                                <span class="nota-estado <?= (int) $nota['estado'] === 2 ? 'nota-estado-anulada' : 'nota-estado-emitida' ?>"><?= notasEstadoTexto($nota['estado']) ?></span>
-                                <?php if (!empty($nota['fe_estado'])) : ?>
-                                    <span class="badge <?= notasFeClase($nota['fe_estado']) ?> ml-1">FE: <?= notasEsc(notasFeTexto($nota['fe_estado'])) ?></span>
-                                <?php endif; ?>
-                            </td>
+                            <td><span class="nota-estado <?= (int) $nota['estado'] === 2 ? 'nota-estado-anulada' : 'nota-estado-emitida' ?>"><?= notasEstadoTexto($nota['estado']) ?></span></td>
                             <td class="text-right text-nowrap">
                                 <button type="button" class="btn btn-sm btn-link nota-detalle-btn" data-id="<?= (int) $nota['idnota'] ?>">Detalle</button>
                                 <a class="btn btn-sm btn-link" href="/notas/imprimir?id=<?= (int) $nota['idnota'] ?>" target="_blank" rel="noopener">PDF</a>

@@ -481,3 +481,107 @@
             tr.style.display = tr.innerText.toLowerCase().indexOf(q) >= 0 ? "" : "none";
         });
     });
+
+/* Datos fijos para el XML. */
+(function ($) {
+    "use strict";
+    let xmdGeo = null;
+    let xmdCargando = false;
+
+    function xmdOpciones(select, datos, seleccionado) {
+        if (!select) return;
+        const actual = seleccionado != null ? String(seleccionado) : String(select.value || "");
+        select.innerHTML = '<option value="">Sin configurar</option>';
+        Object.keys(datos || {}).forEach(function (codigo) {
+            const item = datos[codigo];
+            const opt = document.createElement("option");
+            opt.value = codigo;
+            opt.textContent = item && item.nombre ? item.nombre : String(item || "");
+            select.appendChild(opt);
+        });
+        select.value = actual;
+        if (select.value !== actual) select.value = "";
+    }
+
+    function xmdCargarSelects(grupo) {
+        if (!xmdGeo) return;
+        const prefijo = grupo === "emisor" ? "xmdEmisor" : "xmdReceptor";
+        const provincia = document.getElementById(prefijo + "Provincia");
+        const canton = document.getElementById(prefijo + "Canton");
+        const distrito = document.getElementById(prefijo + "Distrito");
+        if (!provincia || !canton || !distrito) return;
+        xmdOpciones(provincia, xmdGeo, provincia.dataset.selected || provincia.value);
+        const cantones = xmdGeo?.[provincia.value]?.cantones || {};
+        xmdOpciones(canton, cantones, canton.dataset.selected || canton.value);
+        const distritos = cantones?.[canton.value]?.distritos || {};
+        xmdOpciones(distrito, distritos, distrito.dataset.selected || distrito.value);
+        provincia.dataset.selected = "";
+        canton.dataset.selected = "";
+        distrito.dataset.selected = "";
+    }
+
+    function xmdActualizarSelects(grupo) {
+        const prefijo = grupo === "emisor" ? "xmdEmisor" : "xmdReceptor";
+        const provincia = document.getElementById(prefijo + "Provincia");
+        const canton = document.getElementById(prefijo + "Canton");
+        const distrito = document.getElementById(prefijo + "Distrito");
+        if (!provincia || !canton || !distrito) return;
+        const cantones = xmdGeo?.[provincia.value]?.cantones || {};
+        xmdOpciones(canton, cantones, "");
+        xmdOpciones(distrito, {}, "");
+    }
+
+    function xmdCargarGeo() {
+        if (xmdGeo || xmdCargando) return;
+        if (!document.getElementById("xmdEmisorProvincia")) return;
+        xmdCargando = true;
+        fetch("/ubicaciones/arbol", { credentials: "same-origin" })
+            .then(function (r) { if (!r.ok) throw new Error("No se pudieron cargar las ubicaciones."); return r.json(); })
+            .then(function (json) {
+                xmdGeo = json.provincias || {};
+                xmdCargarSelects("emisor");
+                xmdCargarSelects("receptor");
+            })
+            .catch(function () { })
+            .finally(function () { xmdCargando = false; });
+    }
+
+    $(document).on("change", "#xmdEmisorProvincia, #xmdReceptorProvincia", function () {
+        xmdActualizarSelects(this.id.indexOf("Emisor") >= 0 ? "emisor" : "receptor");
+    });
+
+    $(document).on("change", "#xmdEmisorCanton, #xmdReceptorCanton", function () {
+        const grupo = this.id.indexOf("Emisor") >= 0 ? "emisor" : "receptor";
+        const prefijo = grupo === "emisor" ? "xmdEmisor" : "xmdReceptor";
+        const provincia = document.getElementById(prefijo + "Provincia");
+        const distrito = document.getElementById(prefijo + "Distrito");
+        const distritos = xmdGeo?.[provincia?.value]?.cantones?.[this.value]?.distritos || {};
+        xmdOpciones(distrito, distritos, "");
+    });
+
+    $(document).on("submit", "#xmlDefaultsForm", function (event) {
+        event.preventDefault();
+        const form = this;
+        const estado = document.getElementById("xmlDefaultsEstado");
+        const boton = document.getElementById("xmlDefaultsGuardar");
+        if (boton) boton.disabled = true;
+        if (estado) estado.textContent = "Guardando…";
+        fetch("/hacienda/xmlDefaults", {
+            method: "POST",
+            body: new FormData(form),
+            credentials: "same-origin",
+        })
+            .then(function (r) { return r.json().then(function (json) { return { ok: r.ok, json: json }; }); })
+            .then(function (resultado) {
+                if (!resultado.ok || !resultado.json.estado) throw new Error(resultado.json.error || "No se pudieron guardar los datos.");
+                if (estado) estado.textContent = "Datos guardados.";
+            })
+            .catch(function (error) {
+                if (estado) estado.textContent = error.message;
+            })
+            .finally(function () { if (boton) boton.disabled = false; });
+    });
+
+    $(document).ready(xmdCargarGeo);
+    document.addEventListener("pagina:cargada", function () { window.setTimeout(xmdCargarGeo, 80); });
+})(jQuery);

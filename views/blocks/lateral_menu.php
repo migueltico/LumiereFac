@@ -89,7 +89,7 @@
                 <?php if (array_key_exists("notas_modulo", $_SESSION['permisos']) || array_key_exists("fac_modulo", $_SESSION['permisos']) || array_key_exists("reportes_modulo", $_SESSION['permisos'])) :  ?>
                     <li data-functionName="0" data-linkto="/notas" class="dataLink"><span class="spanStyleMenu"></span><span>Notas</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("hacienda_modulo", $_SESSION['permisos']) || array_key_exists("hacienda_config", $_SESSION['permisos']) || array_key_exists("hacienda_emitir", $_SESSION['permisos']) || array_key_exists("hacienda_cabys", $_SESSION['permisos']) || array_key_exists("hacienda_secuencias", $_SESSION['permisos']) || array_key_exists("hacienda_correo", $_SESSION['permisos']) || array_key_exists("fac_modulo", $_SESSION['permisos']) || ($_SESSION['rolname'] ?? '') === 'Administrador') :  ?>
+                <?php if (array_key_exists("hacienda_modulo", $_SESSION['permisos']) || array_key_exists("hacienda_config", $_SESSION['permisos']) || array_key_exists("hacienda_emitir", $_SESSION['permisos']) || array_key_exists("fac_modulo", $_SESSION['permisos']) || ($_SESSION['rolname'] ?? '') === 'Administrador') :  ?>
                     <li data-functionName="0" data-linkto="/hacienda" class="dataLink"><span class="spanStyleMenu"></span><span>Hacienda</span><span></span></li>
                 <?php endif; ?>
             </ul>

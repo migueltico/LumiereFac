@@ -4489,7 +4489,6 @@ function xmlFacturaRenderLineas(lineas) {
     if (!cuerpo) return;
     cuerpo.innerHTML = (lineas || []).map(function (linea, index) {
         const campos = [
-            ["cabys", "CABYS", linea.cabys, "13 dígitos", "xml-line-short"],
             ["codigo", "Código", linea.codigo, "Código comercial", "xml-line-short"],
             ["cantidad", "Cantidad", linea.cantidad, "1", "xml-line-short"],
             ["unidad", "Unidad", linea.unidad || "Unid", "Unid", "xml-line-short"],
@@ -4500,6 +4499,7 @@ function xmlFacturaRenderLineas(lineas) {
         return `<div class="xml-line-card">
             <div class="xml-line-head"><strong>Línea ${index + 1}</strong></div>
             <div class="xml-line-grid">
+                <input type="hidden" class="xml-line-input" data-index="${index}" data-field="cabys" value="${escapeHtml(linea.cabys || "")}">
                 ${campos.map(function (campo) {
                     return `<label class="${campo[4]}"><span>${campo[1]}</span><input type="text" class="form-control xml-line-input" data-index="${index}" data-field="${campo[0]}" value="${escapeHtml(campo[2] || "")}" placeholder="${campo[3]}"></label>`;
                 }).join("")}

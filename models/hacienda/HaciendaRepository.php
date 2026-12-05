@@ -6,6 +6,9 @@ use config\conexion;
 
 class HaciendaRepository
 {
+    /** La emisión electrónica queda desactivada; Hacienda solo guarda datos para el XML manual. */
+    public const FE_ENABLED = false;
+
     private $con;
 
     public function __construct()
@@ -17,6 +20,39 @@ class HaciendaRepository
     {
         $row = $this->con->SQR_ONEROW("SELECT * FROM fe_config WHERE idfeconfig = 1");
         return $row['data'] ?? array();
+    }
+
+    public function xmlDefaults()
+    {
+        $config = $this->config();
+        $raw = (string) ($config['xml_defaults_json'] ?? '');
+        $data = $raw !== '' ? json_decode($raw, true) : array();
+        if (!is_array($data)) $data = array();
+        return array(
+            'emisor' => is_array($data['emisor'] ?? null) ? $data['emisor'] : array(),
+            'receptor' => is_array($data['receptor'] ?? null) ? $data['receptor'] : array(),
+            'factura' => is_array($data['factura'] ?? null) ? $data['factura'] : array(),
+        );
+    }
+
+    public function saveXmlDefaults(array $data)
+    {
+        $limpio = array(
+            'emisor' => array(),
+            'receptor' => array(),
+            'factura' => array(),
+        );
+        foreach ($limpio as $grupo => $vacio) {
+            foreach (($data[$grupo] ?? array()) as $campo => $valor) {
+                $campo = preg_replace('/[^a-z0-9_]/i', '', (string) $campo);
+                if ($campo === '') continue;
+                $limpio[$grupo][$campo] = mb_substr(trim((string) $valor), 0, 250, 'UTF-8');
+            }
+        }
+        return $this->con->SQ(
+            "UPDATE fe_config SET xml_defaults_json = :json WHERE idfeconfig = 1",
+            array(':json' => json_encode($limpio, JSON_UNESCAPED_UNICODE))
+        );
     }
 
     public function saveConfig(array $data, $usuario = 0)
@@ -297,6 +333,7 @@ class HaciendaRepository
 
     public function encolarFactura($fac, $tipo = 'FE')
     {
+        if (!self::FE_ENABLED) return false;
         $config = $this->config();
         if (empty($config['habilitado']) || empty($config['envio_automatico'])) return false;
         $ambiente = $config['ambiente'] ?? 'staging';
@@ -314,6 +351,7 @@ class HaciendaRepository
 
     public function encolarNota($idnota, $tipo = 'NC')
     {
+        if (!self::FE_ENABLED) return false;
         $config = $this->config();
         if (empty($config['habilitado']) || empty($config['envio_automatico'])) return false;
         $nota = $this->con->SQR_ONEROW_PARAMS("SELECT idfactura_ref FROM notas_credito_debito WHERE idnota = :id", array(':id' => (int) $idnota));

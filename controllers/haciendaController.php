@@ -40,16 +40,30 @@ class haciendaController
     {
         if (!$this->permitido()) { $this->denegar(); return; }
         $repo = new HaciendaRepository();
-        echo view::renderElement('hacienda/hacienda', array(
-            'config' => $repo->config(),
-            'certificados' => $repo->certificados(),
-            'documentos' => $repo->documentos(150),
-            'productos_sin_cabys' => $repo->productosSinCabys(12),
-            'total_cabys_sugeridos' => count($repo->cabysSugeridos()),
-            'catalogo_cabys' => $repo->catalogoCabys(false),
-            'secuencias' => array('FE' => $repo->secuenciaInfo('FE'), 'TE' => $repo->secuenciaInfo('TE'), 'NC' => $repo->secuenciaInfo('NC'), 'ND' => $repo->secuenciaInfo('ND')),
-            'categorias_cabys' => $repo->sugerenciasPorCategoria(false),
+        echo view::renderElement('hacienda/xmlDefaults', array(
+            'xml_defaults' => $repo->xmlDefaults(),
         ));
+    }
+
+    public function guardarXmlDefaults()
+    {
+        if (!$this->permitido()) { $this->denegar(); return; }
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $entrada = array(
+                'emisor' => isset($_POST['emisor']) && is_array($_POST['emisor']) ? $_POST['emisor'] : array(),
+                'receptor' => isset($_POST['receptor']) && is_array($_POST['receptor']) ? $_POST['receptor'] : array(),
+                'factura' => isset($_POST['factura']) && is_array($_POST['factura']) ? $_POST['factura'] : array(),
+            );
+            $repo = new HaciendaRepository();
+            $resultado = $repo->saveXmlDefaults($entrada);
+            if (($resultado['error'] ?? '00000') !== '00000') throw new \RuntimeException('No se pudieron guardar los datos del XML.');
+            admin::saveLog('Actualizar', 'Hacienda', 'Datos fijos para XML actualizados', null, (int) ($_SESSION['id'] ?? 0));
+            echo json_encode(array('estado' => true));
+        } catch (\Throwable $e) {
+            http_response_code(422);
+            echo json_encode(array('estado' => false, 'error' => $e->getMessage()));
+        }
     }
 
     public function guia()

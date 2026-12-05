@@ -98,29 +98,9 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::post('/inventario/compras/crearProveedor', 'comprasController@crearProveedor');
     route::post('/inventario/compras/crear', 'comprasController@crear');
     route::post('/inventario/compras/detalle', 'comprasController@detalle');
-    //+++++++++++ HACIENDA / FACTURACION ELECTRONICA +++++++++++//
+    // Hacienda se mantiene solo como editor de datos fijos para el XML.
     route::post('/hacienda', 'haciendaController@index');
-    route::post('/hacienda/guardarConfig', 'haciendaController@guardarConfig');
-    route::post('/hacienda/certificado', 'haciendaController@subirCertificado');
-    route::post('/hacienda/generar', 'haciendaController@generar');
-    route::post('/hacienda/cabys', 'haciendaController@guardarCabys');
-    route::post('/hacienda/cabysSugeridos', 'haciendaController@cabysSugeridos');
-    route::get('/hacienda/guia', 'haciendaController@guia');
-    route::post('/hacienda/guia', 'haciendaController@guia');
-    route::post('/hacienda/guardarEmail', 'haciendaController@guardarEmail');
-    route::post('/hacienda/probarEmail', 'haciendaController@probarEmail');
-    route::post('/hacienda/habilitarEmail', 'haciendaController@habilitarEmail');
-    route::post('/hacienda/enviarEmail', 'haciendaController@enviarEmail');
-    route::get('/hacienda/pdfDocumento', 'haciendaController@pdfDocumento');
-    route::post('/hacienda/configurarSecuencia', 'haciendaController@configurarSecuencia');
-    route::post('/hacienda/cabysPorCategoria', 'haciendaController@cabysPorCategoria');
-    route::post('/hacienda/cabysBuscar', 'haciendaController@buscarCabys');
-    route::post('/hacienda/cabysValidar', 'haciendaController@validarCabys');
-    route::post('/hacienda/cabysAgregar', 'haciendaController@agregarCabysCatalogo');
-    route::post('/hacienda/cabysEliminar', 'haciendaController@eliminarCabysCatalogo');
-    route::post('/hacienda/enviar', 'haciendaController@enviar');
-    route::post('/hacienda/consultar', 'haciendaController@consultar');
-    route::get('/hacienda/descargar', 'haciendaController@descargar');
+    route::post('/hacienda/xmlDefaults', 'haciendaController@guardarXmlDefaults');
     //+++++++++++ FACTURACION +++++++++++//
     route::group('facturacion', function () {
         route::post('/facturar', 'facturacionController@index', ['cajasMiddleware@cajaAsignada']);

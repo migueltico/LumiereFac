@@ -201,36 +201,6 @@
 
         <div class="col-sm-12 mb-3" style="max-width: 100%;">
             <div class="card" style="max-width: 100%;">
-                <div class="card-header"><strong style="font-size:1.2rem">Hacienda / Facturación electrónica</strong></div>
-                <div class="card-body row">
-                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Acceso y configuración</strong>
-                        <div class="card p-3 textcolorhover">
-                            <label class="text-success" for="hacienda_modulo"><input type="checkbox" class="mr-2" name="hacienda_modulo" id="hacienda_modulo">Ver módulo</label>
-                            <label class="text-primary" for="hacienda_config"><input type="checkbox" class="mr-2" name="hacienda_config" id="hacienda_config">Configurar emisor y certificado</label>
-                            <label class="text-primary" for="hacienda_secuencias"><input type="checkbox" class="mr-2" name="hacienda_secuencias" id="hacienda_secuencias">Configurar consecutivos</label>
-                        </div>
-                    </label>
-                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Comprobantes</strong>
-                        <div class="card p-3 textcolorhover">
-                            <label class="text-primary" for="hacienda_emitir"><input type="checkbox" class="mr-2" name="hacienda_emitir" id="hacienda_emitir">Generar, enviar y consultar</label>
-                        </div>
-                    </label>
-                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>CABYS</strong>
-                        <div class="card p-3 textcolorhover">
-                            <label class="text-primary" for="hacienda_cabys"><input type="checkbox" class="mr-2" name="hacienda_cabys" id="hacienda_cabys">Catálogo y asignación CABYS</label>
-                        </div>
-                    </label>
-                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Correo</strong>
-                        <div class="card p-3 textcolorhover">
-                            <label class="text-primary" for="hacienda_correo"><input type="checkbox" class="mr-2" name="hacienda_correo" id="hacienda_correo">Configurar y probar correo</label>
-                        </div>
-                    </label>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-sm-12 mb-3" style="max-width: 100%;">
-            <div class="card" style="max-width: 100%;">
                 <div class="card-header"><strong style="font-size:1.2rem">Compras</strong></div>
                 <div class="card-body row">
                     <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Compras y proveedores</strong>

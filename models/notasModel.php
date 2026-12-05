@@ -45,8 +45,6 @@ class notasModel
 
         $filas = $con->SQND_PARAMS(
             "SELECT n.*, c.nombre AS cliente, u.nombre AS usuario,
-                    (SELECT fd.estado FROM fe_documentos fd WHERE fd.idnota_ref = n.idnota ORDER BY fd.idfe DESC LIMIT 1) AS fe_estado,
-                    (SELECT fd.clave FROM fe_documentos fd WHERE fd.idnota_ref = n.idnota ORDER BY fd.idfe DESC LIMIT 1) AS fe_clave,
                     DATE_FORMAT(n.fecha, '%d/%m/%Y %h:%i %p') AS fecha_format
              FROM notas_credito_debito n
              INNER JOIN cliente c ON c.idcliente = n.idcliente
@@ -84,8 +82,6 @@ class notasModel
             "SELECT n.*, c.nombre AS cliente, c.telefono, c.email,
                     u.nombre AS usuario,
                     DATE_FORMAT(n.fecha, '%d/%m/%Y %h:%i %p') AS fecha_format,
-                    (SELECT fd.estado FROM fe_documentos fd WHERE fd.idnota_ref = n.idnota ORDER BY fd.idfe DESC LIMIT 1) AS fe_estado,
-                    (SELECT fd.clave FROM fe_documentos fd WHERE fd.idnota_ref = n.idnota ORDER BY fd.idfe DESC LIMIT 1) AS fe_clave,
                     f.total AS factura_total, DATE_FORMAT(f.fecha, '%d/%m/%Y %h:%i %p') AS factura_fecha
              FROM notas_credito_debito n
              INNER JOIN cliente c ON c.idcliente = n.idcliente

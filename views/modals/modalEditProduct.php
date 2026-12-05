@@ -49,9 +49,9 @@
             </div>
 
             <aside class="product-form-side">
-              <section class="product-form-section">
+              <section class="product-form-section product-tax-section">
                 <div class="product-section-head">
-                  <div><span class="product-section-icon"><i class="bi bi-percent"></i></span><div><h6>Impuestos y CABYS</h6></div></div>
+                  <div><span class="product-section-icon"><i class="bi bi-percent"></i></span><div><h6>Impuestos</h6></div></div>
                 </div>
                 <div class="product-tax-block">
                   <label class="product-switch-row">
@@ -59,7 +59,7 @@
                     <span class="product-switch-copy"><strong>IVA</strong></span>
                   </label>
                   <label class="product-field"><span>Porcentaje</span><div class="input-group"><input type="number" name="iva_valor" id="EditProduct_iva_valor" class="form-control" min="0" max="100" step="0.01" placeholder="13"><div class="input-group-append"><span class="input-group-text">%</span></div></div></label>
-                  <label class="product-field"><span>CABYS (opcional)</span><input type="text" id="EditProduct_cabys" name="cabys" maxlength="13" inputmode="numeric" class="form-control" placeholder="13 dígitos"></label>
+                  <input type="hidden" id="EditProduct_cabys" name="cabys" value="">
                 </div>
               </section>
 

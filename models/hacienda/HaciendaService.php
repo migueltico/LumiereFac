@@ -29,6 +29,7 @@ class HaciendaService
 
     private function generar(array $data, $origen)
     {
+        if (!HaciendaRepository::FE_ENABLED) throw new \RuntimeException('La facturación electrónica está desactivada.');
         $this->config = $this->repo->config();
         if (empty($this->config['habilitado'])) throw new \RuntimeException('El módulo de facturación electrónica está deshabilitado.');
         $builder = new HaciendaXmlBuilder();

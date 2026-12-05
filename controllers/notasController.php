@@ -138,8 +138,9 @@ class notasController extends view
         }
         if (empty($items)) {
             try {
-                $configFe = (new \models\hacienda\HaciendaRepository())->config();
-                if (!empty($configFe['habilitado'])) {
+                $repoFe = new \models\hacienda\HaciendaRepository();
+                $configFe = $repoFe->config();
+                if (\models\hacienda\HaciendaRepository::FE_ENABLED && !empty($configFe['habilitado'])) {
                     http_response_code(422);
                     header('Content-Type: application/json; charset=utf-8');
                     echo json_encode(array('estado' => false, 'error' => 'Para facturación electrónica seleccioná las líneas de la factura en la nota.'));

@@ -200,6 +200,24 @@ class facturaXmlModel
         return $doc->saveXML();
     }
 
+    public static function xmlDefaults()
+    {
+        try {
+            $con = new conexion();
+            $row = $con->SQR_ONEROW("SELECT xml_defaults_json FROM fe_config WHERE idfeconfig = 1");
+            $raw = (string) ($row['data']['xml_defaults_json'] ?? '');
+            $data = $raw !== '' ? json_decode($raw, true) : array();
+            if (!is_array($data)) $data = array();
+            return array(
+                'emisor' => is_array($data['emisor'] ?? null) ? $data['emisor'] : array(),
+                'receptor' => is_array($data['receptor'] ?? null) ? $data['receptor'] : array(),
+                'factura' => is_array($data['factura'] ?? null) ? $data['factura'] : array(),
+            );
+        } catch (\Throwable $e) {
+            return array('emisor' => array(), 'receptor' => array(), 'factura' => array());
+        }
+    }
+
     public static function datosFormulario($fac)
     {
         $fac = (int) $fac;
@@ -234,7 +252,7 @@ class facturaXmlModel
         $cedulaEmisor = preg_replace('/\D+/', '', (string) ($f['cedula_juridica'] ?? ''));
         $cedulaEmisor = str_pad(substr($cedulaEmisor !== '' ? $cedulaEmisor : '000000000000', 0, 12), 12, '0', STR_PAD_LEFT);
         $cedulaReceptor = preg_replace('/\D+/', '', (string) ($f['cliente_cedula'] ?? ''));
-        return array(
+        $resultado = array(
             'factura' => array(
                 'clave' => self::clave($f['fecha'] ?? date('Y-m-d H:i:s'), $cedulaEmisor, self::numeroConsecutivo($fac)),
                 'consecutivo' => self::numeroConsecutivo($fac),
@@ -274,6 +292,16 @@ class facturaXmlModel
             ),
             'lineas' => $lineas,
         );
+        $defaults = self::xmlDefaults();
+        foreach (array('emisor', 'receptor', 'factura') as $grupo) {
+            if (empty($defaults[$grupo]) || !is_array($defaults[$grupo])) continue;
+            foreach ($defaults[$grupo] as $campo => $valor) {
+                if (trim((string) ($resultado[$grupo][$campo] ?? '')) === '' && trim((string) $valor) !== '') {
+                    $resultado[$grupo][$campo] = (string) $valor;
+                }
+            }
+        }
+        return $resultado;
     }
 
     private static function nodo($doc, $padre, $nombre, $valor = null)

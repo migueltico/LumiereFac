@@ -890,7 +890,6 @@ $(document).on("click", ".ViewProductBtn", function () {
                         <div class="product-view-title"><h4>${productViewEsc(d.descripcion)}</h4><span>${productViewEsc(d.descripcion_short || "")}</span></div>
                         <div class="product-view-grid">
                             <div><span>Código</span><strong>${productViewEsc(d.codigo || "—")}</strong></div>
-                            <div><span>CABYS</span><strong>${productViewEsc(d.cabys || "Sin asignar")}</strong></div>
                             <div><span>Categoría</span><strong>${productViewEsc(d.categoria || "—")}</strong></div>
                             <div><span>Marca / estilo</span><strong>${productViewEsc(d.marca || "—")} · ${productViewEsc(d.estilo || "—")}</strong></div>
                             <div><span>Talla</span><strong>${productViewEsc(d.talla_descripcion || d.talla || "—")}</strong></div>
