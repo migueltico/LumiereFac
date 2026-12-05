@@ -285,49 +285,6 @@
 		if (item.length) abrirDetalleFactura(item, numero);
 	});
 
-	$("#bodyContent").on("click", ".marcarProcesadaBtn", async function () {
-		const button = this;
-		const fac = button.dataset.fac || "";
-		if (!fac) return;
-		const marcada = button.dataset.procesada === "1";
-		const accion = marcada ? "desmarcar" : "marcar";
-		const textoOriginal = button.innerHTML;
-		button.disabled = true;
-		button.innerHTML = '<i class="bi bi-hourglass-split"></i> Guardando…';
-		try {
-			const token = document.querySelector('meta[name="csrf-token"]')?.content || "";
-			const respuesta = await fetch("/facturacion/historial/marcarProcesada", {
-				method: "POST",
-				headers: { "Content-Type": "application/x-www-form-urlencoded", "X-CSRF-Token": token },
-				body: new URLSearchParams({ fac: fac, accion: accion }).toString(),
-			});
-			const json = await respuesta.json();
-			if (!respuesta.ok || json.error !== "00000") throw new Error(json.msg || "No se pudo cambiar el estado de la factura.");
-			const procesada = Number(json.procesada) === 1;
-			button.dataset.procesada = procesada ? "1" : "0";
-			button.classList.toggle("btn-success", procesada);
-			button.classList.toggle("btn-outline-success", !procesada);
-			button.disabled = false;
-			button.innerHTML = procesada ? '<i class="bi bi-check2-circle"></i> Procesada' : '<i class="bi bi-check2-circle"></i> Marcar procesada';
-			button.title = procesada ? "Quitar marca de procesada" : "Marcar esta factura como procesada";
-			const item = $(button).closest(".factura-item");
-			const info = item.find(".factura-procesada-info").first();
-			if (procesada) {
-				info.show().find(".factura-procesada-fecha").text(json.procesada_fecha || "");
-			} else {
-				info.hide().find(".factura-procesada-fecha").text("");
-			}
-			if ($("#modalDetalleFactura").hasClass("show") && $("#detalleFacturaNumero").text().trim() === "#" + fac) {
-				const contenido = item.find(".factura-detalle-original .card-body").first().html();
-				if (contenido) $("#detalleFacturaContenido").html(contenido);
-			}
-		} catch (error) {
-			button.disabled = false;
-			button.innerHTML = textoOriginal;
-			Swal.fire("No se pudo cambiar", error.message, "error");
-		}
-	});
-
 	$("#bodyContent").on("click", ".copiar-factura", function (event) {
 		event.preventDefault();
 		event.stopPropagation();

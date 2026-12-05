@@ -21,9 +21,6 @@
                     </div>
                     <span class="factura-resumen-total">₡<?= number_format((float) $factura['total'], 2, '.', ',') ?></span>
                     <div class="factura-resumen-acciones">
-                        <button type="button" class="btn btn-sm btn-outline-secondary xmlFacturaBtn" data-fac="<?= (int) $factura['consecutivo'] ?>" title="Ver y editar XML de la factura">
-                            <i class="bi bi-file-earmark-code"></i> XML
-                        </button>
                         <button type="button" class="btn btn-sm btn-outline-primary verDetalleFactura">
                             <i class="bi bi-eye"></i> Ver detalle
                         </button>

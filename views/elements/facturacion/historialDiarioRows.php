@@ -25,10 +25,6 @@
         // Solo las facturas nuevas marcadas explícitamente como pendientes.
         $sinpePendiente = (int) ($factura['sinpe'] ?? 0) === 1
             && strtoupper($referenciaSinpe) === 'PENDIENTE';
-        $procesada = (int) ($factura['procesada'] ?? 0) === 1;
-        $procesadaFecha = !empty($factura['procesada_el'])
-            ? date('d-m-Y h:i A', strtotime((string) $factura['procesada_el']))
-            : '';
         ?>
         <div class="card factura-item">
             <div class="factura-resumen">
@@ -52,12 +48,8 @@
                             <i class="bi bi-upc-scan"></i> Completar SINPE
                         </button>
                     <?php endif; ?>
-                    <button type="button" class="btn btn-sm <?= $procesada ? 'btn-success' : 'btn-outline-success' ?> marcarProcesadaBtn" data-fac="<?= (int) $factura['consecutivo'] ?>" data-procesada="<?= $procesada ? '1' : '0' ?>" title="<?= $procesada ? 'Quitar marca de procesada' : 'Marcar esta factura como procesada' ?>">
-                            <i class="bi bi-check2-circle"></i> <?= $procesada ? 'Procesada' : 'Marcar procesada' ?>
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary xmlFacturaBtn" data-fac="<?= (int) $factura['consecutivo'] ?>" title="Ver y editar XML de la factura">
-                            <i class="bi bi-file-earmark-code"></i> XML
-                        </button>
+                    
+                        
                     <button type="button" class="btn btn-sm btn-outline-primary verDetalleFactura">
                         <i class="bi bi-eye"></i> Ver detalle
                     </button>
@@ -66,10 +58,6 @@
 
             <div class="factura-detalle-original" aria-hidden="true">
                 <div class="card-body">
-                    <div class="factura-procesada-info" data-fac="<?= (int) $factura['consecutivo'] ?>" style="<?= $procesada ? '' : 'display:none;' ?>">
-                        <i class="bi bi-check2-circle"></i>
-                        <span><strong>Procesada:</strong> <span class="factura-procesada-fecha"><?= htmlspecialchars($procesadaFecha, ENT_QUOTES, 'UTF-8') ?></span></span>
-                    </div>
                     <?php
                     $tarjetas = "n/a";
                     $transferencia = "n/a";

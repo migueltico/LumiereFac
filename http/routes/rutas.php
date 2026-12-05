@@ -98,9 +98,6 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::post('/inventario/compras/crearProveedor', 'comprasController@crearProveedor');
     route::post('/inventario/compras/crear', 'comprasController@crear');
     route::post('/inventario/compras/detalle', 'comprasController@detalle');
-    // Hacienda se mantiene solo como editor de datos fijos para el XML.
-    route::post('/hacienda', 'haciendaController@index');
-    route::post('/hacienda/xmlDefaults', 'haciendaController@guardarXmlDefaults');
     //+++++++++++ FACTURACION +++++++++++//
     route::group('facturacion', function () {
         route::post('/facturar', 'facturacionController@index', ['cajasMiddleware@cajaAsignada']);
@@ -148,11 +145,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::post('/notas/detalle', 'notasController@detalle');
     route::post('/notas/anular', 'notasController@anular');
     route::get('/notas/imprimir', 'notasController@imprimir');
-    route::get('/facturacion/xmlFactura', 'facturacionController@xmlFactura');
-route::get('/facturacion/xmlFacturaDatos', 'facturacionController@xmlFacturaDatos');
-route::post('/facturacion/xmlFacturaPreview', 'facturacionController@xmlFacturaPreview');
-route::post('/facturacion/historial/marcarProcesada', 'facturacionController@marcarProcesada');
-    //+++++++++++ UBICACIONES +++++++++++//
+        //+++++++++++ UBICACIONES +++++++++++//
     route::get('/ubicaciones/provincias', 'ubicacionesController@provincias');
     route::get('/ubicaciones/cantones', 'ubicacionesController@cantones');
     route::get('/ubicaciones/distritos', 'ubicacionesController@distritos');

@@ -49,5 +49,4 @@
 </div>
 
 <?php include_once(self::modal('modalDetalleFactura')) ?>
-<?php include_once(self::modal('modalXmlFactura')) ?>
 
