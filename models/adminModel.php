@@ -310,7 +310,7 @@ class adminModel
         $texto = mb_strtolower((string) $detalle, 'UTF-8');
         // Rechazos esperados del negocio: no son fallos del sistema.
         $validacion = array(
-            'stock insuficiente', 'el precio', 'el iva', 'descuento', 'abono revertido',
+            'stock insuficiente', 'no tiene stock', 'sin stock', 'stock disponible', 'el precio', 'el iva', 'descuento', 'abono revertido',
             'monto abonado', 'saldo', 'mayor a cero', 'excede', 'error al logear',
             'no existe', 'no coincide', 'no está permitido', 'no esta permitido',
             'inválid', 'invalid', 'vencid', 'permiso', 'sin caja', 'no podés facturar', 'no puedes facturar'

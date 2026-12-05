@@ -216,7 +216,7 @@ class facturacionModel
                     throw new \RuntimeException('Hay un producto inválido en la factura.');
                 }
                 $productoExiste = $con->SQR_ONEROW_PARAMS(
-                    "SELECT p.idproducto, p.stock, p.precio_venta, p.iva, p.activado_iva,
+                    "SELECT p.idproducto, p.codigo, p.descripcion, p.descripcion_short, p.stock, p.precio_venta, p.iva, p.activado_iva,
                             d.descuento AS descuento_producto
                      FROM producto p
                      LEFT JOIN descuentos d ON d.iddescuento = p.iddescuento
@@ -226,8 +226,10 @@ class facturacionModel
                 if ((int) ($productoExiste['rows'] ?? 0) !== 1) {
                     throw new \RuntimeException('El producto ' . $idproducto . ' no existe.');
                 }
-                if ((int) $productoExiste['data']['stock'] < $cantidad) {
-                    throw new \RuntimeException('Stock insuficiente para el producto ' . $idproducto . '.');
+                $stockActual = (int) $productoExiste['data']['stock'];
+                if ($stockActual < $cantidad) {
+                    $nombreProducto = trim((string) (($productoExiste['data']['codigo'] ?? '') . ' - ' . ($productoExiste['data']['descripcion_short'] ?? $productoExiste['data']['descripcion'] ?? '')));
+                    throw new \RuntimeException('No se puede facturar: ' . ($nombreProducto !== '' ? $nombreProducto : 'producto ' . $idproducto) . ' no tiene stock suficiente. Disponible: ' . $stockActual . ', solicitado: ' . $cantidad . '.');
                 }
 
                 $precioCatalogo = (float) $productoExiste['data']['precio_venta'];

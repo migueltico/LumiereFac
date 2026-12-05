@@ -934,6 +934,32 @@ $("#bodyContent").on("change", "#pagoContraEntrega", function (e) {
 		$("#btnMakeFact").prop("disabled", true);
 	}
 });
+function validarStockAntesDeFacturar() {
+	const problemas = [];
+	$("#appendItemRowProduct tr.productRowFac").each(function () {
+		const fila = $(this);
+		const cantidad = parseInt(fila.find(".cantInputFact").val(), 10) || 0;
+		const stock = parseInt(String(fila.children().eq(5).text()).replace(/[^0-9-]/g, ""), 10);
+		const codigo = String(fila.children().eq(0).text() || "").trim();
+		const descripcion = String(fila.children().eq(1).text() || "").trim();
+		const nombre = codigo + (descripcion ? " - " + descripcion : "");
+		if (!Number.isFinite(stock) || stock <= 0) {
+			problemas.push(`<li><strong>${escapeHtml(nombre)}</strong>: no tiene stock disponible (stock: ${Number.isFinite(stock) ? stock : 0}).</li>`);
+		} else if (cantidad > stock) {
+			problemas.push(`<li><strong>${escapeHtml(nombre)}</strong>: pedís ${cantidad} pero solo hay ${stock}.</li>`);
+		}
+	});
+	if (problemas.length === 0) return true;
+	Swal.fire({
+		position: "top",
+		title: "No se puede facturar",
+		html: `<div style="text-align:left"><p class="mb-2">Revisá estos productos antes de continuar:</p><ul class="mb-2 pl-3">${problemas.join("")}</ul><small>Actualizá el inventario o quitá esos productos de la factura.</small></div>`,
+		icon: "warning",
+		confirmButtonText: "Entendido",
+	});
+	return false;
+}
+
 $("#bodyContent").on("click", "#PrintFactBtn", function (e) {
 	let tr = document.getElementById("appendItemRowProduct");
 	let count = tr.getElementsByTagName("tr");
@@ -971,6 +997,11 @@ $("#bodyContent").on("click", "#PrintFactBtn", function (e) {
 			timerProgressBar: true,
 		});
 		$("#btnMakeFact").prop("disabled", true);
+		canShowModal = false;
+		return;
+	}
+
+	if (!validarStockAntesDeFacturar()) {
 		canShowModal = false;
 		return;
 	}
@@ -2038,6 +2069,28 @@ $("#bodyContent").on("change", ".cantInputFact", function (e) {
 		});
 	}
 });
+$("#bodyContent").on("change", ".cantInputFact", function () {
+	const fila = $(this).closest("tr");
+	const stock = parseInt(String(fila.children().eq(5).text()).replace(/[^0-9-]/g, ""), 10);
+	const cantidad = parseInt(this.value, 10) || 0;
+	if (Number.isFinite(stock) && (stock <= 0 || cantidad > stock)) {
+		this.value = stock > 0 ? stock : 1;
+		RefreshCalcTotalRowPrice(fila.children(), 0);
+		getSubTotalAndTotal();
+		const codigo = String(fila.children().eq(0).text() || "").trim();
+		const descripcion = String(fila.children().eq(1).text() || "").trim();
+		Swal.fire({
+			position: "top",
+			title: stock <= 0 ? "Producto sin stock" : "Cantidad mayor al stock",
+			html: stock <= 0
+				? `El producto <strong>${escapeHtml(codigo)} - ${escapeHtml(descripcion)}</strong> no tiene stock disponible.`
+				: `El producto <strong>${escapeHtml(codigo)} - ${escapeHtml(descripcion)}</strong> solo tiene <strong>${stock}</strong> disponible(s).`,
+			icon: "warning",
+			confirmButtonText: "OK",
+		});
+	}
+});
+
 $("#bodyContent").on("keypress", "#ScanCode", function (e) {
 	if (e.charCode == 13) {
 		if (e.target.value.length > 0) {
@@ -2082,19 +2135,10 @@ async function getProductFact(e) {
 		if (resp.data !== false) {
 			let data = resp.data;
 			if (data.stock <= 0) {
-				if (data.stock < 0) {
-					Swal.fire({
-						position: "top",
-						title: "Producto sin stock",
-						text: `Este producto tiene un stock negativo de ${data.stock}`,
-						icon: "error",
-						confirmButtonText: "OK",
-					});
-					return;
-				}
 				Swal.fire({
 					position: "top",
-					title: "Producto sin stock",
+					title: "No se puede agregar: sin stock",
+					html: `El producto <strong>${escapeHtml(data.codigo)} - ${escapeHtml(data.descripcion_short || data.descripcion || "")}</strong> tiene stock <strong>${escapeHtml(data.stock)}</strong>.<br>Actualizá el inventario antes de facturarlo.`,
 					icon: "error",
 					confirmButtonText: "OK",
 				});
@@ -2689,6 +2733,17 @@ $("#bodyContent").on("click", ".codeToAddInputSearch", function (e) {
 $("#bodyContent").on("click", ".codeToAddInputSearchCard", function (e) {
 	const card = $(e.target).closest(".codeToAddInputSearchCard")[0];
 	const codigo = card ? card.dataset.codebar : this.dataset.codebar;
+	const stock = card ? Number(card.dataset.stock) : NaN;
+	if (!Number.isNaN(stock) && stock <= 0) {
+		Swal.fire({
+			position: "top",
+			title: "No se puede agregar: sin stock",
+			html: `El producto <strong>${escapeHtml(codigo)} - ${escapeHtml(card?.dataset.desc || "")}</strong> tiene stock <strong>${stock}</strong>.<br>Actualizá el inventario antes de facturarlo.`,
+			icon: "error",
+			confirmButtonText: "OK",
+		});
+		return;
+	}
 
 	$("#bodyContent #ScanCode").val(codigo);
 	$("#SearchProductModal").modal("hide");
@@ -2834,7 +2889,7 @@ function SearchProductModalFact(toSearch, page) {
 				let url = el.image_url.split(",");
 				const sinStock = Number(el.stock) <= 0;
 				let producto = `    <div class="col-6 ">
-                                        <div class="card mb-3 codeToAddInputSearchCard ${sinStock ? "producto-sin-stock" : "producto-con-stock"}" style="width: 100%;" data-codebar="${escapeHtml(el.codigo)}">
+                                        <div class="card mb-3 codeToAddInputSearchCard ${sinStock ? "producto-sin-stock" : "producto-con-stock"}" style="width: 100%;" data-codebar="${escapeHtml(el.codigo)}" data-stock="${Number(el.stock) || 0}" data-desc="${escapeHtml(el.descripcion_short || el.descripcion || "")}">
                                         <div class="row no-gutters">
                                             <div class="col-md-4 cardImgBody">
                                             <img src="${
