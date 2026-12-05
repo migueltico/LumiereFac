@@ -5,7 +5,7 @@
         <div>
           <span class="product-eyebrow">Inventario</span>
           <h5 class="modal-title" id="editIdProducto">Editar producto</h5>
-          <p class="product-modal-subtitle">Actualizá la información del producto y sus datos fiscales.</p>
+          
         </div>
         <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
       </div>
@@ -17,7 +17,7 @@
             <div class="product-form-main">
               <section class="product-form-section">
                 <div class="product-section-head">
-                  <div><span class="product-section-icon"><i class="bi bi-tag"></i></span><div><h6>Información del producto</h6><small>Nombre y datos comerciales.</small></div></div>
+                  <div><span class="product-section-icon"><i class="bi bi-tag"></i></span><div><h6>Información del producto</h6></div></div>
                 </div>
                 <div class="product-fields">
                   <label class="product-field product-field-full"><span>Descripción</span><input type="text" id="EditProduct_descripcion" name="descripcion" class="form-control"></label>
@@ -36,7 +36,7 @@
 
               <section class="product-form-section">
                 <div class="product-section-head">
-                  <div><span class="product-section-icon"><i class="bi bi-grid-3x3-gap"></i></span><div><h6>Clasificación y precios</h6><small>Categoría, talla, precio, descuento y oferta.</small></div></div>
+                  <div><span class="product-section-icon"><i class="bi bi-grid-3x3-gap"></i></span><div><h6>Clasificación y precios</h6></div></div>
                 </div>
                 <div class="product-fields">
                   <label class="product-field"><span>Categoría</span><select name="categoria" class="custom-select" id="EditProduct_cbCategoria"><option value="0">Seleccione una categoría</option><?php foreach ($categorias[$dbEdit]['data'] as $categoria) : ?><option value="<?= (int) $categoria['idcategoria'] ?>"><?= htmlspecialchars($categoria['descripcion'], ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></label>
@@ -51,21 +51,21 @@
             <aside class="product-form-side">
               <section class="product-form-section">
                 <div class="product-section-head">
-                  <div><span class="product-section-icon"><i class="bi bi-percent"></i></span><div><h6>Impuestos y CABYS</h6><small>El precio de venta se maneja sin IVA; el impuesto se agrega en la factura.</small></div></div>
+                  <div><span class="product-section-icon"><i class="bi bi-percent"></i></span><div><h6>Impuestos y CABYS</h6></div></div>
                 </div>
                 <div class="product-tax-block">
                   <label class="product-switch-row">
                     <span class="product-switch"><input type="checkbox" name="iva" id="EditProduct_iva"><span class="product-switch-track"></span></span>
-                    <span class="product-switch-copy"><strong>Este producto lleva IVA</strong><small>Si está apagado, se trata como exento.</small></span>
+                    <span class="product-switch-copy"><strong>IVA</strong></span>
                   </label>
-                  <label class="product-field"><span>Porcentaje de IVA</span><div class="input-group"><input type="number" name="iva_valor" id="EditProduct_iva_valor" class="form-control" min="0" max="100" step="0.01" placeholder="13"><div class="input-group-append"><span class="input-group-text">%</span></div></div></label>
-                  <label class="product-field"><span>Código CABYS <small>(opcional)</small></span><input type="text" id="EditProduct_cabys" name="cabys" maxlength="13" inputmode="numeric" class="form-control" placeholder="13 dígitos"><small>Opcional. Si facturás electrónicamente, asigná el código que corresponda.</small></label>
+                  <label class="product-field"><span>Porcentaje</span><div class="input-group"><input type="number" name="iva_valor" id="EditProduct_iva_valor" class="form-control" min="0" max="100" step="0.01" placeholder="13"><div class="input-group-append"><span class="input-group-text">%</span></div></div></label>
+                  <label class="product-field"><span>CABYS (opcional)</span><input type="text" id="EditProduct_cabys" name="cabys" maxlength="13" inputmode="numeric" class="form-control" placeholder="13 dígitos"></label>
                 </div>
               </section>
 
               <section class="product-form-section">
                 <div class="product-section-head">
-                  <div><span class="product-section-icon"><i class="bi bi-image"></i></span><div><h6>Imágenes</h6><small>Administrá las fotos del producto.</small></div></div>
+                  <div><span class="product-section-icon"><i class="bi bi-image"></i></span><div><h6>Imágenes</h6></div></div>
                 </div>
                 <div class="product-image-box">
                   <input type="file" multiple class="custom-file-input" id="EditProduct_filesImages" accept="image/gif, image/jpeg, image/png">
@@ -78,7 +78,7 @@
               <section class="product-form-section">
                 <label class="product-switch-row product-status-switch">
                   <span class="product-switch"><input type="checkbox" name="estado" id="EditProduct_editEstadoCheck"><span class="product-switch-track"></span></span>
-                  <span class="product-switch-copy"><strong>Producto activo</strong><small>Disponible para vender.</small></span>
+                  <span class="product-switch-copy"><strong>Activo</strong></span>
                 </label>
               </section>
             </aside>

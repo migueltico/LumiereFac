@@ -5,7 +5,7 @@
         <div>
           <span class="product-eyebrow">Inventario</span>
           <h5 class="modal-title">Nuevo producto</h5>
-          <p class="product-modal-subtitle">Completá la información comercial, fiscal y de inventario.</p>
+          
         </div>
         <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
       </div>
@@ -27,7 +27,7 @@
 
           <section class="product-form-section">
             <div class="product-section-head">
-              <div><span class="product-section-icon"><i class="bi bi-shop"></i></span><div><h6>Tiendas</h6><small>Elegí dónde se creará el producto.</small></div></div>
+              <div><span class="product-section-icon"><i class="bi bi-shop"></i></span><div><h6>Tiendas</h6></div></div>
             </div>
             <div class="product-store-list">
               <?php foreach ($GLOBALS['DB_NAME'] as $namedb => $db) : ?>
@@ -46,7 +46,7 @@
             <div class="product-form-main">
               <section class="product-form-section">
                 <div class="product-section-head">
-                  <div><span class="product-section-icon"><i class="bi bi-tag"></i></span><div><h6>Información del producto</h6><small>Nombre y datos que verá el cliente.</small></div></div>
+                  <div><span class="product-section-icon"><i class="bi bi-tag"></i></span><div><h6>Información del producto</h6></div></div>
                 </div>
                 <div class="product-fields">
                   <label class="product-field product-field-full">
@@ -56,7 +56,7 @@
                   <label class="product-field">
                     <span>Descripción corta <em>*</em></span>
                     <input type="text" id="addProduct_descripcion_short" maxlength="30" name="descripcion_short" class="form-control" placeholder="Máximo 30 caracteres">
-                    <small>Se usa en listados y comprobantes.</small>
+                    
                   </label>
                   <label class="product-field">
                     <span>Código de barras <em>*</em></span>
@@ -78,7 +78,7 @@
 
               <section class="product-form-section">
                 <div class="product-section-head">
-                  <div><span class="product-section-icon"><i class="bi bi-grid-3x3-gap"></i></span><div><h6>Clasificación y precios</h6><small>Categoría, talla y lista de precio por tienda.</small></div></div>
+                  <div><span class="product-section-icon"><i class="bi bi-grid-3x3-gap"></i></span><div><h6>Clasificación y precios</h6></div></div>
                 </div>
                 <div class="product-fields product-fields-classification">
                   <?php if (!$hasMoreDb) : ?>
@@ -153,7 +153,7 @@
             <aside class="product-form-side">
               <section class="product-form-section product-tax-section">
                 <div class="product-section-head">
-                  <div><span class="product-section-icon"><i class="bi bi-percent"></i></span><div><h6>Impuestos y CABYS</h6><small>El precio de venta se maneja sin IVA; el impuesto se agrega en la factura.</small></div></div>
+                  <div><span class="product-section-icon"><i class="bi bi-percent"></i></span><div><h6>Impuestos y CABYS</h6></div></div>
                 </div>
                 <div class="product-tax-block">
                   <label class="product-switch-row">
@@ -161,26 +161,26 @@
                       <input type="checkbox" name="iva" id="addProduct_iva">
                       <span class="product-switch-track"></span>
                     </span>
-                    <span class="product-switch-copy"><strong>Este producto lleva IVA</strong><small>Si está apagado, se trata como exento.</small></span>
+                    <span class="product-switch-copy"><strong>IVA</strong></span>
                   </label>
                   <label class="product-field">
-                    <span>Porcentaje de IVA</span>
+                    <span>Porcentaje</span>
                     <div class="input-group">
                       <input type="number" name="iva_valor" id="addProduct_iva_valor" class="form-control" min="0" max="100" step="0.01" placeholder="13">
                       <div class="input-group-append"><span class="input-group-text">%</span></div>
                     </div>
                   </label>
                   <label class="product-field">
-                    <span>Código CABYS <small>(opcional)</small></span>
+                    <span>CABYS (opcional)</span>
                     <input type="text" id="addProduct_cabys" name="cabys" maxlength="13" inputmode="numeric" class="form-control" placeholder="13 dígitos">
-                    <small>Opcional. Si facturás electrónicamente, asigná el código que corresponda; si no, podés dejarlo vacío.</small>
+                    
                   </label>
                 </div>
               </section>
 
               <section class="product-form-section">
                 <div class="product-section-head">
-                  <div><span class="product-section-icon"><i class="bi bi-image"></i></span><div><h6>Imágenes</h6><small>Hasta varias imágenes del producto.</small></div></div>
+                  <div><span class="product-section-icon"><i class="bi bi-image"></i></span><div><h6>Imágenes</h6></div></div>
                 </div>
                 <div class="product-image-box">
                   <input type="file" multiple class="custom-file-input" id="addProduct_filesImages" accept="image/gif, image/jpeg, image/png">
@@ -196,7 +196,7 @@
                     <input type="checkbox" name="estado" id="addProduct_addEstadoCheck" checked>
                     <span class="product-switch-track"></span>
                   </span>
-                  <span class="product-switch-copy"><strong>Producto activo</strong><small>Disponible para vender.</small></span>
+                  <span class="product-switch-copy"><strong>Activo</strong></span>
                 </label>
               </section>
             </aside>
