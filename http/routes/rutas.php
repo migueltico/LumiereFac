@@ -172,6 +172,11 @@ route::middleware(['loginMiddleware@updateSession'], function () {
 route::get('/facturacion/xmlFacturaDatos', 'facturacionController@xmlFacturaDatos');
 route::post('/facturacion/xmlFacturaPreview', 'facturacionController@xmlFacturaPreview');
 route::post('/facturacion/historial/marcarProcesada', 'facturacionController@marcarProcesada');
+    //+++++++++++ UBICACIONES +++++++++++//
+    route::get('/ubicaciones/provincias', 'ubicacionesController@provincias');
+    route::get('/ubicaciones/cantones', 'ubicacionesController@cantones');
+    route::get('/ubicaciones/distritos', 'ubicacionesController@distritos');
+    route::get('/ubicaciones/arbol', 'ubicacionesController@arbol');
     //+++++++++++ CLIENTES +++++++++++//
     route::group('clientes', function () {
         route::post('/lista', 'clientesController@index');

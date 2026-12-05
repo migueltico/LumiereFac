@@ -396,7 +396,7 @@
     });
     setTimeout(hdaRestaurarTab, 80);
 
-    // Ubicaciones de Costa Rica (JSON local)
+    // Ubicaciones de Costa Rica (API con caché de 1 año)
     let hdaGeoData = null;
     let hdaGeoLoading = false;
 
@@ -405,8 +405,12 @@
         if (!select || select.dataset.geoReady === "1") return;
         if (hdaGeoLoading) return;
         hdaGeoLoading = true;
-        fetch("/public/assets/data/cr-locations.json", { credentials: "same-origin" })
+        fetch("/ubicaciones/arbol", { credentials: "same-origin" })
             .then(function (r) { if (!r.ok) throw new Error("No se pudo cargar ubicaciones"); return r.json(); })
+            .catch(function () {
+                return fetch("/public/assets/data/cr-locations.json", { credentials: "same-origin" })
+                    .then(function (r) { if (!r.ok) throw new Error("No se pudo cargar ubicaciones"); return r.json(); });
+            })
             .then(function (data) {
                 hdaGeoData = data;
                 const actual = select.dataset.selected || select.value;

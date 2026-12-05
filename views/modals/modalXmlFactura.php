@@ -28,9 +28,9 @@
                                 <label><span>Nombre comercial</span><input type="text" class="form-control xml-input" data-group="emisor" data-field="nombre_comercial"></label>
                                 <label><span>Correo</span><input type="email" class="form-control xml-input" data-group="emisor" data-field="correo"></label>
                                 <label><span>Teléfono</span><input type="text" class="form-control xml-input" data-group="emisor" data-field="telefono"></label>
-                                <label><span>Provincia</span><input type="text" class="form-control xml-input" data-group="emisor" data-field="provincia"></label>
-                                <label><span>Cantón</span><input type="text" class="form-control xml-input" data-group="emisor" data-field="canton"></label>
-                                <label><span>Distrito</span><input type="text" class="form-control xml-input" data-group="emisor" data-field="distrito"></label>
+                                <label><span>Provincia</span><select class="form-control xml-input" data-group="emisor" data-field="provincia"><option value="">Sin configurar</option></select></label>
+                                <label><span>Cantón</span><select class="form-control xml-input" data-group="emisor" data-field="canton"><option value="">Sin configurar</option></select></label>
+                                <label><span>Distrito</span><select class="form-control xml-input" data-group="emisor" data-field="distrito"><option value="">Sin configurar</option></select></label>
                                 <label><span>Barrio</span><input type="text" class="form-control xml-input" data-group="emisor" data-field="barrio"></label>
                                 <label class="xml-field-full"><span>Otras señas</span><input type="text" class="form-control xml-input" data-group="emisor" data-field="otras_senas"></label>
                             </div>
@@ -52,9 +52,9 @@
                                 <label><span>Número identificación</span><input type="text" class="form-control xml-input" data-group="receptor" data-field="numero_id"></label>
                                 <label><span>Correo</span><input type="email" class="form-control xml-input" data-group="receptor" data-field="correo"></label>
                                 <label><span>Teléfono</span><input type="text" class="form-control xml-input" data-group="receptor" data-field="telefono"></label>
-                                <label><span>Provincia</span><input type="text" class="form-control xml-input" data-group="receptor" data-field="provincia"></label>
-                                <label><span>Cantón</span><input type="text" class="form-control xml-input" data-group="receptor" data-field="canton"></label>
-                                <label><span>Distrito</span><input type="text" class="form-control xml-input" data-group="receptor" data-field="distrito"></label>
+                                <label><span>Provincia</span><select class="form-control xml-input" data-group="receptor" data-field="provincia"><option value="">Sin configurar</option></select></label>
+                                <label><span>Cantón</span><select class="form-control xml-input" data-group="receptor" data-field="canton"><option value="">Sin configurar</option></select></label>
+                                <label><span>Distrito</span><select class="form-control xml-input" data-group="receptor" data-field="distrito"><option value="">Sin configurar</option></select></label>
                                 <label><span>Barrio</span><input type="text" class="form-control xml-input" data-group="receptor" data-field="barrio"></label>
                                 <label class="xml-field-full"><span>Otras señas</span><input type="text" class="form-control xml-input" data-group="receptor" data-field="otras_senas"></label>
                             </div>
@@ -84,7 +84,7 @@
                     <div class="xml-preview-panel">
                         <div class="xml-preview-head">
                             <span>XML generado</span>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" id="xmlFacturaCopiar"><i class="bi bi-clipboard"></i> Copiar</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="xmlFacturaCopiar"><i class="bi bi-clipboard"></i> Copiar XML</button>
                         </div>
                         <pre id="xmlFacturaPreview" class="xml-preview" aria-live="polite"></pre>
                     </div>

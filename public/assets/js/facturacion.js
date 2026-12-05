@@ -4374,6 +4374,93 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 let xmlFacturaActual = "";
 let xmlFacturaTimer = null;
 let xmlFacturaNumero = "";
+let xmlGeoTree = null;
+let xmlGeoPromise = null;
+
+function xmlGeoLoad() {
+    if (xmlGeoTree) return Promise.resolve(xmlGeoTree);
+    if (xmlGeoPromise) return xmlGeoPromise;
+    xmlGeoPromise = fetch("/ubicaciones/arbol", { credentials: "same-origin" })
+        .then(function (r) { if (!r.ok) throw new Error("Sin ubicaciones"); return r.json(); })
+        .then(function (json) {
+            xmlGeoTree = json.provincias || {};
+            return xmlGeoTree;
+        })
+        .catch(function () {
+            xmlGeoTree = null;
+            return null;
+        })
+        .finally(function () { xmlGeoPromise = null; });
+    return xmlGeoPromise;
+}
+
+function xmlGeoSelect(group, field) {
+    return document.querySelector('#xmlFacturaModal .xml-input[data-group="' + group + '"][data-field="' + field + '"]');
+}
+
+function xmlGeoAgregarOpciones(select, opciones, seleccionado, placeholder) {
+    if (!select) return;
+    select.innerHTML = "";
+    const vacio = document.createElement("option");
+    vacio.value = "";
+    vacio.textContent = placeholder || "Sin configurar";
+    select.appendChild(vacio);
+    Object.keys(opciones || {}).forEach(function (codigo) {
+        const dato = opciones[codigo];
+        const opt = document.createElement("option");
+        opt.value = codigo;
+        opt.textContent = dato.nombre || dato;
+        select.appendChild(opt);
+    });
+    select.value = seleccionado != null ? String(seleccionado) : "";
+    if (select.value !== String(seleccionado || "")) select.value = "";
+}
+
+function xmlGeoFillCantones(group, seleccionado) {
+    const provinciaSelect = xmlGeoSelect(group, "provincia");
+    const cantonSelect = xmlGeoSelect(group, "canton");
+    if (!provinciaSelect || !cantonSelect) return;
+    const cantones = xmlGeoTree?.[provinciaSelect.value]?.cantones || {};
+    xmlGeoAgregarOpciones(cantonSelect, cantones, seleccionado, "Sin configurar");
+    xmlGeoFillDistritos(group, "");
+}
+
+function xmlGeoFillDistritos(group, seleccionado) {
+    const provinciaSelect = xmlGeoSelect(group, "provincia");
+    const cantonSelect = xmlGeoSelect(group, "canton");
+    const distritoSelect = xmlGeoSelect(group, "distrito");
+    if (!provinciaSelect || !cantonSelect || !distritoSelect) return;
+    const distritos = xmlGeoTree?.[provinciaSelect.value]?.cantones?.[cantonSelect.value]?.distritos || {};
+    xmlGeoAgregarOpciones(distritoSelect, distritos, seleccionado, "Sin configurar");
+}
+
+function xmlGeoPopulate(datos) {
+    if (!xmlGeoTree || !datos) return;
+    ["emisor", "receptor"].forEach(function (group) {
+        const valores = datos[group] || {};
+        const provinciaSelect = xmlGeoSelect(group, "provincia");
+        if (!provinciaSelect) return;
+        xmlGeoAgregarOpciones(provinciaSelect, xmlGeoTree, valores.provincia, "Sin configurar");
+        xmlGeoFillCantones(group, valores.canton);
+        const cantonSelect = xmlGeoSelect(group, "canton");
+        if (cantonSelect) cantonSelect.value = valores.canton || "";
+        xmlGeoFillDistritos(group, valores.distrito);
+        const distritoSelect = xmlGeoSelect(group, "distrito");
+        if (distritoSelect) distritoSelect.value = valores.distrito || "";
+    });
+}
+
+$(document).on("change", '#xmlFacturaModal select[data-field="provincia"]', function () {
+    const group = this.dataset.group;
+    xmlGeoFillCantones(group, "");
+    xmlFacturaProgramarPreview();
+});
+
+$(document).on("change", '#xmlFacturaModal select[data-field="canton"]', function () {
+    const group = this.dataset.group;
+    xmlGeoFillDistritos(group, "");
+    xmlFacturaProgramarPreview();
+});
 
 function xmlFacturaCampoValor(input) {
     return input ? String(input.value || "") : "";
@@ -4387,7 +4474,7 @@ function xmlFacturaRecogerDatos() {
         if (!datos[grupo]) datos[grupo] = {};
         datos[grupo][campo] = input.value;
     });
-    document.querySelectorAll("#xmlFacturaLineas tr").forEach(function (fila) {
+    document.querySelectorAll("#xmlFacturaLineas .xml-line-card").forEach(function (fila) {
         const linea = {};
         fila.querySelectorAll(".xml-line-input").forEach(function (input) {
             linea[input.dataset.field] = input.value;
@@ -4422,15 +4509,35 @@ function xmlFacturaRenderLineas(lineas) {
     }).join("") || '<div class="xml-empty-lines">Sin líneas para editar.</div>';
 }
 
+function xmlFacturaResaltar(xml) {
+    let escapado = String(xml || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    escapado = escapado
+        .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="xml-comment">$1</span>')
+        .replace(/(&lt;\?[\s\S]*?\?&gt;)/g, '<span class="xml-decl">$1</span>');
+    return escapado.replace(/(&lt;\/?)([\w:.-]+)([\s\S]*?)(\/?&gt;)/g, function (match, apertura, etiqueta, atributos, cierre) {
+        const atributosResaltados = atributos.replace(/([\w:.-]+)(=)(&quot;[\s\S]*?&quot;|&#39;[\s\S]*?&#39;)/g, '<span class="xml-attr">$1</span>$2<span class="xml-val">$3</span>');
+        return '<span class="xml-tag">' + apertura + etiqueta + '</span>' + atributosResaltados + '<span class="xml-tag">' + cierre + '</span>';
+    });
+}
+
+function xmlFacturaSetPreview(xml) {
+    const preview = document.getElementById("xmlFacturaPreview");
+    if (!preview) return;
+    preview.innerHTML = xml ? xmlFacturaResaltar(xml) : "";
+}
+
 function xmlFacturaPintar(datos, xml) {
+    xmlGeoPopulate(datos);
     document.querySelectorAll("#xmlFacturaModal .xml-input").forEach(function (input) {
         const valor = datos?.[input.dataset.group]?.[input.dataset.field];
         input.value = valor == null ? "" : String(valor);
     });
     xmlFacturaRenderLineas(datos?.lineas || []);
     xmlFacturaActual = xml || "";
-    const preview = document.getElementById("xmlFacturaPreview");
-    if (preview) preview.textContent = xmlFacturaActual;
+    xmlFacturaSetPreview(xmlFacturaActual);
 }
 
 async function xmlFacturaActualizarPreview() {
@@ -4447,8 +4554,7 @@ async function xmlFacturaActualizarPreview() {
         const json = await respuesta.json();
         if (!respuesta.ok || !json.ok) throw new Error(json.msg || "No se pudo generar el XML.");
         xmlFacturaActual = json.xml || "";
-        const preview = document.getElementById("xmlFacturaPreview");
-        if (preview) preview.textContent = xmlFacturaActual;
+        xmlFacturaSetPreview(xmlFacturaActual);
         if (status) status.textContent = "";
     } catch (error) {
         if (status) status.textContent = error.message;
@@ -4466,16 +4572,19 @@ $(document).on("click", ".xmlFacturaBtn", async function () {
     const modal = $("#xmlFacturaModal");
     const status = document.getElementById("xmlFacturaStatus");
     document.getElementById("xmlFacturaNumero").textContent = "#" + fac;
-    document.getElementById("xmlFacturaPreview").textContent = "Cargando…";
+    xmlFacturaSetPreview("");
     if (status) status.textContent = "";
     modal.modal("show");
     try {
-        const respuesta = await fetch("/facturacion/xmlFacturaDatos?fac=" + encodeURIComponent(fac));
+        const [respuesta] = await Promise.all([
+            fetch("/facturacion/xmlFacturaDatos?fac=" + encodeURIComponent(fac)),
+            xmlGeoLoad(),
+        ]);
         const json = await respuesta.json();
         if (!respuesta.ok || !json.ok) throw new Error(json.msg || "No se pudo cargar la factura.");
         xmlFacturaPintar(json.datos, json.xml);
     } catch (error) {
-        document.getElementById("xmlFacturaPreview").textContent = error.message;
+        xmlFacturaSetPreview(error.message);
     }
 });
 
@@ -4487,6 +4596,12 @@ $(document).on("click", "#xmlFacturaCopiar", async function () {
         await navigator.clipboard.writeText(xmlFacturaActual);
         const status = document.getElementById("xmlFacturaStatus");
         if (status) status.textContent = "XML copiado.";
+        const boton = document.getElementById("xmlFacturaCopiar");
+        if (boton) {
+            const original = boton.innerHTML;
+            boton.innerHTML = '<i class="bi bi-check2"></i> Copiado';
+            setTimeout(function () { boton.innerHTML = original; }, 1600);
+        }
         setTimeout(function () { if (status) status.textContent = ""; }, 1800);
     } catch (error) {
         const status = document.getElementById("xmlFacturaStatus");

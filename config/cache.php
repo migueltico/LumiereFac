@@ -23,6 +23,9 @@ class cache
     public const APARTADOS_TTL = 86400;  // 1 día
     public const MODAL_TTL = 300;        // 5 minutos para buscadores de modales
 
+    /** Catálogo geográfico: cambia como máximo una vez al año. */
+    public const GEO_TTL = 31536000;
+
     private static function dir(): string
     {
         $dir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'lumiere-cache';
