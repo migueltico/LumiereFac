@@ -75,7 +75,7 @@ class facturaXmlModel
         $clave = $fv('factura', 'clave', '');
         $fechaEmision = $fv('factura', 'fecha_emision', self::fechaXml($fechaBase));
 
-        self::nodo($doc, $root, 'Clave', $clave);
+        if ($clave !== '') self::nodo($doc, $root, 'Clave', $clave);
         self::nodo($doc, $root, 'ProveedorSistemas', $fv('factura', 'proveedor_sistemas', '000000000'));
         self::nodo($doc, $root, 'CodigoActividadEmisor', $fv('factura', 'codigo_actividad', '000000'));
         self::nodo($doc, $root, 'NumeroConsecutivo', $numeroConsecutivo);
