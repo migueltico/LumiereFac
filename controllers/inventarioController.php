@@ -552,7 +552,11 @@ class inventarioController extends view
         product::invalidarCatalogosProducto();
         admin::saveLog("Agregar", "Inventario",  "Se agrego el producto: " . $_POST['descripcion'], json_encode($datos), $_SESSION['id']);
       } else {
-        admin::saveLog("Error", "Inventario",  "Error al agregar el producto: " . $_POST['descripcion'], json_encode($datos), $_SESSION['id']);
+        $productoError = 'error de base de datos';
+        if (is_array($addProduct)) {
+          $productoError = (string) (($addProduct['errorMsg'][2] ?? null) ?: ($addProduct['msg'] ?? null) ?: ($addProduct['error'] ?? $productoError));
+        }
+        admin::saveLog("Error", "Inventario",  "Error al agregar el producto: " . $_POST['descripcion'] . ': ' . $productoError, json_encode($datos), $_SESSION['id']);
       }
 
       header('Content-Type: application/json');

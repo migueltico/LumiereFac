@@ -25,13 +25,9 @@
 	}
 
 	function enFacturacion() {
-		if (!document.getElementById("appendItemRowProduct")) return false;
-		if (rutaActual().indexOf("/facturacion/facturar") === 0) return true;
-		try {
-			return String(sessionStorage.getItem("lumiere:ultima-pagina") || "").indexOf("/facturacion/facturar") === 0;
-		} catch (error) {
-			return false;
-		}
+		// La tabla es la fuente confiable: durante el cambio de hash la URL ya
+		// apunta a la sección nueva, pero el contenido actual sigue siendo Facturar.
+		return !!document.getElementById("appendItemRowProduct");
 	}
 
 	function filas() {
