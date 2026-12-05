@@ -36,6 +36,11 @@ class HaciendaDocumentFactory
         $emisor = $this->emisor($factura);
         $receptor = $tipo === 'TE' ? null : $this->receptor($factura);
         $lineas = $this->lineas($data['detalles']);
+        $lineaEnvio = $this->lineaEnvio($factura);
+        if ($lineaEnvio !== null) $lineas[] = $lineaEnvio;
+        $numeroLinea = 1;
+        foreach ($lineas as &$linea) { $linea['numeroLinea'] = $numeroLinea++; }
+        unset($linea);
         $resumen = $this->resumen($lineas, $factura);
         $dto = array(
             'clave' => $key['clave'],
@@ -81,6 +86,20 @@ class HaciendaDocumentFactory
         $key = HaciendaKey::generar($nota['fecha'], $data['nota']['cedula_juridica'], $tipo, $secuencia['sucursal'], $secuencia['terminal'], $secuencia['consecutivo']);
         $lineas = $this->lineasNota($data['detalles'], $nota);
         $resumen = $this->resumenNota($lineas, $nota);
+        $motivoNota = mb_strtolower(trim((string) ($nota['motivo'] ?? '')), 'UTF-8');
+        $codigoReferencia = '99';
+        $codigoReferenciaOtro = $nota['motivo'] ?: 'Ajuste de documento';
+        if ($tipo === 'NC') {
+            if (strpos($motivoNota, 'devol') !== false) {
+                $codigoReferencia = '06';
+                $codigoReferenciaOtro = null;
+            } elseif (strpos($motivoNota, 'anul') !== false) {
+                $codigoReferencia = '01';
+                $codigoReferenciaOtro = null;
+            }
+        } else {
+            $codigoReferenciaOtro = $nota['motivo'] ?: 'Cargo adicional';
+        }
         $dto = array(
             'clave' => $key['clave'],
             'proveedorSistemas' => $this->config['proveedor_sistemas'] ?: 'Lumiere',
@@ -97,7 +116,8 @@ class HaciendaDocumentFactory
                 'tipoDoc' => $origen['tipo'] === 'TE' ? '04' : '01',
                 'numero' => $origen['clave'],
                 'fechaEmision' => $this->fechaIso($origen['fecha_emision']),
-                'codigo' => $tipo === 'NC' ? '01' : '04',
+                'codigo' => $codigoReferencia,
+                'codigoOtro' => $codigoReferenciaOtro,
                 'razon' => $nota['motivo'] ?: ($tipo === 'NC' ? 'Anulación de documento por error' : 'Cargo adicional por diferencia de precio'),
             )),
         );
@@ -221,8 +241,13 @@ class HaciendaDocumentFactory
             $cantidad = (float) $d['cantidad'];
             $precio = (float) $d['precio_unitario'];
             $monto = round($precio * $cantidad, 2);
-            $impuestoLinea = $baseTotalLineas > 0 ? round($impuestoNota * ($monto / $baseTotalLineas), 2) : 0;
-            $tarifaIva = $monto > 0 && $impuestoLinea > 0 ? round(($impuestoLinea / $monto) * 100, 2) : 0;
+            if (array_key_exists('iva', $d) && (float) $d['iva'] > 0) {
+                $tarifaIva = max(0, min(100, (float) $d['iva']));
+                $impuestoLinea = round($monto * ($tarifaIva / 100), 2);
+            } else {
+                $impuestoLinea = $baseTotalLineas > 0 ? round($impuestoNota * ($monto / $baseTotalLineas), 2) : 0;
+                $tarifaIva = $monto > 0 && $impuestoLinea > 0 ? round(($impuestoLinea / $monto) * 100, 2) : 0;
+            }
             $lineas[] = array(
                 'numeroLinea' => $numero++,
                 'codigoCabys' => preg_replace('/\D+/', '', (string) ($d['cabys'] ?? '')) ?: '8314300000000',
@@ -244,14 +269,48 @@ class HaciendaDocumentFactory
         return $lineas;
     }
 
+    private function lineaEnvio(array $factura)
+    {
+        $monto = round((float) ($factura['monto_envio'] ?? 0), 2);
+        if ($monto <= 0) return null;
+        $cabys = preg_replace('/\D+/', '', (string) ($this->config['cabys_envio'] ?? ''));
+        if (strlen($cabys) !== 13) {
+            throw new \RuntimeException('Configurá el CABYS del servicio de envío antes de emitir facturas electrónicas con envío.');
+        }
+        $tarifa = max(0, min(100, (float) ($this->config['tarifa_iva_envio'] ?? 0)));
+        $base = $tarifa > 0 ? round($monto / (1 + ($tarifa / 100)), 2) : $monto;
+        $impuesto = round($monto - $base, 2);
+        return array(
+            'numeroLinea' => 0,
+            'codigoCabys' => $cabys,
+            'codigoComercialTipo' => '04',
+            'codigoComercialCodigo' => 'ENVIO',
+            'cantidad' => 1,
+            'unidadMedida' => 'Sp',
+            'detalle' => $this->texto($this->config['concepto_envio'] ?: 'Servicio de entrega', 160, 5),
+            'precioUnitario' => $base,
+            'montoTotal' => $base,
+            'descuentos' => array(),
+            'subTotal' => $base,
+            'baseImponible' => $base,
+            'impuestos' => $tarifa > 0 ? array(array('codigo' => '01', 'codigoTarifa' => '08', 'tarifa' => $tarifa, 'montoImpuesto' => $impuesto)) : array(),
+            'impuestoAsumidoEmisorFabrica' => 0,
+            'impuestoNeto' => $impuesto,
+            'montoTotalLinea' => $monto,
+            'esServicio' => true,
+        );
+    }
+
     private function resumen(array $lineas, array $factura)
     {
         $totalVenta = 0.0;
         $totalDescuento = 0.0;
         $totalNeto = 0.0;
         $totalImpuesto = 0.0;
-        $gravado = 0.0;
-        $exento = 0.0;
+        $servicioGravado = 0.0;
+        $servicioExento = 0.0;
+        $mercanciaGravada = 0.0;
+        $mercanciaExenta = 0.0;
         foreach ($lineas as $l) {
             $totalVenta += $l['montoTotal'];
             $totalNeto += $l['subTotal'];
@@ -259,33 +318,34 @@ class HaciendaDocumentFactory
             $impuestoLinea = 0.0;
             foreach ($l['impuestos'] as $i) $impuestoLinea += $i['montoImpuesto'];
             $totalImpuesto += $impuestoLinea;
-            // Una línea con tarifa 0 no es gravada aunque lleve el nodo Impuesto.
-            if ($impuestoLinea > 0) $gravado += $l['subTotal']; else $exento += $l['subTotal'];
+            $esServicio = !empty($l['esServicio']);
+            if ($esServicio) {
+                if ($impuestoLinea > 0) $servicioGravado += $l['subTotal']; else $servicioExento += $l['subTotal'];
+            } else {
+                if ($impuestoLinea > 0) $mercanciaGravada += $l['subTotal']; else $mercanciaExenta += $l['subTotal'];
+            }
         }
-        $envio = (float) ($factura['monto_envio'] ?? 0);
-        $total = round($totalNeto + $totalImpuesto + $envio, 2);
+        $total = round($totalNeto + $totalImpuesto, 2);
         $declarado = (float) $factura['total'];
         if (abs($total - $declarado) > 0.10) {
-            // No se envía un XML que no cuadre: es mejor bloquear y revisar.
             throw new \RuntimeException('Los totales de la factura no cuadran con el detalle. Calculado: ' . $total . ', factura: ' . $declarado);
         }
         return array(
             'codigoTipoMoneda' => 'CRC',
             'tipoCambio' => 1,
-            'totalServGravados' => 0,
-            'totalServExentos' => 0,
+            'totalServGravados' => $servicioGravado,
+            'totalServExentos' => $servicioExento,
             'totalServNoSuj' => 0,
             'totalNoSuj' => 0,
-            'totalMercanciasGravadas' => $gravado,
-            'totalMercanciasExentas' => $exento,
+            'totalMercanciasGravadas' => $mercanciaGravada,
+            'totalMercanciasExentas' => $mercanciaExenta,
             'totalMercanciasNoSuj' => 0,
-            'totalGravado' => $gravado,
-            'totalExento' => $exento,
+            'totalGravado' => $servicioGravado + $mercanciaGravada,
+            'totalExento' => $servicioExento + $mercanciaExenta,
             'totalVenta' => $totalVenta,
             'totalDescuentos' => $totalDescuento,
             'totalVentaNeta' => $totalNeto,
             'totalImpuesto' => $totalImpuesto,
-            'totalOtrosCargos' => $envio,
             'totalComprobante' => $declarado,
         );
     }
@@ -321,6 +381,10 @@ class HaciendaDocumentFactory
         $result = array();
         foreach ($medios as $tipo => $monto) {
             if ($monto > 0) $result[] = array('tipo' => $tipo, 'total' => round($monto, 2));
+        }
+        $saldoFavor = round((float) ($f['saldo'] ?? 0), 2);
+        if ($saldoFavor > 0) {
+            $result[] = array('tipo' => '99', 'tipoOtro' => 'Saldo a favor', 'total' => $saldoFavor);
         }
         if (!$result) $result[] = array('tipo' => '99', 'tipoOtro' => 'Otros', 'total' => (float) $f['total']);
         return $result;

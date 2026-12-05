@@ -26,6 +26,8 @@ $lineas = $nota['lineas'] ?? array();
         <div><span>Usuario</span><strong><?= notasEsc($nota['usuario'] ?? '—') ?></strong></div>
         <div><span>Factura original</span><strong>#<?= notasEsc($nota['idfactura_ref'] ?? '') ?> · <?= notasEsc($nota['factura_fecha'] ?? '') ?></strong></div>
         <div><span>Descripción</span><strong><?= notasEsc($nota['detalle'] ?: '—') ?></strong></div>
+        <div><span>Hacienda</span><strong><?= !empty($nota['fe_estado']) ? notasEsc(notasFeTexto($nota['fe_estado'])) : '—' ?></strong></div>
+        <?php if (!empty($nota['fe_clave'])) : ?><div><span>Clave FE</span><strong class="text-break"><?= notasEsc($nota['fe_clave']) ?></strong></div><?php endif; ?>
     </div>
 
     <?php if (!empty($lineas)) : ?>

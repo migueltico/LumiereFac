@@ -40,6 +40,8 @@ $migraciones = array(
     'hacienda_email' => 'sql/2026-12-04_hacienda-email.sql',
     'hacienda_email_auto' => 'sql/2026-12-04_hacienda-email-auto.sql',
     'hacienda_barrio' => 'sql/2026-12-04_hacienda-config-barrio.sql',
+    'hacienda_envio' => 'sql/2026-12-05_hacienda-envio.sql',
+    'notas_iva' => 'sql/2026-12-05_notas-iva.sql',
 );
 
 if ($only) {

@@ -136,7 +136,28 @@ class notasController extends view
             $decodificados = json_decode((string) $_POST['items_json'], true);
             if (is_array($decodificados)) $items = $decodificados;
         }
+        if (empty($items)) {
+            try {
+                $configFe = (new \models\hacienda\HaciendaRepository())->config();
+                if (!empty($configFe['habilitado'])) {
+                    http_response_code(422);
+                    header('Content-Type: application/json; charset=utf-8');
+                    echo json_encode(array('estado' => false, 'error' => 'Para facturación electrónica seleccioná las líneas de la factura en la nota.'));
+                    return;
+                }
+            } catch (\Throwable $e) {
+                // Si no se puede leer la configuración, la nota interna sigue funcionando.
+            }
+        }
         $resultado = notas::crearNota($_POST, $items);
+        if (!empty($resultado['estado']) && !empty($resultado['data']['idnota'])) {
+            try {
+                $tipoNota = (($_POST['tipo'] ?? '') === 'debito') ? 'ND' : 'NC';
+                (new \models\hacienda\HaciendaRepository())->encolarNota((int) $resultado['data']['idnota'], $tipoNota);
+            } catch (\Throwable $e) {
+                // La nota interna ya está confirmada; la cola no debe romper el flujo.
+            }
+        }
         header('Content-Type: application/json; charset=utf-8');
         if (empty($resultado['estado'])) {
             http_response_code(422);

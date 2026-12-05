@@ -155,9 +155,74 @@
             info.classList.add("d-none");
             info.innerHTML = "";
         }
+        renderLineasFactura();
         const iva = document.getElementById("notaConIva");
         if (iva) iva.checked = true;
         renderMotivos();
+        actualizarDesglose();
+    }
+
+    function renderLineasFactura() {
+        const wrap = document.getElementById("notaLineasWrap");
+        const body = document.getElementById("notaLineasBody");
+        if (!wrap || !body) return;
+        const detalle = Array.isArray(facturaActual?.detalle) ? facturaActual.detalle : [];
+        if (!facturaActual || !detalle.length) {
+            wrap.classList.add("d-none");
+            body.innerHTML = "";
+            return;
+        }
+        body.innerHTML = detalle.map(function (d, index) {
+            const cantidad = Number(d.cantidad || 0);
+            const precio = Number(d.precio || 0);
+            const iva = Number(d.iva || 0);
+            const total = precio * cantidad * (1 + (iva / 100));
+            return `<tr data-index="${index}">
+                <td><input type="checkbox" class="nota-linea-check" data-index="${index}"></td>
+                <td>${esc(d.descripcion_short || d.codigo || "Producto")}<br><small class="text-muted">${esc(d.codigo || "")}</small></td>
+                <td class="text-center">${cantidad}</td>
+                <td class="text-center"><input type="number" class="form-control form-control-sm nota-linea-cantidad" data-index="${index}" min="1" max="${cantidad}" step="1" value="${cantidad}"></td>
+                <td class="text-right">${money(total)}</td>
+            </tr>`;
+        }).join("");
+        wrap.classList.remove("d-none");
+    }
+
+    function itemsSeleccionadosNota() {
+        const items = [];
+        document.querySelectorAll("#notaLineasBody tr").forEach(function (fila) {
+            const check = fila.querySelector(".nota-linea-check");
+            if (!check || !check.checked) return;
+            const index = Number(fila.dataset.index);
+            const d = facturaActual?.detalle?.[index];
+            if (!d) return;
+            const max = Number(d.cantidad || 0);
+            const input = fila.querySelector(".nota-linea-cantidad");
+            const cantidad = Math.max(1, Math.min(max, Number(input?.value || max)));
+            const precio = Number(d.precio || 0);
+            const iva = Number(d.iva || 0);
+            items.push({
+                idproducto: Number(d.idproducto || 0),
+                concepto: d.descripcion_short || d.codigo || "Producto",
+                codigo: d.codigo || "",
+                cabys: d.cabys || "",
+                cantidad: cantidad,
+                precio_unitario: precio,
+                iva: iva,
+                total: Math.round(precio * cantidad * 100) / 100,
+            });
+        });
+        return items;
+    }
+
+    function actualizarMontoDesdeLineas() {
+        const items = itemsSeleccionadosNota();
+        if (!items.length) return;
+        const total = items.reduce(function (suma, item) {
+            return suma + (item.precio_unitario * item.cantidad * (1 + (item.iva / 100)));
+        }, 0);
+        const monto = document.getElementById("notaMonto");
+        if (monto) monto.value = total.toFixed(2);
         actualizarDesglose();
     }
 
@@ -167,6 +232,7 @@
         if (!facturaActual) {
             info.classList.add("d-none");
             info.innerHTML = "";
+            renderLineasFactura();
             return;
         }
         const f = facturaActual;
@@ -181,6 +247,7 @@
                 <div><span>Disponible para crédito</span><strong>${money(disponible)}</strong></div>
             </div>`;
         info.classList.remove("d-none");
+        renderLineasFactura();
     }
 
     async function buscarFactura() {
@@ -253,6 +320,8 @@
             formData.append("detalle", document.getElementById("notaDetalle")?.value || "");
             formData.append("total", total.toFixed(2));
             formData.append("con_iva", document.getElementById("notaConIva")?.checked ? "1" : "0");
+            const itemsNota = itemsSeleccionadosNota();
+            if (itemsNota.length) formData.append("items_json", JSON.stringify(itemsNota));
             formData.append("request_id", (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
             const respuesta = await fetch("/notas/crear", { method: "POST", body: formData });
             const json = await respuesta.json();
@@ -332,6 +401,8 @@
             actualizarDesglose();
         }
     });
+    $(document).on("change", ".nota-linea-check", actualizarMontoDesdeLineas);
+    $(document).on("input change", ".nota-linea-cantidad", actualizarMontoDesdeLineas);
     $(document).on("input", "#notaMonto", actualizarDesglose);
     $(document).on("change", "#notaConIva", actualizarDesglose);
     $(document).on("click", "#btnGuardarNota", guardarNota);

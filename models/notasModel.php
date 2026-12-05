@@ -45,6 +45,8 @@ class notasModel
 
         $filas = $con->SQND_PARAMS(
             "SELECT n.*, c.nombre AS cliente, u.nombre AS usuario,
+                    (SELECT fd.estado FROM fe_documentos fd WHERE fd.idnota_ref = n.idnota ORDER BY fd.idfe DESC LIMIT 1) AS fe_estado,
+                    (SELECT fd.clave FROM fe_documentos fd WHERE fd.idnota_ref = n.idnota ORDER BY fd.idfe DESC LIMIT 1) AS fe_clave,
                     DATE_FORMAT(n.fecha, '%d/%m/%Y %h:%i %p') AS fecha_format
              FROM notas_credito_debito n
              INNER JOIN cliente c ON c.idcliente = n.idcliente
@@ -82,6 +84,8 @@ class notasModel
             "SELECT n.*, c.nombre AS cliente, c.telefono, c.email,
                     u.nombre AS usuario,
                     DATE_FORMAT(n.fecha, '%d/%m/%Y %h:%i %p') AS fecha_format,
+                    (SELECT fd.estado FROM fe_documentos fd WHERE fd.idnota_ref = n.idnota ORDER BY fd.idfe DESC LIMIT 1) AS fe_estado,
+                    (SELECT fd.clave FROM fe_documentos fd WHERE fd.idnota_ref = n.idnota ORDER BY fd.idfe DESC LIMIT 1) AS fe_clave,
                     f.total AS factura_total, DATE_FORMAT(f.fecha, '%d/%m/%Y %h:%i %p') AS factura_fecha
              FROM notas_credito_debito n
              INNER JOIN cliente c ON c.idcliente = n.idcliente
@@ -121,7 +125,7 @@ class notasModel
         );
         if (empty($factura['data'])) return $factura;
         $filas = $con->SQND_PARAMS(
-            "SELECT d.idproducto, p.codigo, p.descripcion_short, d.cantidad, d.precio, d.total
+            "SELECT d.idproducto, p.codigo, p.cabys, p.descripcion_short, d.cantidad, d.precio, d.iva, d.total
              FROM detalle_factura d
              INNER JOIN producto p ON p.idproducto = d.idproducto
              WHERE d.idfactura = :fac",
@@ -229,8 +233,23 @@ class notasModel
             );
             if (!self::ok($actualizar)) throw new \RuntimeException('No se pudo reservar el consecutivo de la nota.');
 
-            $subtotal = $conIva ? round($total / 1.13, 2) : $total;
-            $impuesto = $conIva ? round($total - $subtotal, 2) : 0.00;
+            if (!empty($items)) {
+                $subtotal = 0.0;
+                $impuesto = 0.0;
+                foreach ($items as $item) {
+                    $baseItem = round((float) ($item['cantidad'] ?? 1) * (float) ($item['precio_unitario'] ?? 0), 2);
+                    $ivaItem = max(0, min(100, (float) ($item['iva'] ?? 0)));
+                    $subtotal += $baseItem;
+                    $impuesto += round($baseItem * ($ivaItem / 100), 2);
+                }
+                $subtotal = round($subtotal, 2);
+                $impuesto = round($impuesto, 2);
+                $total = round($subtotal + $impuesto, 2);
+                if ($total <= 0) throw new \RuntimeException('La nota no tiene un monto válido.');
+            } else {
+                $subtotal = $conIva ? round($total / 1.13, 2) : $total;
+                $impuesto = $conIva ? round($total - $subtotal, 2) : 0.00;
+            }
             $idusuario = (int) ($_SESSION['id'] ?? 0);
             $insertar = $con->SQ(
                 "INSERT INTO notas_credito_debito
@@ -277,14 +296,15 @@ class notasModel
                 $totalItem = round((float) ($item['total'] ?? ($cantidad * $precio)), 2);
                 $idproducto = !empty($item['idproducto']) ? (int) $item['idproducto'] : null;
                 $con->SQ(
-                    "INSERT INTO detalles_notas (idnota, idproducto, concepto, cantidad, precio_unitario, total)
-                     VALUES (:idnota, :producto, :concepto, :cantidad, :precio, :total)",
+                    "INSERT INTO detalles_notas (idnota, idproducto, concepto, cantidad, precio_unitario, iva, total)
+                     VALUES (:idnota, :producto, :concepto, :cantidad, :precio, :iva, :total)",
                     array(
                         ':idnota' => $idnota,
                         ':producto' => $idproducto,
                         ':concepto' => $concepto !== '' ? $concepto : 'Ajuste',
                         ':cantidad' => $cantidad,
                         ':precio' => $precio,
+                        ':iva' => max(0, min(100, (float) ($item['iva'] ?? 0))),
                         ':total' => $totalItem,
                     )
                 );
@@ -328,6 +348,37 @@ class notasModel
         if (empty($factura['data'])) {
             return array('estado' => false, 'error' => 'No se encontró la factura de la devolución.');
         }
+        $con = new conexion();
+        $devueltos = $con->SQND_PARAMS(
+            "SELECT dd.idProducto, dd.cantidad, dd.monto, df.precio, df.iva,
+                    p.codigo, p.cabys, p.descripcion_short
+             FROM detalles_devoluciones dd
+             INNER JOIN detalle_factura df ON df.idfactura = :fac AND df.idproducto = dd.idProducto
+             LEFT JOIN producto p ON p.idProducto = dd.idProducto
+             WHERE dd.idDevolucion = :dev",
+            array(':fac' => $fac, ':dev' => $iddevolucion)
+        );
+        $items = array();
+        foreach (($devueltos['data'] ?? array()) as $d) {
+            $cantidad = (float) ($d['cantidad'] ?? 0);
+            if ($cantidad <= 0) continue;
+            $ivaItem = max(0, min(100, (float) ($d['iva'] ?? 0)));
+            $montoRefundido = (float) ($d['monto'] ?? 0);
+            $precioBase = $cantidad > 0
+                ? ($montoRefundido / (1 + ($ivaItem / 100)) / $cantidad)
+                : 0;
+            if ($precioBase <= 0) $precioBase = (float) ($d['precio'] ?? 0);
+            $items[] = array(
+                'idproducto' => (int) ($d['idProducto'] ?? 0),
+                'concepto' => (string) ($d['descripcion_short'] ?? 'Producto devuelto'),
+                'cantidad' => $cantidad,
+                'precio_unitario' => round($precioBase, 2),
+                'iva' => $ivaItem,
+                'cabys' => (string) ($d['cabys'] ?? ''),
+                'codigo' => (string) ($d['codigo'] ?? ''),
+                'total' => round($precioBase * $cantidad, 2),
+            );
+        }
         $conIva = (float) ($factura['data']['impuesto'] ?? 0) > 0;
         return self::crearNota(array(
             'tipo' => 'credito',
@@ -337,7 +388,7 @@ class notasModel
             'total' => $total,
             'con_iva' => $conIva ? '1' : '0',
             'request_id' => 'DEV-' . $iddevolucion . '-' . (int) round($total * 100),
-        ), array(), 'devolucion', $iddevolucion);
+        ), $items, 'devolucion', $iddevolucion);
     }
 
     public static function anularNota($idnota)

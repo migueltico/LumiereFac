@@ -118,6 +118,18 @@ $resumen = $resumen ?? array('creditos' => 0, 'debitos' => 0, 'cantidad' => 0);
                     </label>
                 </div>
                 <div id="notaFacturaInfo" class="nota-factura-info d-none"></div>
+                <div id="notaLineasWrap" class="nota-lineas-wrap d-none">
+                    <div class="nota-lineas-head">
+                        <strong>Líneas de la factura</strong>
+                        <small>Seleccioná lo que se acredita o debita. Para facturación electrónica es obligatorio.</small>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm notas-tabla mb-0">
+                            <thead><tr><th></th><th>Producto</th><th class="text-center">Disponible</th><th class="text-center">Cantidad</th><th class="text-right">Total</th></tr></thead>
+                            <tbody id="notaLineasBody"></tbody>
+                        </table>
+                    </div>
+                </div>
 
                 <div class="nota-form-grid nota-form-grid-totales">
                     <label class="notas-campo">

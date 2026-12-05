@@ -122,6 +122,24 @@ foreach ($certificados as $cert) {
                             </div>
                         </div>
                         <div class="form-row">
+                            <div class="form-group col-md-3">
+                                <label>CABYS de envío</label>
+                                <input class="form-control form-control-sm" name="cabys_envio" value="<?= htmlspecialchars($config['cabys_envio'] ?? '', ENT_QUOTES, 'UTF-8') ?>" maxlength="13" placeholder="13 dígitos">
+                            </div>
+                            <div class="form-group col-md-5">
+                                <label>Concepto de envío</label>
+                                <input class="form-control form-control-sm" name="concepto_envio" value="<?= htmlspecialchars($config['concepto_envio'] ?? 'Servicio de entrega', ENT_QUOTES, 'UTF-8') ?>" maxlength="160">
+                            </div>
+                            <div class="form-group col-md-2">
+                                <label>IVA envío %</label>
+                                <input type="number" min="0" max="100" step="0.01" class="form-control form-control-sm" name="tarifa_iva_envio" value="<?= htmlspecialchars((string) ($config['tarifa_iva_envio'] ?? '0'), ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="form-group col-md-2">
+                                <label class="d-block">&nbsp;</label>
+                                <small class="text-muted">Solo se usa al emitir FE con envío.</small>
+                            </div>
+                        </div>
+                        <div class="form-row">
                             <div class="form-group col-md-2">
                                 <label>Provincia</label>
                                 <select class="form-control form-control-sm" id="hdaProvincia" name="provincia" data-selected="<?= htmlspecialchars($config['provincia'] ?? '1', ENT_QUOTES, 'UTF-8') ?>"><option value="<?= htmlspecialchars($config['provincia'] ?? '1', ENT_QUOTES, 'UTF-8') ?>">Cargando...</option></select>
