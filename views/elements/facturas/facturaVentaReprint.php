@@ -258,4 +258,18 @@
         transform: rotate(45deg);
         color: rgba(140, 140, 140, 0.4);
     }
+
+    .hoja { line-height: 1.15; }
+    .hoja p { margin: 0; }
+    .hoja h4 { margin: .1rem 0 .2rem; line-height: 1.2; }
+    .hoja br { display: none; }
+    .hoja .row { margin-left: 0; margin-right: 0; margin-bottom: 0; }
+    .hoja .mt-2 { margin-top: .2rem !important; }
+    .hoja .mt-3 { margin-top: .35rem !important; }
+    .hoja .mt-4 { margin-top: .5rem !important; }
+    .hoja .pb-1 { padding-bottom: .1rem !important; }
+    .hoja .colFac { line-height: 1.15; }
+    .hoja .svg_codeFac { padding: .35rem 0 0 !important; }
+    .hoja .svg_codeFac p { margin: 0; }
+
 </style>
