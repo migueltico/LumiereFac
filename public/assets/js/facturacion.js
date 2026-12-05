@@ -4254,6 +4254,10 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
 		if (componenteFecha && typeof componenteFecha.setLoading === "function") {
 			componenteFecha.setLoading(true);
 		}
+		const contenedorCajas = document.getElementById("cajasHistorial");
+		if (contenedorCajas && window.LumiereUI && window.LumiereUI.showTableSkeleton) {
+			window.LumiereUI.showTableSkeleton(contenedorCajas, 6, 6);
+		}
 
 		try {
 			const datos = new FormData();
