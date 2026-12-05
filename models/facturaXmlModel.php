@@ -72,7 +72,7 @@ class facturaXmlModel
         $cedulaEmisor = str_pad(substr($cedulaEmisor !== '' ? $cedulaEmisor : '000000000000', 0, 12), 12, '0', STR_PAD_LEFT);
         $numeroConsecutivo = $fv('factura', 'consecutivo', self::numeroConsecutivo($fac));
         $fechaBase = $fv('factura', 'fecha', $f['fecha'] ?? date('Y-m-d H:i:s'));
-        $clave = $fv('factura', 'clave', self::clave($fechaBase, $cedulaEmisor, $numeroConsecutivo));
+        $clave = $fv('factura', 'clave', '');
         $fechaEmision = $fv('factura', 'fecha_emision', self::fechaXml($fechaBase));
 
         self::nodo($doc, $root, 'Clave', $clave);
@@ -254,7 +254,7 @@ class facturaXmlModel
         $cedulaReceptor = preg_replace('/\D+/', '', (string) ($f['cliente_cedula'] ?? ''));
         $resultado = array(
             'factura' => array(
-                'clave' => self::clave($f['fecha'] ?? date('Y-m-d H:i:s'), $cedulaEmisor, self::numeroConsecutivo($fac)),
+                'clave' => '',
                 'consecutivo' => self::numeroConsecutivo($fac),
                 'fecha' => (string) ($f['fecha'] ?? ''),
                 'fecha_emision' => self::fechaXml($f['fecha'] ?? date('Y-m-d H:i:s')),
