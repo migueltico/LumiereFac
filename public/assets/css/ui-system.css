@@ -4571,3 +4571,40 @@ small { font-size: 12px; }
     text-overflow: ellipsis;
 }
 .product-suggest-item:hover, .product-suggest-item:focus { background: #eaf6fd; color: #166b9e; outline: none; }
+
+/* Editor XML de factura */
+.xml-factura-modal .modal-dialog { max-width: 1480px; }
+.xml-factura-modal .modal-content { border: 0; border-radius: 14px; overflow: hidden; }
+.xml-factura-modal .modal-header { align-items: flex-start; border-bottom: 1px solid #e8eff5; padding: 1rem 1.25rem; }
+.xml-factura-modal .modal-title { margin: 0; color: #173f5f; font-size: 20px; font-weight: 750; }
+.xml-eyebrow { display: block; margin-bottom: .2rem; color: #1f83c4; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.xml-factura-modal .modal-body { padding: 0; background: #f4f8fb; }
+.xml-editor-layout { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); min-height: 68vh; max-height: 72vh; }
+.xml-form-panel { overflow-y: auto; padding: .9rem; border-right: 1px solid #e1eaf2; }
+.xml-preview-panel { display: flex; flex-direction: column; min-width: 0; background: #0e1e2a; }
+.xml-form-section { margin-bottom: .8rem; padding: .8rem; border: 1px solid #e1eaf2; border-radius: 9px; background: #fff; }
+.xml-form-section h6 { margin: 0 0 .65rem; color: #23445e; font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .03em; }
+.xml-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem .8rem; }
+.xml-form-grid label { display: flex; flex-direction: column; gap: .2rem; min-width: 0; margin: 0; }
+.xml-form-grid label > span { color: #6e8193; font-size: 11px; font-weight: 650; }
+.xml-field-full { grid-column: 1 / -1; }
+.xml-form-grid .form-control { height: 34px; border-color: #d7e3ec; font-size: 12px; }
+.xml-lines-table { font-size: 11px; }
+.xml-lines-table th { font-size: 10px; white-space: nowrap; }
+.xml-lines-table td { vertical-align: middle; }
+.xml-line-input { height: 30px; min-width: 58px; padding: .2rem .3rem; border-color: #d7e3ec; font-size: 11px; }
+.xml-preview-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .65rem .8rem; border-bottom: 1px solid rgba(255,255,255,.1); color: #cfe3f0; font-size: 12px; font-weight: 700; }
+.xml-preview-head .btn { color: #cfe3f0; border-color: rgba(255,255,255,.25); font-size: 11px; }
+.xml-preview-head .btn:hover { background: rgba(255,255,255,.1); color: #fff; }
+.xml-preview { flex: 1 1 auto; margin: 0; padding: .9rem; overflow: auto; color: #c7dce9; font-size: 11px; line-height: 1.5; white-space: pre; tab-size: 2; }
+.xml-factura-modal .modal-footer { padding: .8rem 1.25rem; border-top: 1px solid #e8eff5; background: #fff; }
+.xml-status { margin-right: auto; color: #7b8fa1; font-size: 12px; }
+@media (max-width: 991.98px) {
+    .xml-editor-layout { grid-template-columns: 1fr; max-height: 75vh; }
+    .xml-form-panel { border-right: 0; border-bottom: 1px solid #e1eaf2; }
+    .xml-preview-panel { min-height: 320px; }
+}
+@media (max-width: 575.98px) {
+    .xml-form-grid { grid-template-columns: 1fr; }
+    .xml-factura-modal .modal-dialog { margin: .4rem; }
+}

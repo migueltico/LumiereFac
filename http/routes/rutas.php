@@ -169,6 +169,8 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::post('/notas/anular', 'notasController@anular');
     route::get('/notas/imprimir', 'notasController@imprimir');
     route::get('/facturacion/xmlFactura', 'facturacionController@xmlFactura');
+route::get('/facturacion/xmlFacturaDatos', 'facturacionController@xmlFacturaDatos');
+route::post('/facturacion/xmlFacturaPreview', 'facturacionController@xmlFacturaPreview');
     //+++++++++++ CLIENTES +++++++++++//
     route::group('clientes', function () {
         route::post('/lista', 'clientesController@index');

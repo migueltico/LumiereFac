@@ -14,10 +14,17 @@ class facturaXmlModel
     private const NS = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronica';
     private const NS_DS = 'http://www.w3.org/2000/09/xmldsig#';
 
-    public static function generar($fac)
+    public static function generar($fac, $formulario = null)
     {
         $fac = (int) $fac;
         if ($fac <= 0) return null;
+        $form = is_array($formulario) ? $formulario : array();
+        $fv = function ($grupo, $campo, $fallback = '') use ($form) {
+            if (isset($form[$grupo]) && is_array($form[$grupo]) && array_key_exists($campo, $form[$grupo])) {
+                return (string) $form[$grupo][$campo];
+            }
+            return (string) $fallback;
+        };
 
         $con = new conexion();
         $factura = $con->SQR_ONEROW_PARAMS(
@@ -44,6 +51,12 @@ class facturaXmlModel
         );
         $lineas = $detalles['data'] ?? array();
 
+        if (!empty($form)) {
+            if (!empty($form['lineas']) && is_array($form['lineas'])) {
+                $lineas = $form['lineas'];
+            }
+        }
+
         $doc = new DOMDocument('1.0', 'UTF-8');
         $doc->formatOutput = true;
         $doc->preserveWhiteSpace = false;
@@ -55,53 +68,57 @@ class facturaXmlModel
         $root->setAttribute('xmlns:xsi', 'http://www.w3.org/2001/XMLSchema-instance');
         $doc->appendChild($root);
 
-        $cedulaEmisor = self::soloDigitos($f['cedula_juridica'] ?? '');
+        $cedulaEmisor = self::soloDigitos($fv('emisor', 'numero_id', $f['cedula_juridica'] ?? ''));
         $cedulaEmisor = str_pad(substr($cedulaEmisor !== '' ? $cedulaEmisor : '000000000000', 0, 12), 12, '0', STR_PAD_LEFT);
-        $numeroConsecutivo = self::numeroConsecutivo($fac);
-        $clave = self::clave($fecha = $f['fecha'] ?? date('Y-m-d H:i:s'), $cedulaEmisor, $numeroConsecutivo);
-        $fechaEmision = self::fechaXml($fecha);
+        $numeroConsecutivo = $fv('factura', 'consecutivo', self::numeroConsecutivo($fac));
+        $fechaBase = $fv('factura', 'fecha', $f['fecha'] ?? date('Y-m-d H:i:s'));
+        $clave = $fv('factura', 'clave', self::clave($fechaBase, $cedulaEmisor, $numeroConsecutivo));
+        $fechaEmision = $fv('factura', 'fecha_emision', self::fechaXml($fechaBase));
 
         self::nodo($doc, $root, 'Clave', $clave);
-        self::nodo($doc, $root, 'ProveedorSistemas', '000000000');
-        self::nodo($doc, $root, 'CodigoActividadEmisor', '000000');
+        self::nodo($doc, $root, 'ProveedorSistemas', $fv('factura', 'proveedor_sistemas', '000000000'));
+        self::nodo($doc, $root, 'CodigoActividadEmisor', $fv('factura', 'codigo_actividad', '000000'));
         self::nodo($doc, $root, 'NumeroConsecutivo', $numeroConsecutivo);
         self::nodo($doc, $root, 'FechaEmision', $fechaEmision);
 
         $emisor = self::nodo($doc, $root, 'Emisor');
-        self::nodo($doc, $emisor, 'Nombre', self::texto($f['razon_social'] ?: $f['nombre_local'] ?: 'Lumiere', 100, 5));
+        self::nodo($doc, $emisor, 'Nombre', self::texto($fv('emisor', 'nombre', $f['razon_social'] ?: $f['nombre_local'] ?: 'Lumiere'), 100, 5));
         $idEmisor = self::nodo($doc, $emisor, 'Identificacion');
-        self::nodo($doc, $idEmisor, 'Tipo', '02');
+        self::nodo($doc, $idEmisor, 'Tipo', $fv('emisor', 'tipo_id', '02'));
         self::nodo($doc, $idEmisor, 'Numero', $cedulaEmisor);
-        if (!empty($f['nombre_local'])) self::nodo($doc, $emisor, 'NombreComercial', self::texto($f['nombre_local'], 80, 3));
+        if ($fv('emisor', 'nombre_comercial', $f['nombre_local'] ?? '') !== '') self::nodo($doc, $emisor, 'NombreComercial', self::texto($fv('emisor', 'nombre_comercial', $f['nombre_local'] ?? ''), 80, 3));
         $ubicacionEmisor = self::nodo($doc, $emisor, 'Ubicacion');
-        self::nodo($doc, $ubicacionEmisor, 'Provincia', '1');
-        self::nodo($doc, $ubicacionEmisor, 'Canton', '01');
-        self::nodo($doc, $ubicacionEmisor, 'Distrito', '01');
-        self::nodo($doc, $ubicacionEmisor, 'Barrio', '01');
-        self::nodo($doc, $ubicacionEmisor, 'OtrasSenas', self::texto($f['emisor_direccion'] ?: 'Sin direccion registrada', 250, 5));
-        self::telefono($doc, $emisor, $f['emisor_telefono'] ?? '');
-        self::nodo($doc, $emisor, 'CorreoElectronico', self::email($f['correo_info'] ?: $f['correo_venta'] ?: 'sin-correo@lumiere.local'));
+        self::nodo($doc, $ubicacionEmisor, 'Provincia', $fv('emisor', 'provincia', '1'));
+        self::nodo($doc, $ubicacionEmisor, 'Canton', $fv('emisor', 'canton', '01'));
+        self::nodo($doc, $ubicacionEmisor, 'Distrito', $fv('emisor', 'distrito', '01'));
+        self::nodo($doc, $ubicacionEmisor, 'Barrio', $fv('emisor', 'barrio', '01'));
+        self::nodo($doc, $ubicacionEmisor, 'OtrasSenas', self::texto($fv('emisor', 'otras_senas', $f['emisor_direccion'] ?: 'Sin direccion registrada'), 250, 5));
+        self::telefono($doc, $emisor, $fv('emisor', 'telefono', $f['emisor_telefono'] ?? ''));
+        self::nodo($doc, $emisor, 'CorreoElectronico', self::email($fv('emisor', 'correo', $f['correo_info'] ?: $f['correo_venta'] ?: 'sin-correo@lumiere.local')));
 
         $receptor = self::nodo($doc, $root, 'Receptor');
-        self::nodo($doc, $receptor, 'Nombre', self::texto($f['cliente'] ?: 'Cliente', 100, 3));
+        self::nodo($doc, $receptor, 'Nombre', self::texto($fv('receptor', 'nombre', $f['cliente'] ?: 'Cliente'), 100, 3));
         $idReceptor = self::nodo($doc, $receptor, 'Identificacion');
-        $cedulaReceptor = self::soloDigitos($f['cliente_cedula'] ?? '');
-        self::nodo($doc, $idReceptor, 'Tipo', $cedulaReceptor === '' ? '06' : (strlen($cedulaReceptor) === 9 ? '01' : '02'));
+        $cedulaReceptor = self::soloDigitos($fv('receptor', 'numero_id', $f['cliente_cedula'] ?? ''));
+        self::nodo($doc, $idReceptor, 'Tipo', $fv('receptor', 'tipo_id', $cedulaReceptor === '' ? '06' : (strlen($cedulaReceptor) === 9 ? '01' : '02')));
         self::nodo($doc, $idReceptor, 'Numero', $cedulaReceptor !== '' ? $cedulaReceptor : '000000000');
-        if (!empty($f['cliente_direccion'])) {
+        $direccionReceptor = $fv('receptor', 'otras_senas', $f['cliente_direccion'] ?? '');
+        if ($direccionReceptor !== '') {
             $ubicacionReceptor = self::nodo($doc, $receptor, 'Ubicacion');
-            self::nodo($doc, $ubicacionReceptor, 'Provincia', '1');
-            self::nodo($doc, $ubicacionReceptor, 'Canton', '01');
-            self::nodo($doc, $ubicacionReceptor, 'Distrito', '01');
-            self::nodo($doc, $ubicacionReceptor, 'Barrio', '01');
-            self::nodo($doc, $ubicacionReceptor, 'OtrasSenas', self::texto($f['cliente_direccion'], 250, 5));
+            self::nodo($doc, $ubicacionReceptor, 'Provincia', $fv('receptor', 'provincia', '1'));
+            self::nodo($doc, $ubicacionReceptor, 'Canton', $fv('receptor', 'canton', '01'));
+            self::nodo($doc, $ubicacionReceptor, 'Distrito', $fv('receptor', 'distrito', '01'));
+            self::nodo($doc, $ubicacionReceptor, 'Barrio', $fv('receptor', 'barrio', '01'));
+            self::nodo($doc, $ubicacionReceptor, 'OtrasSenas', self::texto($direccionReceptor, 250, 5));
         }
-        if (!empty($f['cliente_telefono'])) self::telefono($doc, $receptor, $f['cliente_telefono']);
-        if (!empty($f['cliente_email']) && filter_var($f['cliente_email'], FILTER_VALIDATE_EMAIL)) {
-            self::nodo($doc, $receptor, 'CorreoElectronico', self::texto($f['cliente_email'], 160, 3));
+        $telefonoReceptor = $fv('receptor', 'telefono', $f['cliente_telefono'] ?? '');
+        if ($telefonoReceptor !== '') self::telefono($doc, $receptor, $telefonoReceptor);
+        $correoReceptor = $fv('receptor', 'correo', $f['cliente_email'] ?? '');
+        if ($correoReceptor !== '' && filter_var($correoReceptor, FILTER_VALIDATE_EMAIL)) {
+            self::nodo($doc, $receptor, 'CorreoElectronico', self::texto($correoReceptor, 160, 3));
         }
 
-        self::nodo($doc, $root, 'CondicionVenta', (int) $f['tipo'] === 3 ? '04' : '01');
+        self::nodo($doc, $root, 'CondicionVenta', $fv('factura', 'condicion_venta', (int) $f['tipo'] === 3 ? '04' : '01'));
         $detalleServicio = self::nodo($doc, $root, 'DetalleServicio');
         $totalVenta = 0.0;
         $totalDescuentos = 0.0;
@@ -113,6 +130,9 @@ class facturaXmlModel
             $precio = (float) ($linea['precio'] ?? 0);
             $descuentoPct = (float) ($linea['descuento'] ?? 0);
             $iva = (float) ($linea['iva'] ?? 0);
+            $cabysLinea = preg_replace('/\D+/', '', (string) ($linea['cabys'] ?? ''));
+            $unidadLinea = trim((string) ($linea['unidad'] ?? 'Unid')) ?: 'Unid';
+            $detalleLinea = (string) ($linea['detalle'] ?? ($linea['descripcion'] ?? $linea['descripcion_short'] ?? 'Producto'));
             $monto = round($precio * $cantidad, 2);
             $descuento = round($monto * ($descuentoPct / 100), 2);
             $subtotal = round($monto - $descuento, 2);
@@ -125,13 +145,13 @@ class facturaXmlModel
 
             $lineaNodo = self::nodo($doc, $detalleServicio, 'LineaDetalle');
             self::nodo($doc, $lineaNodo, 'NumeroLinea', (string) ($indice + 1));
-            self::nodo($doc, $lineaNodo, 'CodigoCABYS', '0000000000000');
+            self::nodo($doc, $lineaNodo, 'CodigoCABYS', $cabysLinea !== '' ? $cabysLinea : '0000000000000');
             $codigoComercial = self::nodo($doc, $lineaNodo, 'CodigoComercial');
             self::nodo($doc, $codigoComercial, 'Tipo', '04');
             self::nodo($doc, $codigoComercial, 'Codigo', self::texto((string) ($linea['codigo'] ?? 'SIN-CODIGO'), 20, 1));
             self::nodo($doc, $lineaNodo, 'Cantidad', number_format($cantidad, 3, '.', ''));
-            self::nodo($doc, $lineaNodo, 'UnidadMedida', 'Unid');
-            self::nodo($doc, $lineaNodo, 'Detalle', self::texto($linea['descripcion'] ?: $linea['descripcion_short'] ?: 'Producto', 200, 3));
+            self::nodo($doc, $lineaNodo, 'UnidadMedida', $unidadLinea);
+            self::nodo($doc, $lineaNodo, 'Detalle', self::texto($detalleLinea, 200, 3));
             self::nodo($doc, $lineaNodo, 'PrecioUnitario', number_format($precio, 2, '.', ''));
             self::nodo($doc, $lineaNodo, 'MontoTotal', number_format($monto, 2, '.', ''));
             if ($descuento > 0) {
@@ -154,8 +174,8 @@ class facturaXmlModel
 
         $resumen = self::nodo($doc, $root, 'ResumenFactura');
         $moneda = self::nodo($doc, $resumen, 'CodigoTipoMoneda');
-        self::nodo($doc, $moneda, 'CodigoMoneda', 'CRC');
-        self::nodo($doc, $moneda, 'TipoCambio', '1');
+        self::nodo($doc, $moneda, 'CodigoMoneda', $fv('factura', 'moneda', 'CRC'));
+        self::nodo($doc, $moneda, 'TipoCambio', $fv('factura', 'tipo_cambio', '1'));
         self::nodo($doc, $resumen, 'TotalServGravados', '0.00');
         self::nodo($doc, $resumen, 'TotalServExentos', '0.00');
         self::nodo($doc, $resumen, 'TotalMercanciasGravadas', number_format($totalGravado, 2, '.', ''));
@@ -172,12 +192,88 @@ class facturaXmlModel
         }
         self::nodo($doc, $resumen, 'TotalImpuesto', number_format($totalImpuesto, 2, '.', ''));
         self::mediosPago($doc, $resumen, $f);
-        self::nodo($doc, $resumen, 'TotalComprobante', number_format((float) ($f['total'] ?? 0), 2, '.', ''));
+        self::nodo($doc, $resumen, 'TotalComprobante', number_format((float) ($fv('factura', 'total', $f['total'] ?? 0)), 2, '.', ''));
 
         $firma = $doc->createElementNS(self::NS_DS, 'ds:Signature');
         $root->appendChild($firma);
 
         return $doc->saveXML();
+    }
+
+    public static function datosFormulario($fac)
+    {
+        $fac = (int) $fac;
+        if ($fac <= 0) return null;
+        $con = new conexion();
+        $factura = $con->SQR_ONEROW_PARAMS(
+            "SELECT f.*, c.nombre AS cliente, c.cedula AS cliente_cedula, c.email AS cliente_email,
+                    c.telefono AS cliente_telefono, c.direccion AS cliente_direccion,
+                    g.nombre_local, g.razon_social, g.cedula_juridica, g.telefono AS emisor_telefono,
+                    g.direccion AS emisor_direccion, g.correo_info, g.correo_venta
+             FROM facturas f INNER JOIN cliente c ON c.idcliente=f.idcliente CROSS JOIN generalinfo g
+             WHERE f.consecutivo=:fac LIMIT 1", array(':fac'=>$fac));
+        if (empty($factura['data'])) return null;
+        $f = $factura['data'];
+        $detalles = $con->SQND_PARAMS(
+            "SELECT d.*, p.codigo, p.cabys, p.descripcion, p.descripcion_short, p.marca, p.estilo
+             FROM detalle_factura d INNER JOIN producto p ON p.idproducto=d.idproducto
+             WHERE d.idfactura=:fac ORDER BY d.iddetalle_factura ASC", array(':fac'=>$fac));
+        $lineas = array();
+        foreach (($detalles['data'] ?? array()) as $d) {
+            $lineas[] = array(
+                'cabys' => (string) ($d['cabys'] ?? ''),
+                'codigo' => (string) ($d['codigo'] ?? ''),
+                'detalle' => (string) ($d['descripcion'] ?? $d['descripcion_short'] ?? ''),
+                'cantidad' => (string) ($d['cantidad'] ?? ''),
+                'unidad' => 'Unid',
+                'precio' => (string) ($d['precio'] ?? ''),
+                'descuento' => (string) ($d['descuento'] ?? '0'),
+                'iva' => (string) ($d['iva'] ?? '0'),
+            );
+        }
+        $cedulaEmisor = preg_replace('/\D+/', '', (string) ($f['cedula_juridica'] ?? ''));
+        $cedulaEmisor = str_pad(substr($cedulaEmisor !== '' ? $cedulaEmisor : '000000000000', 0, 12), 12, '0', STR_PAD_LEFT);
+        $cedulaReceptor = preg_replace('/\D+/', '', (string) ($f['cliente_cedula'] ?? ''));
+        return array(
+            'factura' => array(
+                'clave' => self::clave($f['fecha'] ?? date('Y-m-d H:i:s'), $cedulaEmisor, self::numeroConsecutivo($fac)),
+                'consecutivo' => self::numeroConsecutivo($fac),
+                'fecha' => (string) ($f['fecha'] ?? ''),
+                'fecha_emision' => self::fechaXml($f['fecha'] ?? date('Y-m-d H:i:s')),
+                'condicion_venta' => (int) ($f['tipo'] ?? 1) === 3 ? '04' : '01',
+                'moneda' => 'CRC',
+                'tipo_cambio' => '1',
+                'proveedor_sistemas' => '000000000',
+                'codigo_actividad' => '000000',
+                'total' => (string) ($f['total'] ?? ''),
+            ),
+            'emisor' => array(
+                'nombre' => (string) ($f['razon_social'] ?: $f['nombre_local'] ?: ''),
+                'tipo_id' => '02',
+                'numero_id' => $cedulaEmisor,
+                'nombre_comercial' => (string) ($f['nombre_local'] ?? ''),
+                'correo' => (string) ($f['correo_info'] ?: $f['correo_venta'] ?: ''),
+                'telefono' => (string) ($f['emisor_telefono'] ?? ''),
+                'provincia' => '',
+                'canton' => '',
+                'distrito' => '',
+                'barrio' => '',
+                'otras_senas' => (string) ($f['emisor_direccion'] ?? ''),
+            ),
+            'receptor' => array(
+                'nombre' => (string) ($f['cliente'] ?? ''),
+                'tipo_id' => $cedulaReceptor === '' ? '06' : (strlen($cedulaReceptor) === 9 ? '01' : '02'),
+                'numero_id' => $cedulaReceptor,
+                'correo' => (string) ($f['cliente_email'] ?? ''),
+                'telefono' => (string) ($f['cliente_telefono'] ?? ''),
+                'provincia' => '',
+                'canton' => '',
+                'distrito' => '',
+                'barrio' => '',
+                'otras_senas' => (string) ($f['cliente_direccion'] ?? ''),
+            ),
+            'lineas' => $lineas,
+        );
     }
 
     private static function nodo($doc, $padre, $nombre, $valor = null)

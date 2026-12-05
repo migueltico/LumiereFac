@@ -726,6 +726,51 @@ class facturacionController extends view
         echo $xml;
     }
 
+    public function xmlFacturaDatos()
+    {
+        if (!$this->puedeFacturacion('historial_diario_modulo')) {
+            $this->denegarFacturacion('No tenés permiso para ver XML de facturas.');
+            return;
+        }
+        $fac = (int) ($_GET['fac'] ?? 0);
+        $datos = xmlFac::datosFormulario($fac);
+        $xml = xmlFac::generar($fac);
+        if ($datos === null || $xml === null) {
+            http_response_code(404);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'La factura no existe.'));
+            return;
+        }
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('ok' => true, 'datos' => $datos, 'xml' => $xml));
+    }
+
+    public function xmlFacturaPreview()
+    {
+        if (!$this->puedeFacturacion('historial_diario_modulo')) {
+            $this->denegarFacturacion('No tenés permiso para generar XML de facturas.');
+            return;
+        }
+        $payload = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($payload)) {
+            http_response_code(400);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'Datos XML inválidos.'));
+            return;
+        }
+        $fac = (int) ($payload['fac'] ?? 0);
+        $form = isset($payload['datos']) && is_array($payload['datos']) ? $payload['datos'] : array();
+        $xml = xmlFac::generar($fac, $form);
+        if ($xml === null) {
+            http_response_code(404);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'La factura no existe.'));
+            return;
+        }
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('ok' => true, 'xml' => $xml));
+    }
+
     public function devolucion()
     {
         if (!$this->puedeFacturacion('Apartados_cancelar')) {

@@ -48,9 +48,9 @@
                             <i class="bi bi-upc-scan"></i> Completar SINPE
                         </button>
                     <?php endif; ?>
-                    <a class="btn btn-sm btn-outline-secondary" href="/facturacion/xmlFactura?fac=<?= (int) $factura['consecutivo'] ?>" target="_blank" rel="noopener" title="Descargar estructura XML preliminar v4.4 (borrador, sin firma ni envío a Hacienda)">
-                        <i class="bi bi-file-earmark-code"></i> XML
-                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-secondary xmlFacturaBtn" data-fac="<?= (int) $factura['consecutivo'] ?>" title="Ver y editar XML de la factura">
+                            <i class="bi bi-file-earmark-code"></i> XML
+                        </button>
                     <button type="button" class="btn btn-sm btn-outline-primary verDetalleFactura">
                         <i class="bi bi-eye"></i> Ver detalle
                     </button>

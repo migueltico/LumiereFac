@@ -4374,3 +4374,142 @@ $("#bodyContent").on("change", "#reportTypeSelect", function (e) {
     $(document).on('mouseleave focusout', '.caja-alerta-dato', ocultarTooltipCaja);
     $(window).on('scroll', ocultarTooltipCaja);
 })();
+
+/* --------------------------------------------------------------------------
+ * Visor/editor XML de factura (reimpresión e historial)
+ * ------------------------------------------------------------------------ */
+let xmlFacturaActual = "";
+let xmlFacturaTimer = null;
+let xmlFacturaNumero = "";
+
+function xmlFacturaCampoValor(input) {
+    return input ? String(input.value || "") : "";
+}
+
+function xmlFacturaRecogerDatos() {
+    const datos = { factura: {}, emisor: {}, receptor: {}, lineas: [] };
+    document.querySelectorAll("#xmlFacturaModal .xml-input").forEach(function (input) {
+        const grupo = input.dataset.group;
+        const campo = input.dataset.field;
+        if (!datos[grupo]) datos[grupo] = {};
+        datos[grupo][campo] = input.value;
+    });
+    document.querySelectorAll("#xmlFacturaLineas tr").forEach(function (fila) {
+        const linea = {};
+        fila.querySelectorAll(".xml-line-input").forEach(function (input) {
+            linea[input.dataset.field] = input.value;
+        });
+        datos.lineas.push(linea);
+    });
+    return datos;
+}
+
+function xmlFacturaRenderLineas(lineas) {
+    const cuerpo = document.getElementById("xmlFacturaLineas");
+    if (!cuerpo) return;
+    cuerpo.innerHTML = (lineas || []).map(function (linea, index) {
+        const campos = [
+            ["cabys", linea.cabys, "13 dígitos"],
+            ["codigo", linea.codigo, "Código"],
+            ["detalle", linea.detalle, "Descripción"],
+            ["cantidad", linea.cantidad, "1"],
+            ["unidad", linea.unidad || "Unid", "Unid"],
+            ["precio", linea.precio, "0.00"],
+            ["descuento", linea.descuento, "0"],
+            ["iva", linea.iva, "13"],
+        ];
+        return "<tr>" + campos.map(function (campo) {
+            return '<td><input type="text" class="form-control xml-line-input" data-index="' + index + '" data-field="' + campo[0] + '" value="' + escapeHtml(campo[1] || "") + '" placeholder="' + campo[2] + '"></td>';
+        }).join("") + "</tr>";
+    }).join("");
+}
+
+function xmlFacturaPintar(datos, xml) {
+    document.querySelectorAll("#xmlFacturaModal .xml-input").forEach(function (input) {
+        const valor = datos?.[input.dataset.group]?.[input.dataset.field];
+        input.value = valor == null ? "" : String(valor);
+    });
+    xmlFacturaRenderLineas(datos?.lineas || []);
+    xmlFacturaActual = xml || "";
+    const preview = document.getElementById("xmlFacturaPreview");
+    if (preview) preview.textContent = xmlFacturaActual;
+}
+
+async function xmlFacturaActualizarPreview() {
+    if (!xmlFacturaNumero) return;
+    const status = document.getElementById("xmlFacturaStatus");
+    if (status) status.textContent = "Generando XML…";
+    const token = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    try {
+        const respuesta = await fetch("/facturacion/xmlFacturaPreview", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
+            body: JSON.stringify({ fac: xmlFacturaNumero, datos: xmlFacturaRecogerDatos() }),
+        });
+        const json = await respuesta.json();
+        if (!respuesta.ok || !json.ok) throw new Error(json.msg || "No se pudo generar el XML.");
+        xmlFacturaActual = json.xml || "";
+        const preview = document.getElementById("xmlFacturaPreview");
+        if (preview) preview.textContent = xmlFacturaActual;
+        if (status) status.textContent = "";
+    } catch (error) {
+        if (status) status.textContent = error.message;
+    }
+}
+
+function xmlFacturaProgramarPreview() {
+    clearTimeout(xmlFacturaTimer);
+    xmlFacturaTimer = setTimeout(xmlFacturaActualizarPreview, 350);
+}
+
+$(document).on("click", ".xmlFacturaBtn", async function () {
+    const fac = this.dataset.fac || "";
+    xmlFacturaNumero = fac;
+    const modal = $("#xmlFacturaModal");
+    const status = document.getElementById("xmlFacturaStatus");
+    document.getElementById("xmlFacturaNumero").textContent = "#" + fac;
+    document.getElementById("xmlFacturaPreview").textContent = "Cargando…";
+    if (status) status.textContent = "";
+    modal.modal("show");
+    try {
+        const respuesta = await fetch("/facturacion/xmlFacturaDatos?fac=" + encodeURIComponent(fac));
+        const json = await respuesta.json();
+        if (!respuesta.ok || !json.ok) throw new Error(json.msg || "No se pudo cargar la factura.");
+        xmlFacturaPintar(json.datos, json.xml);
+    } catch (error) {
+        document.getElementById("xmlFacturaPreview").textContent = error.message;
+    }
+});
+
+$(document).on("input change", "#xmlFacturaModal .xml-input, #xmlFacturaLineas .xml-line-input", xmlFacturaProgramarPreview);
+
+$(document).on("click", "#xmlFacturaCopiar", async function () {
+    if (!xmlFacturaActual) return;
+    try {
+        await navigator.clipboard.writeText(xmlFacturaActual);
+        const status = document.getElementById("xmlFacturaStatus");
+        if (status) status.textContent = "XML copiado.";
+        setTimeout(function () { if (status) status.textContent = ""; }, 1800);
+    } catch (error) {
+        const status = document.getElementById("xmlFacturaStatus");
+        if (status) status.textContent = "No se pudo copiar.";
+    }
+});
+
+$(document).on("click", "#xmlFacturaDescargar", function () {
+    if (!xmlFacturaActual) return;
+    const blob = new Blob([xmlFacturaActual], { type: "application/xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "factura-" + xmlFacturaNumero + "-v4.4.xml";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+});
+
+$(document).on("hidden.bs.modal", "#xmlFacturaModal", function () {
+    clearTimeout(xmlFacturaTimer);
+    xmlFacturaNumero = "";
+});
