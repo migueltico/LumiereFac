@@ -41,9 +41,11 @@ $migraciones = array(
     'hacienda_email_auto' => 'sql/2026-12-04_hacienda-email-auto.sql',
     'hacienda_barrio' => 'sql/2026-12-04_hacienda-config-barrio.sql',
     'hacienda_envio' => 'sql/2026-12-05_hacienda-envio.sql',
+    'facturas_procesadas' => 'sql/2026-12-05_facturas-procesadas.sql',
     'notas_iva' => 'sql/2026-12-05_notas-iva.sql',
     'xml_defaults' => 'sql/2026-12-05_xml-defaults.sql',
     'procesadas_historial' => 'sql/2026-12-05_procesadas-historial.sql',
+    'cr_ubicaciones' => 'sql/2026-12-05_cr_ubicaciones.sql',
 );
 
 if ($only) {
