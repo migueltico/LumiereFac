@@ -1440,31 +1440,56 @@ class facturacionModel
     /**
      * Historial de facturas paginado, respetando el alcance por rol.
      */
-    public static function marcarFacturaProcesada($fac, $usuarioId = 0)
+    public static function marcarFacturaProcesada($fac, $usuarioId = 0, $accion = null)
     {
         $fac = (int) $fac;
         if ($fac <= 0) return array('error' => true, 'msg' => 'Factura inválida.');
+        $accion = in_array($accion, array('marcar', 'desmarcar'), true) ? $accion : null;
         $con = new conexion();
-        $update = $con->SRQ(
-            "UPDATE facturas
-             SET procesada = 1,
-                 procesada_el = COALESCE(procesada_el, NOW()),
-                 procesada_por = COALESCE(procesada_por, :usuario)
-             WHERE consecutivo = :fac",
-            array(':fac' => $fac, ':usuario' => (int) $usuarioId)
-        );
-        $row = $con->SQR_ONEROW_PARAMS(
-            "SELECT procesada, DATE_FORMAT(procesada_el, '%d-%m-%Y %h:%i %p') AS procesada_fecha
-             FROM facturas WHERE consecutivo = :fac LIMIT 1",
-            array(':fac' => $fac)
-        );
-        if (empty($row['data'])) return array('error' => true, 'msg' => 'La factura no existe.');
-        $procesada = (int) ($row['data']['procesada'] ?? 0);
-        return array(
-            'error' => '00000',
-            'procesada' => $procesada,
-            'procesada_fecha' => (string) ($row['data']['procesada_fecha'] ?? ''),
-        );
+        $tx = $con->beginTransaction();
+        try {
+            $row = $con->SQR_ONEROW_PARAMS(
+                "SELECT procesada FROM facturas WHERE consecutivo = :fac LIMIT 1 FOR UPDATE",
+                array(':fac' => $fac)
+            );
+            if (empty($row['data'])) throw new \RuntimeException('La factura no existe.');
+            $actual = (int) ($row['data']['procesada'] ?? 0) === 1;
+            if ($accion === null) $accion = $actual ? 'desmarcar' : 'marcar';
+            $nueva = $accion === 'marcar';
+            $update = $con->SQ(
+                "UPDATE facturas
+                 SET procesada = :procesada,
+                     procesada_el = :procesada_el,
+                     procesada_por = :procesada_por
+                 WHERE consecutivo = :fac",
+                array(
+                    ':procesada' => $nueva ? 1 : 0,
+                    ':procesada_el' => $nueva ? date('Y-m-d H:i:s') : null,
+                    ':procesada_por' => $nueva ? (int) $usuarioId : null,
+                    ':fac' => $fac,
+                )
+            );
+            $log = $con->SQ(
+                "INSERT INTO facturas_procesadas_historial (idfactura, accion, fecha, idusuario)
+                 VALUES (:fac, :accion, NOW(), :usuario)",
+                array(':fac' => $fac, ':accion' => $nueva ? 'procesada' : 'desmarcada', ':usuario' => (int) $usuarioId)
+            );
+            $fecha = $con->SQR_ONEROW_PARAMS(
+                "SELECT DATE_FORMAT(procesada_el, '%d-%m-%Y %h:%i %p') AS procesada_fecha
+                 FROM facturas WHERE consecutivo = :fac LIMIT 1",
+                array(':fac' => $fac)
+            );
+            if ($tx) $con->commit();
+            return array(
+                'error' => '00000',
+                'procesada' => $nueva ? 1 : 0,
+                'accion' => $accion,
+                'procesada_fecha' => $nueva ? (string) ($fecha['data']['procesada_fecha'] ?? '') : '',
+            );
+        } catch (\Throwable $e) {
+            if ($tx) $con->rollBack();
+            return array('error' => true, 'msg' => $e->getMessage());
+        }
     }
 
     public static function getHistorialDiarioPaginado($start, $end, $busqueda = '', $tipo = 0, $limit = 20, $offset = 0)

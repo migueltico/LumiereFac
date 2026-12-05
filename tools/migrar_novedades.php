@@ -43,6 +43,7 @@ $migraciones = array(
     'hacienda_envio' => 'sql/2026-12-05_hacienda-envio.sql',
     'notas_iva' => 'sql/2026-12-05_notas-iva.sql',
     'xml_defaults' => 'sql/2026-12-05_xml-defaults.sql',
+    'procesadas_historial' => 'sql/2026-12-05_procesadas-historial.sql',
 );
 
 if ($only) {

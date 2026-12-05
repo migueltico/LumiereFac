@@ -354,7 +354,8 @@ class facturacionController extends view
             return;
         }
         $fac = (int) ($_POST['fac'] ?? 0);
-        $result = fac::marcarFacturaProcesada($fac, (int) ($_SESSION['id'] ?? 0));
+        $accion = isset($_POST['accion']) ? (string) $_POST['accion'] : null;
+        $result = fac::marcarFacturaProcesada($fac, (int) ($_SESSION['id'] ?? 0), $accion);
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode($result);
     }

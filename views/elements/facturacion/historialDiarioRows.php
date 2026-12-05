@@ -52,7 +52,7 @@
                             <i class="bi bi-upc-scan"></i> Completar SINPE
                         </button>
                     <?php endif; ?>
-                    <button type="button" class="btn btn-sm <?= $procesada ? 'btn-success' : 'btn-outline-success' ?> marcarProcesadaBtn" data-fac="<?= (int) $factura['consecutivo'] ?>" data-procesada="<?= $procesada ? '1' : '0' ?>" <?= $procesada ? 'disabled' : '' ?> title="Marcar esta factura como procesada">
+                    <button type="button" class="btn btn-sm <?= $procesada ? 'btn-success' : 'btn-outline-success' ?> marcarProcesadaBtn" data-fac="<?= (int) $factura['consecutivo'] ?>" data-procesada="<?= $procesada ? '1' : '0' ?>" title="<?= $procesada ? 'Quitar marca de procesada' : 'Marcar esta factura como procesada' ?>">
                             <i class="bi bi-check2-circle"></i> <?= $procesada ? 'Procesada' : 'Marcar procesada' ?>
                         </button>
                         <button type="button" class="btn btn-sm btn-outline-secondary xmlFacturaBtn" data-fac="<?= (int) $factura['consecutivo'] ?>" title="Ver y editar XML de la factura">
