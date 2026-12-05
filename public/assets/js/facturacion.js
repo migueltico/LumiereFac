@@ -940,20 +940,25 @@ function validarStockAntesDeFacturar() {
 		const fila = $(this);
 		const cantidad = parseInt(fila.find(".cantInputFact").val(), 10) || 0;
 		const stock = parseInt(String(fila.children().eq(5).text()).replace(/[^0-9-]/g, ""), 10);
-		const codigo = String(fila.children().eq(0).text() || "").trim();
+		const codigo = String(fila.children().eq(0).data("codigo") || fila.children().eq(0).text() || "").trim();
 		const descripcion = String(fila.children().eq(1).text() || "").trim();
+		const id = String(fila.children().eq(0).data("id") || "").trim();
 		const nombre = codigo + (descripcion ? " - " + descripcion : "");
 		if (!Number.isFinite(stock) || stock <= 0) {
-			problemas.push(`<li><strong>${escapeHtml(nombre)}</strong>: no tiene stock disponible (stock: ${Number.isFinite(stock) ? stock : 0}).</li>`);
+			problemas.push({ id: id, codigo: codigo, descripcion: descripcion, stock: Number.isFinite(stock) ? stock : 0, cantidad: cantidad, texto: `<li><strong>${escapeHtml(nombre)}</strong>: no tiene stock disponible (stock: ${Number.isFinite(stock) ? stock : 0}).</li>` });
 		} else if (cantidad > stock) {
-			problemas.push(`<li><strong>${escapeHtml(nombre)}</strong>: pedís ${cantidad} pero solo hay ${stock}.</li>`);
+			problemas.push({ id: id, codigo: codigo, descripcion: descripcion, stock: stock, cantidad: cantidad, texto: `<li><strong>${escapeHtml(nombre)}</strong>: pedís ${cantidad} pero solo hay ${stock}.</li>` });
 		}
 	});
 	if (problemas.length === 0) return true;
+	// Si el usuario puede agregar stock, llevar directo al modal del primer problema.
+	if (typeof window.facStockAbrirModal === "function" && problemas[0].id) {
+		if (window.facStockAbrirModal(problemas[0])) return false;
+	}
 	Swal.fire({
 		position: "top",
 		title: "No se puede facturar",
-		html: `<div style="text-align:left"><p class="mb-2">Revisá estos productos antes de continuar:</p><ul class="mb-2 pl-3">${problemas.join("")}</ul><small>Actualizá el inventario o quitá esos productos de la factura.</small></div>`,
+		html: `<div style="text-align:left"><p class="mb-2">Revisá estos productos antes de continuar:</p><ul class="mb-2 pl-3">${problemas.map(function (p) { return p.texto; }).join("")}</ul><small>Actualizá el inventario o quitá esos productos de la factura.</small></div>`,
 		icon: "warning",
 		confirmButtonText: "Entendido",
 	});
@@ -1124,6 +1129,7 @@ $("#bodyContent").on("click", "#group_type_fac .tipo-opcion", function (e) {
 });
 
 function resetFactScreen() {
+	if (typeof window.facBorradorLimpiar === "function") window.facBorradorLimpiar();
 	localStorage.removeItem("saldo");
 	localStorage.removeItem("ofertas");
 	localStorage.setItem("fac_active_btn", 0);
@@ -2135,12 +2141,23 @@ async function getProductFact(e) {
 		if (resp.data !== false) {
 			let data = resp.data;
 			if (data.stock <= 0) {
-				Swal.fire({
+				const opcionesStock = {
 					position: "top",
 					title: "No se puede agregar: sin stock",
 					html: `El producto <strong>${escapeHtml(data.codigo)} - ${escapeHtml(data.descripcion_short || data.descripcion || "")}</strong> tiene stock <strong>${escapeHtml(data.stock)}</strong>.<br>Actualizá el inventario antes de facturarlo.`,
 					icon: "error",
 					confirmButtonText: "OK",
+				};
+				if (document.getElementById("facStockModal") && typeof window.facStockAbrirModal === "function") {
+					opcionesStock.showDenyButton = true;
+					opcionesStock.denyButtonText = "Agregar stock";
+					opcionesStock.showCancelButton = true;
+					opcionesStock.cancelButtonText = "Cerrar";
+				}
+				Swal.fire(opcionesStock).then(function (resultado) {
+					if (resultado.isDenied && typeof window.facStockAbrirModal === "function") {
+						window.facStockAbrirModal({ id: data.idproducto, codigo: data.codigo, descripcion: data.descripcion_short || data.descripcion || "", stock: data.stock });
+					}
 				});
 				return;
 			}
@@ -2735,12 +2752,23 @@ $("#bodyContent").on("click", ".codeToAddInputSearchCard", function (e) {
 	const codigo = card ? card.dataset.codebar : this.dataset.codebar;
 	const stock = card ? Number(card.dataset.stock) : NaN;
 	if (!Number.isNaN(stock) && stock <= 0) {
-		Swal.fire({
+		const opcionesStock = {
 			position: "top",
 			title: "No se puede agregar: sin stock",
 			html: `El producto <strong>${escapeHtml(codigo)} - ${escapeHtml(card?.dataset.desc || "")}</strong> tiene stock <strong>${stock}</strong>.<br>Actualizá el inventario antes de facturarlo.`,
 			icon: "error",
 			confirmButtonText: "OK",
+		};
+		if (document.getElementById("facStockModal") && typeof window.facStockAbrirModal === "function") {
+			opcionesStock.showDenyButton = true;
+			opcionesStock.denyButtonText = "Agregar stock";
+			opcionesStock.showCancelButton = true;
+			opcionesStock.cancelButtonText = "Cerrar";
+		}
+		Swal.fire(opcionesStock).then(function (resultado) {
+			if (resultado.isDenied && typeof window.facStockAbrirModal === "function") {
+				window.facStockAbrirModal({ id: card?.dataset.id, codigo: codigo, descripcion: card?.dataset.desc || "", stock: stock });
+			}
 		});
 		return;
 	}
@@ -2889,7 +2917,7 @@ function SearchProductModalFact(toSearch, page) {
 				let url = el.image_url.split(",");
 				const sinStock = Number(el.stock) <= 0;
 				let producto = `    <div class="col-6 ">
-                                        <div class="card mb-3 codeToAddInputSearchCard ${sinStock ? "producto-sin-stock" : "producto-con-stock"}" style="width: 100%;" data-codebar="${escapeHtml(el.codigo)}" data-stock="${Number(el.stock) || 0}" data-desc="${escapeHtml(el.descripcion_short || el.descripcion || "")}">
+                                        <div class="card mb-3 codeToAddInputSearchCard ${sinStock ? "producto-sin-stock" : "producto-con-stock"}" style="width: 100%;" data-codebar="${escapeHtml(el.codigo)}" data-id="${Number(el.idproducto) || 0}" data-stock="${Number(el.stock) || 0}" data-desc="${escapeHtml(el.descripcion_short || el.descripcion || "")}">
                                         <div class="row no-gutters">
                                             <div class="col-md-4 cardImgBody">
                                             <img src="${

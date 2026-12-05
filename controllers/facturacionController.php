@@ -792,6 +792,15 @@ class facturacionController extends view
         }
         $data = json_decode(file_get_contents("php://input"), true);
         $result = fac::setDevolucion($data);
+        if (empty($result['estado'])) {
+            admin::saveLog(
+                'Error',
+                'Facturacion',
+                'Devolución rechazada para la factura #' . (int) ($data['fac'] ?? 0) . ': ' . (string) ($result['error'] ?? 'No se pudo aplicar la devolución.'),
+                json_encode($data),
+                (int) ($_SESSION['id'] ?? 0)
+            );
+        }
         if (!empty($result['estado'])) {
             cache::clear();
             // La devolución sigue siendo la operación principal. La nota es un

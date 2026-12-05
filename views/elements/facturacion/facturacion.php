@@ -217,6 +217,30 @@
             </div>
         </div>
     </div>
+    <?php if (array_key_exists("stock_agregar", $_SESSION['permisos'])) : ?>
+        <div class="modal fade" id="facStockModal" tabindex="-1" role="dialog" aria-labelledby="facStockModalTitulo" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="facStockModalTitulo">Agregar stock</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-2">Producto: <strong id="facStockProductoNombre">—</strong></p>
+                        <p class="mb-3">Stock actual: <strong id="facStockActual">0</strong></p>
+                        <input type="hidden" id="facStockProductoId" value="">
+                        <label for="facStockCantidad">Cantidad que se agregará al inventario</label>
+                        <input type="number" min="1" step="1" class="form-control" id="facStockCantidad" value="1">
+                        <div class="text-danger small mt-2 d-none" id="facStockError"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" id="facStockGuardar"><i class="bi bi-plus-circle"></i> Agregar stock</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
     <?php include_once(self::modal('modalSearchProductFact')) ?>
     <?php include_once(self::modal('modalSearchFac')) ?>
     <?php include_once(self::modal('modalSearchClient')) ?>

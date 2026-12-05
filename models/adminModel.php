@@ -313,7 +313,8 @@ class adminModel
             'stock insuficiente', 'no tiene stock', 'sin stock', 'stock disponible', 'el precio', 'el iva', 'descuento', 'abono revertido',
             'monto abonado', 'saldo', 'mayor a cero', 'excede', 'error al logear',
             'no existe', 'no coincide', 'no está permitido', 'no esta permitido',
-            'inválid', 'invalid', 'vencid', 'permiso', 'sin caja', 'no podés facturar', 'no puedes facturar'
+            'inválid', 'invalid', 'vencid', 'permiso', 'sin caja', 'no podés facturar', 'no puedes facturar',
+            'devolución rechazada', 'no se puede devolver', 'plazo', 'supera lo facturado', 'no es un apartado', 'ya no tiene saldo'
         );
         foreach ($validacion as $patron) {
             if (strpos($texto, $patron) !== false) return 'validacion';
