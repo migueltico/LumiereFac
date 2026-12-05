@@ -1,45 +1,50 @@
-<div class="col-lg-8 col-md-8 col-sm-12">
-    <div class="card mb-5 shadow ">
-        <div class="card-header">
-            <h4>Impresion de etiquetas</h4>
+<div class="labels-hub">
+    <div class="labels-head">
+        <div>
+            <span class="labels-eyebrow"><i class="bi bi-tags"></i> Inventario</span>
+            <h3>Impresión de etiquetas</h3>
+            <p>Buscá un producto, agregalo a la cola y generá las etiquetas.</p>
+        </div>
+        <div class="labels-head-actions">
+            <button type="button" class="btn btn-outline-secondary" id="newQueque"><i class="bi bi-trash3"></i> Limpiar cola</button>
+            <button type="button" class="btn btn-primary" id="makePdfPrint"><i class="bi bi-printer"></i> Generar PDF</button>
+        </div>
+    </div>
 
-
-            <a href="#" id="newQueque" class="btn btn-primary btn-sm" data-toggle="tooltip" data-placement="bottom" title="Nueva Cola de impresion">Nueva Cola de impresion</a>
-            <a href="#" id="loadDataProduct" class="btn btn-info btn-sm" data-toggle="tooltip" data-placement="bottom" title="Gargar Productos seleccionados">Gargar Productos seleccionados</a>
-            <a href="#" id="makePdfPrint" class="btn btn-info btn-sm" data-toggle="tooltip" data-placement="bottom" title="Generar PDF">Generar PDF</a>
-            <!-- <a href="/reportes/etiquetas" id="makePdfPrint1" class="btn btn-info btn-sm" data-toggle="tooltip" data-placement="bottom" title="Generar PDF">Generar PDF</a> -->
-            <!-- <div class="row">
-            <div class="input-group mb-3 col-lg-6 col-md-8 col-sm-12 mt-3">
-                <input type="text" autocomplete="off" class="form-control" id="clientes_Search" placeholder="Buscar Cliente">
-                <div class="input-group-append">
+    <div class="labels-grid">
+        <section class="labels-card labels-search-card">
+            <div class="labels-card-head">
+                <div><span class="labels-card-icon"><i class="bi bi-search"></i></span><div><h6>Buscar producto</h6><small>Por descripción, código, marca o estilo.</small></div></div>
+            </div>
+            <div class="labels-card-body">
+                <div class="labels-search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="labelProductSearch" autocomplete="off" class="form-control" placeholder="Ej. blusa, código o marca">
+                    <button type="button" class="btn btn-primary" id="labelProductSearchBtn">Buscar</button>
+                </div>
+                <div id="labelProductResults" class="labels-results">
+                    <div class="labels-empty"><i class="bi bi-search"></i><span>Buscá un producto para agregarlo a la cola.</span></div>
                 </div>
             </div>
-        </div> -->
-        </div>
-        <div class="card-body loadTable">
+        </section>
 
-            <div class="table-responsive">
-                <div class="urlPagination" data-url="/inventario/refresh/producttable">
-                </div>
-                <table class="table sort" id="sortable">
-                    <thead>
-                        <tr>
-                            <th data-type="1" data-inner="0" scope="col" style="text-align: left;">Codigo</th>
-                            <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Producto</th>
-                            <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Estilo</th>
-                            <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Talla</th>
-                            <th data-type="0" data-inner="0" scope="col" style="text-align: left;">Cant. Etiquetas</th>
-                        </tr>
-                    </thead>
-                    <tbody data-sorts="DESC" id="tbodyPrint">
-                       
-                    </tbody>
-                </table>
+        <section class="labels-card labels-queue-card">
+            <div class="labels-card-head">
+                <div><span class="labels-card-icon"><i class="bi bi-list-check"></i></span><div><h6>Cola de impresión</h6><small id="labelQueueCount">0 productos</small></div></div>
             </div>
-
-
-
-        </div>
-
+            <div class="labels-card-body">
+                <div class="table-responsive">
+                    <table class="table labels-table mb-0">
+                        <thead><tr><th>Código</th><th>Producto</th><th>Estilo</th><th>Talla</th><th class="text-center">Cantidad</th><th></th></tr></thead>
+                        <tbody id="tbodyPrint"></tbody>
+                    </table>
+                    <div id="labelQueueEmpty" class="labels-empty"><i class="bi bi-tag"></i><span>La cola está vacía.</span></div>
+                </div>
+            </div>
+        </section>
     </div>
 </div>
+
+<script>
+if (typeof getLocalStoreToPrint === "function") { getLocalStoreToPrint(); }
+</script>

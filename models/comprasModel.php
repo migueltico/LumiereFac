@@ -150,7 +150,10 @@ class comprasModel
         $fecha = trim((string) ($entrada['fecha'] ?? ''));
         $observaciones = trim((string) ($entrada['observaciones'] ?? ''));
         $requestId = trim((string) ($entrada['request_id'] ?? ''));
-        $conIva = !empty($entrada['con_iva']);
+        $modoIva = (string) ($entrada['modo_iva'] ?? '');
+        if (!in_array($modoIva, array('incluido', 'agregado', 'sin_iva'), true)) {
+            $modoIva = !empty($entrada['con_iva']) ? 'incluido' : 'sin_iva';
+        }
         $idsucursal = (int) ($_SESSION['idsucursal'] ?? 1);
 
         $fechaObj = \DateTime::createFromFormat('Y-m-d', $fecha);
@@ -228,11 +231,24 @@ class comprasModel
                     'costo' => $costo,
                     'total' => $subtotalLinea,
                     'actualiza' => $actualiza,
+                    'stock' => (int) ($producto['data']['stock'] ?? 0),
                 );
             }
 
-            $subtotal = $conIva ? round($total / 1.13, 2) : $total;
-            $impuesto = $conIva ? round($total - $subtotal, 2) : 0.00;
+            $bruto = $total;
+            if ($modoIva === 'incluido') {
+                $subtotal = round($bruto / 1.13, 2);
+                $impuesto = round($bruto - $subtotal, 2);
+                $total = $bruto;
+            } elseif ($modoIva === 'agregado') {
+                $subtotal = round($bruto, 2);
+                $impuesto = round($bruto * 0.13, 2);
+                $total = round($bruto + $impuesto, 2);
+            } else {
+                $subtotal = round($bruto, 2);
+                $impuesto = 0.00;
+                $total = round($bruto, 2);
+            }
             $idusuario = (int) ($_SESSION['id'] ?? 0);
             $insertar = $con->SQ(
                 "INSERT INTO compras
@@ -259,7 +275,8 @@ class comprasModel
             $idcompra = (int) $con->con->lastInsertId();
 
             foreach ($normalizados as $item) {
-                $stockAnterior = (int) ($producto['data']['stock'] ?? 0);
+                $stockAnterior = (int) ($item['stock'] ?? 0);
+                $costoNeto = $modoIva === 'incluido' ? round($item['costo'] / 1.13, 2) : $item['costo'];
                 $actualizar = $con->SQ(
                     "UPDATE producto
                      SET stock = stock + :cantidad,
@@ -268,7 +285,7 @@ class comprasModel
                     array(
                         ':cantidad' => $item['cantidad'],
                         ':actualiza_costo' => $item['actualiza'],
-                        ':costo' => $item['costo'],
+                        ':costo' => $costoNeto,
                         ':id' => $item['idproducto'],
                     )
                 );
@@ -283,7 +300,7 @@ class comprasModel
                         ':cantidad' => $item['cantidad'],
                         ':anterior' => $stockAnterior,
                         ':nuevo' => $stockAnterior + $item['cantidad'],
-                        ':costo' => $item['costo'],
+                        ':costo' => $costoNeto,
                         ':usuario' => $idusuario,
                     )
                 );

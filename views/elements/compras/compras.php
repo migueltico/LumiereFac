@@ -71,7 +71,14 @@ $proveedores = $proveedores ?? array();
                     </label>
                     <label class="compras-campo"><span>N° factura proveedor</span><input type="text" class="form-control form-control-sm" id="compraNumeroFactura" maxlength="60" placeholder="Opcional"></label>
                     <label class="compras-campo"><span>Fecha</span><input type="date" class="form-control form-control-sm" id="compraFecha" value="<?= date('Y-m-d') ?>"></label>
-                    <label class="compras-campo"><span>IVA incluido</span><span class="compras-check"><input type="checkbox" id="compraConIva" checked> Calcular IVA 13%</span></label>
+                    <label class="compras-campo compras-campo-iva">
+                        <span>Tratamiento del IVA</span>
+                        <select class="form-control form-control-sm" id="compraModoIva">
+                            <option value="incluido" selected>El costo ya incluye IVA (13%)</option>
+                            <option value="agregado">Agregar IVA al costo (13%)</option>
+                            <option value="sin_iva">Sin IVA</option>
+                        </select>
+                    </label>
                 </div>
 
                 <div class="compra-buscador">

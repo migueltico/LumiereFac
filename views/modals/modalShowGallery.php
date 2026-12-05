@@ -1,8 +1,12 @@
-<div class="modal fade" id="galleryShow" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
+<div class="modal fade gallery-modal" id="galleryShow" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 id="galleryShowTitle"  class="modal-title">Modal title</h5>
+                <div>
+                    <span class="product-eyebrow">Imágenes del producto</span>
+                    <h5 id="galleryShowTitle" class="modal-title">Producto</h5>
+                    <small class="gallery-counter" id="galleryShowCount"></small>
+                </div>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>

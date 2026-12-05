@@ -153,7 +153,7 @@
             <aside class="product-form-side">
               <section class="product-form-section product-tax-section">
                 <div class="product-section-head">
-                  <div><span class="product-section-icon"><i class="bi bi-percent"></i></span><div><h6>Impuestos y CABYS</h6><small>Datos fiscales para Hacienda.</small></div></div>
+                  <div><span class="product-section-icon"><i class="bi bi-percent"></i></span><div><h6>Impuestos y CABYS</h6><small>Opcional, para facturación electrónica.</small></div></div>
                 </div>
                 <div class="product-tax-block">
                   <label class="product-switch-row">
@@ -171,9 +171,9 @@
                     </div>
                   </label>
                   <label class="product-field">
-                    <span>Código CABYS</span>
+                    <span>Código CABYS <small>(opcional)</small></span>
                     <input type="text" id="addProduct_cabys" name="cabys" maxlength="13" inputmode="numeric" class="form-control" placeholder="13 dígitos">
-                    <small>Se valida contra Hacienda al guardar. Es obligatorio para facturar.</small>
+                    <small>Opcional. Si facturás electrónicamente, asigná el código que corresponda; si no, podés dejarlo vacío.</small>
                   </label>
                 </div>
               </section>

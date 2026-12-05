@@ -47,10 +47,10 @@ $maxpage = @$paginationInfo['paginacion']['paginas'];
         <?php $newDate = date("d-M-y", strtotime($product["ultima_modificacion"])); ?>
         <tr class="TrRow">
           <td scope="row" style="text-align: center;"><?= $product["idproducto"] ?></td>
-          <td scope="row" style="text-align: center;">
-            <div id="imgsf-<?= $product["idproducto"] ?>" class="tooltipimgView imgProductGallery">
+          <td scope="row" class="product-image-cell">
+            <div id="imgsf-<?= $product["idproducto"] ?>" class="tooltipimgView imgProductGallery productThumb SeeImgProduct" data-urls="<?= htmlspecialchars($product["image_url"], ENT_QUOTES, 'UTF-8') ?>" data-name="<?= htmlspecialchars($product["descripcion"], ENT_QUOTES, 'UTF-8') ?>" data-idProductEdit="<?= $product["idproducto"] ?>" role="button" tabindex="0" title="Ver imágenes">
               <?php if ($urls[0] !== '') : ?>
-                <img src="<?= $urls[0] ?>">
+                <img src="<?= htmlspecialchars($urls[0], ENT_QUOTES, 'UTF-8') ?>">
               <?php else : ?>
                 <img src="/public/assets/img/not-found.png">
               <?php endif; ?>
@@ -83,9 +83,7 @@ $maxpage = @$paginationInfo['paginacion']['paginas'];
           <td scope="row">
             <div class="btn-group Editbuttons" aria-label="Grupo edicion">
               <button type="button" class="btn btn-success EditProductBtn" data-toggle="modal" data-target="#EditProduct" data-idProductEdit='<?= $product["idproducto"] ?>'><?= $icons['edit'] ?></button>
-              <button type="button" class="btn btn-primary pl-3 pr-3 SeeImgProduct" data-urls="<?= $product["image_url"] ?>" data-toggle="modal" data-target="#galleryShow" data-name="<?= $product["descripcion"] ?>" data-idProductEdit='<?= $product["idproducto"] ?>'><?= $icons['eye'] ?></button>
               <button type="button" class="btn btn-outline-secondary pl-3 pr-3 ViewProductBtn" data-idproductedit='<?= $product["idproducto"] ?>' title="Ver detalle"><i class="bi bi-info-circle"></i></button>
-              <button type="button" class="btn btn-info pl-3 pr-3 printToast" data-precio="<?= $product["precio_venta"] ?>" data-name="<?= $product["descripcion"] ?>" data-talla="<?= $product["talla"] ?>" data-estilo="<?= $product["estilo"] ?>" data-idProduct='<?= $product["codigo"] ?>'><?= $icons['print'] ?></button>
               <?php if (array_key_exists("inv_eliminar", $_SESSION['permisos'])) :  ?> 
               <button type="button" class="btn <?=($product["estado"] == 0 ? "btn-primary":"btn-danger") ?> disableProduct" data-estado='<?= $product["estado"] ?>' data-enable='<?= $product["idproducto"] ?>'><?=($product["estado"] == 0 ? $icons['add']:$icons['remove']) ?></button>
               <?php endif;  ?>

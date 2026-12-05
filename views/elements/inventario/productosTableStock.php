@@ -50,10 +50,10 @@
                 <?php $newDate = date("d-M-y", strtotime($product["ultima_modificacion"])); ?>
                 <tr class="TrRow">
                     <td scope="row" style="text-align: center;"><?= $product["idproducto"] ?></td>
-                    <td scope="row" style="text-align: center;">
-                        <div id="imgsf-<?= $product["idproducto"] ?>" class="tooltipimgView imgProductGallery">
+                    <td scope="row" class="product-image-cell">
+                        <div id="imgsf-<?= $product["idproducto"] ?>" class="tooltipimgView imgProductGallery productThumb SeeImgProduct" data-urls="<?= htmlspecialchars($product["image_url"], ENT_QUOTES, 'UTF-8') ?>" data-name="<?= htmlspecialchars($product["descripcion"], ENT_QUOTES, 'UTF-8') ?>" data-idProductEdit="<?= $product["idproducto"] ?>" role="button" tabindex="0" title="Ver imágenes">
                             <?php if ($urls[0] !== '') : ?>
-                                <img src="<?= $urls[0] ?>">
+                                <img src="<?= htmlspecialchars($urls[0], ENT_QUOTES, 'UTF-8') ?>">
                             <?php else : ?>
                                 <img src="/public/assets/img/not-found.png">
                             <?php endif; ?>

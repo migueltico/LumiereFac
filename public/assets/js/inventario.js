@@ -381,33 +381,43 @@ $('#bodyContent').on("click", "#addProduct .imgContainerChildren span", function
 }) {
     removeItemFromDt(target, '#addProduct')
 })
-//Muestra imagenes
+//Muestra imagenes desde la miniatura de la tabla
+function abrirGaleriaProducto(elemento) {
+    const el = elemento;
+    const idProduct = el.dataset.idproductedit || "";
+    const name = el.dataset.name || "Producto";
+    let urls = (el.dataset.urls || "").split(",").map(function (u) { return u.trim(); }).filter(Boolean);
+    const sinImagenes = urls.length === 0;
+    $('#galleryShow .carousel-inner').html('');
+    $('#galleryShow .carousel-indicators').html('');
+    $('#galleryShow #galleryShowTitle').text(name);
+    $('#galleryShow #galleryShowCount').text((sinImagenes ? "Sin imágenes cargadas" : urls.length + (urls.length === 1 ? " imagen" : " imágenes")) + (idProduct ? " · Código interno #" + idProduct : ""));
+    $('#galleryShow .carousel-control-prev, #galleryShow .carousel-control-next').toggle(!sinImagenes && urls.length > 1);
+    if (sinImagenes) {
+        $('#galleryShow .carousel-inner').append('<div class="carousel-item active"><div class="gallery-empty"><i class="bi bi-images"></i><strong>Sin imágenes cargadas</strong><span>Podés agregar imágenes desde Editar producto.</span></div></div>');
+    }
+    urls.forEach(function (url, i) {
+        const img = `
+        <div class="carousel-item ${i === 0 ? 'active' : ''}">
+            <img src="${escapeHtml(url)}" class="d-block w-100 gallery-image" alt="Imagen de ${escapeHtml(name)}">
+        </div>`;
+        const indicator = `<li data-target="#carouselIndicators" data-slide-to="${i}" class="${i === 0 ? 'active' : ''}"></li>`;
+        $('#galleryShow .carousel-indicators').append(indicator);
+        $('#galleryShow .carousel-inner').append(img);
+    });
+    $('#galleryShow').modal('show');
+}
+
 $('#bodyContent').on("click", ".SeeImgProduct", function (e) {
     e.preventDefault();
-    let urls = e.target.dataset.urls
-    let idProduct = e.target.dataset.idproductedit
-    let name = e.target.dataset.name
-    //  //console.log(idProduct);
-    urls = urls.split(',')
-    $('#galleryShow .carousel-inner').html('')
-    $('#galleryShow .carousel-indicators').html('')
-    $('#galleryShow #galleryShowTitle').text(`# ${idProduct} - ${name}`)
-
-
-    urls.map((url, i) => {
-        let img = `
-        <div class="carousel-item ${(i == 0 ? 'active' : '')}">
-            <img src="${(url == "" ? "/public/assets/img/not-found.png" : url)}" data-interval="1000" class="d-block w-100" alt="Imagen Articulo">
-        </div>
-        `
-        let indicator = `
-                        <li data-target="#carouselIndicators" data-slide-to=""${i}" class="${(i == 0 ? 'active' : '')}"></li>
-        `
-
-        $('#galleryShow .carousel-indicators').append(indicator)
-        $('#galleryShow .carousel-inner').append(img)
-    })
-})
+    abrirGaleriaProducto(this);
+});
+$('#bodyContent').on("keydown", ".SeeImgProduct", function (e) {
+    if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        abrirGaleriaProducto(this);
+    }
+});
 
 $("#bodyContent").on('click', '.btnSaveProductPrice', function (e) {
     saveProductPrice(e)
@@ -1247,9 +1257,95 @@ $("#bodyContent").on("click", '.printToast', function (e) {
         backgroundColor: '#2780e3'
     })
 })
+let labelProductos = [];
+
+function labelEsc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+        return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+    });
+}
+
+function actualizarContadorCola() {
+    const toPrint = JSON.parse(localStorage.getItem("toPrint") || "[]") || [];
+    const count = document.getElementById("labelQueueCount");
+    if (count) count.innerText = toPrint.length + (toPrint.length === 1 ? " producto" : " productos");
+    const empty = document.getElementById("labelQueueEmpty");
+    if (empty) empty.style.display = toPrint.length ? "none" : "flex";
+    const botonImprimir = document.getElementById("makePdfPrint");
+    if (botonImprimir) botonImprimir.disabled = toPrint.length === 0;
+}
+
+function buscarProductoEtiqueta() {
+    const input = document.getElementById("labelProductSearch");
+    const contenedor = document.getElementById("labelProductResults");
+    if (!input || !contenedor) return;
+    const texto = input.value.trim();
+    contenedor.innerHTML = '<div class="labels-empty"><span class="spinner-border spinner-border-sm"></span><span>Buscando productos...</span></div>';
+    const fd = new FormData();
+    fd.append("toSearch", texto);
+    fd.append("initLimit", "1");
+    fd.append("stockFilter", "all");
+    fetch("/facturacion/search/product/ctrlq", { method: "POST", body: fd })
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+            labelProductos = Array.isArray(resp.data) ? resp.data : [];
+            if (!labelProductos.length) {
+                contenedor.innerHTML = '<div class="labels-empty"><i class="bi bi-inbox"></i><span>No se encontraron productos.</span></div>';
+                return;
+            }
+            contenedor.innerHTML = labelProductos.slice(0, 24).map(function (p, i) {
+                const img = (p.image_url || "").split(",")[0];
+                return `<div class="label-result">
+                    <div class="label-result-img">${img ? '<img src="' + labelEsc(img) + '" alt="">' : '<i class="bi bi-image"></i>'}</div>
+                    <div class="label-result-info"><strong>${labelEsc(p.descripcion)}</strong><small>${labelEsc(p.codigo)} · ${labelEsc(p.marca || "Sin marca")} · Stock ${Number(p.stock || 0)}</small></div>
+                    <div class="label-result-price">${Number(p.precio_venta || 0).toLocaleString("es-CR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                    <button type="button" class="btn btn-outline-primary labelAddBtn" data-index="${i}"><i class="bi bi-plus-lg"></i> Agregar</button>
+                </div>`;
+            }).join("");
+        })
+        .catch(function () {
+            contenedor.innerHTML = '<div class="labels-empty"><span>No se pudo buscar productos.</span></div>';
+        });
+}
+
+function agregarEtiquetaProducto(producto) {
+    let toPrint = JSON.parse(localStorage.getItem("toPrint") || "[]") || [];
+    const existente = toPrint.find(function (item) { return String(item.codigo) === String(producto.codigo); });
+    if (existente) {
+        existente.cantidad = Number(existente.cantidad || 1) + 1;
+    } else {
+        toPrint.push({
+            codigo: producto.codigo,
+            producto: producto.descripcion,
+            precio: producto.precio_venta,
+            estilo: producto.estilo || "—",
+            talla: producto.talla || "—",
+            cantidad: 1
+        });
+    }
+    localStorage.setItem("toPrint", JSON.stringify(toPrint));
+    getLocalStoreToPrint();
+}
+
+$("#bodyContent").on("click", "#labelProductSearchBtn", buscarProductoEtiqueta);
+$("#bodyContent").on("keypress", "#labelProductSearch", function (e) {
+    if (e.charCode === 13) { e.preventDefault(); buscarProductoEtiqueta(); }
+});
+$("#bodyContent").on("click", ".labelAddBtn", function () {
+    const producto = labelProductos[Number(this.dataset.index)];
+    if (producto) agregarEtiquetaProducto(producto);
+});
+$("#bodyContent").on("click", ".labelRemoveItem", function () {
+    let toPrint = JSON.parse(localStorage.getItem("toPrint") || "[]") || [];
+    toPrint.splice(Number(this.dataset.index), 1);
+    localStorage.setItem("toPrint", JSON.stringify(toPrint));
+    getLocalStoreToPrint();
+});
+
 $("#bodyContent").on("click", '#newQueque', function (e) {
     localStorage.removeItem('toPrint')
     $("#tbodyPrint").html("")
+    actualizarContadorCola();
 })
 $("#bodyContent").on("change", '.inputPrintCantJson', function (e) {
     let toPrint = localStorage.getItem("toPrint")
@@ -1281,29 +1377,28 @@ $("#bodyContent").on("click", '#makePdfPrint', function (e) {
 })
 
 function getLocalStoreToPrint() {
-    $("#tbodyPrint").html("")
-    let toPrint = localStorage.getItem("toPrint")
-    toPrint = JSON.parse(toPrint)
-    //console.log(toPrint);
-    if (toPrint !== null) {
-        toPrint.map((item, i) => {
-            let row = /*html*/ `
-                    <tr class="TrRow">
-                        <td scope="row">${item.codigo}</td>
-                        <td scope="row">${item.producto}</td>
-                        <td scope="row">${item.estilo}</td>
-                        <td scope="row">${item.talla}</td>
-                        <td scope="row"><input class="inputPrintCantJson" style="width: 45px;" type="number" data-index=" ${i}" name="codigo_${item.codigo}" value="${item.cantidad}"></td>
-                    </tr>
-            `
-            $("#tbodyPrint").append(row)
-        })
-    }
-
+    $("#tbodyPrint").html("");
+    let toPrint = [];
+    try { toPrint = JSON.parse(localStorage.getItem("toPrint") || "[]") || []; } catch (e) { toPrint = []; }
+    toPrint.forEach(function (item, i) {
+        const row = `<tr>
+            <td><span class="label-code">${labelEsc(item.codigo)}</span></td>
+            <td><strong>${labelEsc(item.producto)}</strong></td>
+            <td>${labelEsc(item.estilo || "—")}</td>
+            <td>${labelEsc(item.talla || "—")}</td>
+            <td class="text-center"><input class="form-control inputPrintCantJson label-qty" type="number" min="1" data-index="${i}" name="codigo_${labelEsc(item.codigo)}" value="${Number(item.cantidad || 1)}"></td>
+            <td class="text-right"><button type="button" class="btn btn-sm btn-link text-danger labelRemoveItem" data-index="${i}" title="Quitar"><i class="bi bi-trash"></i></button></td>
+        </tr>`;
+        $("#tbodyPrint").append(row);
+    });
+    actualizarContadorCola();
 }
 
 function printPDF() {
     let toPrint = localStorage.getItem("toPrint")
+    let cola = [];
+    try { cola = JSON.parse(toPrint || "[]") || []; } catch (e) { cola = []; }
+    if (!cola.length) return;
     let body = ''
     let headers = {
         "Content-Type": "application/json"
