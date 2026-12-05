@@ -4579,9 +4579,9 @@ small { font-size: 12px; }
 .xml-factura-modal .modal-title { margin: 0; color: #173f5f; font-size: 20px; font-weight: 750; }
 .xml-eyebrow { display: block; margin-bottom: .2rem; color: #1f83c4; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .xml-factura-modal .modal-body { padding: 0; background: #f4f8fb; }
-.xml-editor-layout { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); min-height: 68vh; max-height: 72vh; }
-.xml-form-panel { overflow-y: auto; padding: .9rem; border-right: 1px solid #e1eaf2; }
-.xml-preview-panel { display: flex; flex-direction: column; min-width: 0; background: #f8fafc; }
+.xml-editor-layout { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); height: 72vh; max-height: 780px; min-height: 0; overflow: hidden; }
+.xml-form-panel { min-height: 0; overflow-y: auto; padding: .9rem; border-right: 1px solid #e1eaf2; }
+.xml-preview-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: #f8fafc; }
 .xml-form-section { margin-bottom: .8rem; padding: .8rem; border: 1px solid #e1eaf2; border-radius: 9px; background: #fff; }
 .xml-form-section h6 { margin: 0 0 .65rem; color: #23445e; font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .03em; }
 .xml-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem .8rem; }
@@ -4596,7 +4596,7 @@ small { font-size: 12px; }
 .xml-preview-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .65rem .8rem; border-bottom: 1px solid #e2e8f0; background: #fff; color: #334155; font-size: 12px; font-weight: 700; }
 .xml-preview-head .btn { color: #334155; border-color: #cbd5e1; background: #fff; font-size: 11px; }
 .xml-preview-head .btn:hover { background: #eef6fb; color: #0f5f8f; border-color: #9fc5de; }
-.xml-preview { flex: 1 1 auto; margin: 0; padding: .9rem; overflow: auto; color: #475569; background: #fff; font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-size: 11.5px; line-height: 1.55; white-space: pre; tab-size: 2; }
+.xml-preview { flex: 1 1 auto; min-height: 0; margin: 0; padding: .9rem; overflow: auto; color: #475569; background: #fff; font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-size: 11.5px; line-height: 1.55; white-space: pre; tab-size: 2; }
 .xml-preview .xml-tag { color: #0b6bcb; }
 .xml-preview .xml-attr { color: #7c3aed; }
 .xml-preview .xml-val { color: #15803d; }
@@ -4605,7 +4605,7 @@ small { font-size: 12px; }
 .xml-factura-modal .modal-footer { padding: .8rem 1.25rem; border-top: 1px solid #e8eff5; background: #fff; }
 .xml-status { margin-right: auto; color: #7b8fa1; font-size: 12px; }
 @media (max-width: 991.98px) {
-    .xml-editor-layout { grid-template-columns: 1fr; max-height: 75vh; }
+    .xml-editor-layout { grid-template-columns: 1fr; height: 78vh; max-height: none; }
     .xml-form-panel { border-right: 0; border-bottom: 1px solid #e1eaf2; }
     .xml-preview-panel { min-height: 320px; }
 }
