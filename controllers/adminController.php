@@ -5,6 +5,7 @@ namespace controllers;
 use config\view;
 // manda a llamar al controlador de conexiones a bases de datos
 use models\adminModel as admin;
+use models\configuracionModel as config;
 use config\conexion;
 //Funciones de ayuda
 use config\helper as help;
@@ -51,6 +52,75 @@ class adminController extends view
         $data["icons"] =  $icon['icons']; //las segundas se agregan despues para evitar ser borradas
         view::renderElement('general/general', $data);
     }
+    private function esAdministrador()
+    {
+        return stripos((string) ($_SESSION["rolname"] ?? ""), "ADMIN") !== false;
+    }
+
+    public function configuracionSistema($var)
+    {
+        if (!$this->esAdministrador()) { $this->denyAdmin(); return; }
+        $data = array(
+            "configuraciones" => config::todos(),
+        );
+        view::renderElement("general/configuracion", $data);
+    }
+
+    public function guardarConfiguracionSistema($var)
+    {
+        if (!$this->esAdministrador()) { $this->denyAdmin(); return; }
+        $entrada = $_POST["config"] ?? array();
+        if (!is_array($entrada)) {
+            http_response_code(422);
+            header("Content-Type: application/json; charset=utf-8");
+            echo json_encode(array("error" => true, "msg" => "Los datos de configuración no son válidos."));
+            return;
+        }
+        $actuales = array();
+        foreach (config::todos() as $fila) {
+            $actuales[(string) $fila["clave"]] = $fila;
+        }
+        $guardados = array();
+        foreach ($entrada as $clave => $valor) {
+            $clave = (string) $clave;
+            if (!isset($actuales[$clave]) || (int) ($actuales[$clave]["editable"] ?? 1) !== 1) continue;
+            $def = $actuales[$clave];
+            $tipo = (string) ($def["tipo"] ?? "texto");
+            $valor = trim((string) $valor);
+            if ($tipo === "entero" || $tipo === "decimal") {
+                if (!is_numeric($valor)) {
+                    http_response_code(422);
+                    header("Content-Type: application/json; charset=utf-8");
+                    echo json_encode(array("error" => true, "msg" => "El valor de “" . $def["etiqueta"] . "” debe ser numérico."));
+                    return;
+                }
+                $numero = (float) $valor;
+                if (($def["minimo"] !== null && $def["minimo"] !== "" && $numero < (float) $def["minimo"])
+                    || ($def["maximo"] !== null && $def["maximo"] !== "" && $numero > (float) $def["maximo"])) {
+                    http_response_code(422);
+                    header("Content-Type: application/json; charset=utf-8");
+                    echo json_encode(array("error" => true, "msg" => "El valor de “" . $def["etiqueta"] . "” está fuera del rango permitido."));
+                    return;
+                }
+                $valor = $tipo === "entero" ? (string) (int) $numero : (string) $numero;
+            }
+            if ($tipo === "booleano") {
+                $valor = in_array(strtolower($valor), array("1", "true", "si", "sí", "on"), true) ? "1" : "0";
+            }
+            $resultado = config::guardar($clave, $valor, (int) ($_SESSION["id"] ?? 0));
+            if (!is_array($resultado) || ($resultado["error"] ?? "") !== "00000") {
+                http_response_code(500);
+                header("Content-Type: application/json; charset=utf-8");
+                echo json_encode(array("error" => true, "msg" => "No se pudo guardar “" . $def["etiqueta"] . "”."));
+                return;
+            }
+            $guardados[] = $clave;
+        }
+        admin::saveLog("Actualizar", "Configuracion", "Se actualizó la configuración del sistema", json_encode(array("claves" => $guardados)), (int) ($_SESSION["id"] ?? 0));
+        header("Content-Type: application/json; charset=utf-8");
+        echo json_encode(array("error" => false, "msg" => "Configuración guardada correctamente."));
+    }
+
     public function SaveGeneralInfo($var)
     {
         if (!$this->tienePermisoAdmin('general_guardar')) { $this->denyAdmin(); return; }

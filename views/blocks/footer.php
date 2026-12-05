@@ -7,6 +7,7 @@
 <script src="/public/assets/js/bootstrap.js"></script>
 <script src="/public/assets/js/main.js?v=<?= rand(1, 1000) ?>"></script>
 <script src="/public/assets/js/ui-loading.js?v=<?= rand(1, 1000) ?>"></script>
+<script src="/public/assets/js/configuracion.js?v=<?= rand(1, 1000) ?>"></script>
 <script src="/public/assets/js/filtro-fecha.js?v=<?= rand(1, 1000) ?>"></script>
 <script src="/public/assets/js/logs.js?v=<?= rand(1, 1000) ?>"></script>
 <script src="/public/assets/js/clientes.js?v=<?= rand(1, 1000) ?>"></script>

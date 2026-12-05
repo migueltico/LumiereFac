@@ -4757,3 +4757,31 @@ small { font-size: 12px; }
     .lum-skeleton-line::after, .lum-page-progress span { animation: none; }
     .lum-skeleton-line::after { display: none; }
 }
+
+/* ------------------------------ Configuración del sistema ------------------------------ */
+.config-system-hub { max-width: 1180px; margin: 0 auto; padding-bottom: 1rem; }
+.config-system-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.config-system-eyebrow { display: inline-flex; align-items: center; gap: .35rem; color: #1f83c4; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.config-system-head h3 { margin: .2rem 0 .25rem; color: #16324a; font-size: 1.45rem; }
+.config-system-head p { margin: 0; color: #6e8193; font-size: .86rem; max-width: 700px; }
+.config-system-access { display: inline-flex; align-items: center; gap: .35rem; color: #527187; font-size: .75rem; border: 1px solid #e1eaf2; border-radius: 999px; padding: .35rem .65rem; background: #f8fbfe; white-space: nowrap; }
+.config-system-group { background: #fff; border: 1px solid #e2eaf2; border-radius: 11px; padding: 1rem; margin-bottom: .8rem; box-shadow: 0 3px 14px rgba(21,43,63,.035); }
+.config-system-group-head { display: flex; align-items: flex-start; gap: .65rem; margin-bottom: .85rem; }
+.config-system-group-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: 0 0 32px; border-radius: 9px; background: #eaf6fd; color: #1f83c4; }
+.config-system-group-head h5 { margin: 0 0 .15rem; color: #23445e; font-size: .95rem; }
+.config-system-group-head small { color: #8a9bab; font-size: .72rem; }
+.config-system-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.config-system-field { display: flex; flex-direction: column; gap: .28rem; margin: 0; padding: .75rem; border: 1px solid #edf3f7; border-radius: 9px; background: #fcfdff; }
+.config-system-label { color: #355066; font-size: .78rem; font-weight: 700; }
+.config-system-input-wrap { display: flex; align-items: center; gap: .4rem; }
+.config-system-input-wrap .form-control { max-width: 180px; }
+.config-system-suffix { color: #8a9bab; font-size: .72rem; }
+.config-system-help { color: #7b8fa1; font-size: .69rem; line-height: 1.35; }
+.config-system-range { color: #a0afbb; font-size: .65rem; }
+.config-system-actions { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; padding: .8rem 0 .2rem; }
+.config-system-actions > span { color: #7b8fa1; font-size: .72rem; display: inline-flex; align-items: flex-start; gap: .35rem; max-width: 720px; }
+.config-system-actions > span i { color: #1f83c4; margin-top: .12rem; }
+@media (max-width: 767.98px) {
+    .config-system-head, .config-system-actions { flex-direction: column; align-items: stretch; }
+    .config-system-grid { grid-template-columns: 1fr; }
+}

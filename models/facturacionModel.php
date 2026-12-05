@@ -21,6 +21,16 @@ class facturacionModel
         return is_array($resultado) && isset($resultado['error']) && $resultado['error'] === '00000';
     }
 
+    private static function diasDevolucion()
+    {
+        return max(1, min(365, \models\configuracionModel::entero('devolucion_dias', 15)));
+    }
+
+    private static function diasApartado()
+    {
+        return max(1, min(365, \models\configuracionModel::entero('apartado_dias', 30)));
+    }
+
     public static function setFacHeader($data, $items)
     {
         $con = new conexion();
@@ -377,7 +387,7 @@ class facturacionModel
             $sql = "SELECT MAX(r.idrecibo) AS idrecibo,
                     (SELECT SUM(sr.abono) FROM recibos AS sr WHERE sr.idfactura = :idfacturaGrupo GROUP BY sr.idfactura) AS AbonoTotal,
                     (SELECT f.total FROM facturas AS f WHERE f.consecutivo = :idfacturaTotal) AS total,
-                    (SELECT DATE_FORMAT(DATE_ADD(f1.fecha, INTERVAL 30 DAY),'%d-%m-%Y') FROM facturas AS f1 WHERE f1.consecutivo = :idfacturaFecha) AS fecha_final
+                    (SELECT DATE_FORMAT(DATE_ADD(f1.fecha, INTERVAL " . self::diasApartado() . " DAY),'%d-%m-%Y') FROM facturas AS f1 WHERE f1.consecutivo = :idfacturaFecha) AS fecha_final
                     FROM recibos AS r WHERE r.idfactura = :idfacturaRecibo";
             $parametrosRecibo = array(
                 ':idfacturaGrupo' => $idfactura,
@@ -433,7 +443,7 @@ class facturacionModel
         $con = new conexion();
         $fac = (int) $fac;
         $header = $con->SQR_ONEROW_PARAMS(
-            "SELECT *, DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') fechaFormat, DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 15 DAY),'%d-%m-%Y') AS fecha_final
+            "SELECT *, DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') fechaFormat, DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL " . self::diasDevolucion() . " DAY),'%d-%m-%Y') AS fecha_final
              FROM facturas f
              INNER JOIN cliente c ON c.idcliente = f.idcliente
              WHERE consecutivo = :fac",
@@ -517,13 +527,13 @@ class facturacionModel
             }
 
             // La fecha máxima se calcula en el servidor; no se confía en la
-            // fecha enviada por el navegador. La regla es de 15 días.
+            // fecha enviada por el navegador. La regla se toma de la configuración del sistema.
             $zonaCR = new \DateTimeZone('America/Costa_Rica');
             $fechaFactura = new \DateTime((string) $factura['data']['fecha'], $zonaCR);
-            $fechaMaxPermitida = (clone $fechaFactura)->modify('+15 days');
+            $fechaMaxPermitida = (clone $fechaFactura)->modify('+' . self::diasDevolucion() . ' days');
             $hoy = new \DateTime('now', $zonaCR);
             if ($hoy->format('Y-m-d') > $fechaMaxPermitida->format('Y-m-d')) {
-                throw new \RuntimeException('La factura ya superó el plazo máximo de 15 días para devolución.');
+                throw new \RuntimeException('La factura ya superó el plazo máximo de ' . self::diasDevolucion() . ' días para devolución.');
             }
             $fechaMax = $fechaMaxPermitida->format('Y-m-d');
 
@@ -811,7 +821,7 @@ class facturacionModel
     {
         $con = new conexion();
         $iduser = $_SESSION['id'];
-        $header = $con->SPCALL("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat, DATE_FORMAT(DATE_ADD(fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final FROM facturas  WHERE idusuario=$iduser AND tipo = 3 ORDER BY consecutivo DESC LIMIT 100");
+        $header = $con->SPCALL("SELECT *, DATE_FORMAT(fecha,'%d-%m-%Y %h:%i %p') fechaFormat, DATE_FORMAT(DATE_ADD(fecha, INTERVAL " . self::diasApartado() . " DAY),'%d-%m-%Y') AS fecha_final FROM facturas  WHERE idusuario=$iduser AND tipo = 3 ORDER BY consecutivo DESC LIMIT 100");
         $data = array();
         if ($header['rows'] > 0) {
             foreach ($header['data'] as $factura) {
@@ -1438,7 +1448,7 @@ class facturacionModel
         $con = new conexion();
         return $con->SQND_PARAMS(
             "SELECT DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') as fecha,
-                    DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final,
+                    DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL " . self::diasApartado() . " DAY),'%d-%m-%Y') AS fecha_final,
                     f.consecutivo, f.total, f.idcliente, f.idusuario,
                     COALESCE(SUM(r.abono), 0) AS abonado
              FROM facturas AS f
@@ -1452,7 +1462,7 @@ class facturacionModel
     {
         $con = new conexion();
         $query = "SELECT DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') as fecha,
-                        DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final,
+                        DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL " . self::diasApartado() . " DAY),'%d-%m-%Y') AS fecha_final,
                         f.consecutivo,
                         f.total,
                         f.idcliente,
@@ -1652,14 +1662,14 @@ class facturacionModel
         } elseif ($estado === 'pagados') {
             $where .= " AND $saldo <= 0";
         } elseif ($estado === 'vencidos') {
-            $where .= " AND $saldo > 0 AND DATE_ADD(f.fecha, INTERVAL 30 DAY) < CURDATE()";
+            $where .= " AND $saldo > 0 AND DATE_ADD(f.fecha, INTERVAL " . self::diasApartado() . " DAY) < CURDATE()";
         }
         $cuenta = $con->SQR_ONEROW_PARAMS("SELECT COUNT(*) total" . $where, $params);
         $total = (int) ($cuenta['data']['total'] ?? 0);
         $limit = max(1, min(100, (int) $limit));
         $offset = max(0, (int) $offset);
         $sql = "SELECT f.*, c.nombre cliente, DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') fechaFormat,
-                       DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL 30 DAY),'%d-%m-%Y') AS fecha_final,
+                       DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL " . self::diasApartado() . " DAY),'%d-%m-%Y') AS fecha_final,
                        COALESCE((SELECT SUM(r.abono) FROM recibos r WHERE r.idfactura = f.consecutivo), 0) AS fullAbono"
             . $where . " ORDER BY f.consecutivo DESC LIMIT $limit OFFSET $offset";
         $header = $con->SQND_PARAMS($sql, $params);

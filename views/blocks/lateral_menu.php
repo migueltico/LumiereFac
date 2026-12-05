@@ -42,6 +42,9 @@
                 <?php if (array_key_exists("general_modulo", $_SESSION['permisos'])) :  ?>
                     <li data-functionName="0" data-linkto="/admin/general" class="dataLink"><span class="spanStyleMenu"></span><span>General</span><span></span></li>
                 <?php endif; ?>
+                <?php if (stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') !== false) :  ?>
+                    <li data-functionName="0" data-linkto="/admin/configuracion" class="dataLink"><span class="spanStyleMenu"></span><span>Configuración del sistema</span><span></span></li>
+                <?php endif; ?>
                 <?php if (array_key_exists("gastos_modulo", $_SESSION['permisos'])) :  ?>
                     <li data-functionName="0" data-linkto="/admin/gastos" class="dataLink"><span class="spanStyleMenu"></span><span>Gastos</span><span></span></li>
                 <?php endif; ?>
