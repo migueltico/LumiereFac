@@ -578,6 +578,7 @@ class productModel
                         :stock_filter = 'all'
                         OR (:stock_filter = 'con' AND p.stock > 0)
                         OR (:stock_filter = 'sin' AND p.stock <= 0)
+                        OR (:stock_filter = 'bajo' AND p.stock > 0 AND p.stock <= p.min_stock)
                    )",
                 array(':busqueda' => $busqueda, ':stock_filter' => $stockFilter)
             );
@@ -635,6 +636,7 @@ class productModel
               :stock_filter = 'all'
               OR (:stock_filter = 'con' AND p.stock > 0)
               OR (:stock_filter = 'sin' AND p.stock <= 0)
+              OR (:stock_filter = 'bajo' AND p.stock > 0 AND p.stock <= p.min_stock)
           )
         ORDER BY p.idproducto ASC
         LIMIT $offset, $limite";
@@ -668,6 +670,7 @@ class productModel
                         :stock_filter = 'all'
                         OR (:stock_filter = 'con' AND p.stock > 0)
                         OR (:stock_filter = 'sin' AND p.stock <= 0)
+                        OR (:stock_filter = 'bajo' AND p.stock > 0 AND p.stock <= p.min_stock)
                    )",
                 array(':busqueda' => $busqueda, ':estado' => (int) $estado, ':stock_filter' => $stockFilter)
             );

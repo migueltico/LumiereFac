@@ -241,8 +241,13 @@ $('#bodyContent').on("click", ".paginacion-inventario .pagina-btn", function (e)
     if (page) loadTable(null, page, search);
 })
 $('#bodyContent').on("change", ".porPaginaInventario", function () {
+    const select = this;
     const search = document.getElementsByClassName('inputSearchPagination')[0]?.value || "";
-    loadTable(null, 1, search);
+    const anterior = select.querySelector("option[selected]")?.value || select.value;
+    loadTable(null, 1, search).then(function (continuo) {
+        if (continuo) return;
+        select.value = anterior;
+    });
 })
 $('#bodyContent').on("click", ".paginationInventario", function (e) {
     let page = this.dataset.page
@@ -259,14 +264,25 @@ function obtenerStockFilter() {
 }
 
 $('#bodyContent').on("click", ".product-stock-filter button", function () {
-    $(this).addClass("active").siblings().removeClass("active");
-    const contexto = this.closest(".product-stock-filter")?.dataset.stockContext;
-    if (contexto === "stock") {
-        refreshStock();
-    } else {
-        const buscador = document.getElementById("productSearch");
-        loadTable(null, 1, buscador ? buscador.value : "");
+    const boton = this;
+    const contexto = boton.closest(".product-stock-filter")?.dataset.stockContext;
+    const aplicarFiltro = function () {
+        $(boton).addClass("active").siblings().removeClass("active");
+        if (contexto === "stock") {
+            recargarStock();
+        } else {
+            const buscador = document.getElementById("productSearch");
+            loadTable(null, 1, buscador ? buscador.value : "");
+        }
+    };
+    if (contexto !== "stock") {
+        aplicarFiltro();
+        return;
     }
+    // El filtro recarga la tabla: si hay precios sin guardar, se avisa antes.
+    confirmarDescartarPrecios().then(function (continuar) {
+        if (continuar) aplicarFiltro();
+    });
 });
 
 $('#bodyContent').on("keypress", "#productSearch", function (e) {
@@ -325,12 +341,14 @@ function selectText(text, element) {
 }
 //SE EJECUTA AL PRESIONAR ENTER EN EL INPUT DE BUSQUEDA EN INVENTARIO
 $('#bodyContent').on("keypress", "#productSearchStockInventario", function (e) {
-    if (e.charCode == 13) {
+    if (e.charCode != 13) return;
+    // La busqueda recarga la tabla: si hay precios sin guardar, se avisa antes.
+    confirmarDescartarPrecios().then(function (continuar) {
+        if (!continuar) return;
         let toSearch = document.getElementById('productSearchStockInventario').value
         let element = document.getElementById('productSearchStockInventario')
         let estado = document.getElementById('checkestado')
         mostrarCargandoTablaInventario(8, 5);
-        //console.log(toSearch);
         let formData = new FormData()
         formData.append('estado', (estado.checked ? 0 : 1))
         formData.append('porPagina', (document.querySelector('.porPaginaInventario') || {}).value || '20')
@@ -342,34 +360,11 @@ $('#bodyContent').on("keypress", "#productSearchStockInventario", function (e) {
         }).then(resp => resp.text())
             .then(resp => {
                 $(".loadTable").html(resp)
+                actualizarHashSeccionPrecios()
+                sincronizarAvisoSalida()
                 selectText(toSearch, element)
             })
-    }
-
-})
-//Calcula el precio sugerido
-$('#bodyContent').on("click", ".BtnCalcularSugerido", function (e) {
-    let id = e.target.dataset.id
-    let costo = document.getElementById(`costo_${id}`).value
-    let unitario = document.getElementById(`unitario_${id}`).value
-    let formData = new FormData()
-    formData.append("id", id)
-    formData.append("costo", costo)
-    formData.append("unitario", unitario)
-    fetch("/inventario/calcular/sugerido", {
-        method: "POST",
-        body: formData
-    }).then(resp => resp.json())
-        .then(resp => {
-            let sugerido = document.getElementById(`sugerido_${id}`)
-            let precioVenta = document.getElementById(`precioVenta_${id}`)
-            if (precioVenta.value == "" || precioVenta.value == 0.00 || precioVenta.value == 0) {
-                precioVenta.value = resp.precio_sugerido.toFixed(2)
-            }
-            sugerido.innerText = resp.precio_sugerido.toFixed(2)
-            //console.log(sugerido.innerText);
-        })
-
+    })
 })
 //DETECTA EL CLICK EN LA X PARA REMOVER IMAGEN DEL MODAL
 $('#bodyContent').on("click", "#addProduct .imgContainerChildren span", function ({
@@ -415,8 +410,8 @@ $('#bodyContent').on("keydown", ".SeeImgProduct", function (e) {
     }
 });
 
-$("#bodyContent").on('click', '.btnSaveProductPrice', function (e) {
-    saveProductPrice(e)
+$("#bodyContent").on('click', '.btnSaveProductPrice', function () {
+    saveProductPrice(this)
 })
 $("#bodyContent").on('click', '.addStockBtn', function (e) {
     let id = e.target.dataset.id
@@ -428,6 +423,13 @@ $("#bodyContent").on('click', '.addMinStockBtn', function (e) {
 })
 
 function refreshStock() {
+    return confirmarDescartarPrecios().then(function (continuar) {
+        if (continuar) recargarStock();
+        return continuar;
+    });
+}
+
+function recargarStock() {
     mostrarCargandoTablaInventario(8, 5);
     let toSearch = document.getElementById('productSearchStockInventario')
     let estado = document.getElementById('checkestado')
@@ -444,6 +446,8 @@ function refreshStock() {
         .then((result) => result.text())
         .then((html) => {
             $(".loadTable").html(html)
+            actualizarHashSeccionPrecios()
+            sincronizarAvisoSalida()
         })
         .catch((err) => {
             //console.log('error en FETCH:', err);
@@ -451,59 +455,186 @@ function refreshStock() {
 }
 
 
-function saveProductPrice(e) {
-    let id = e.target.dataset.id
-    let precioVenta = document.getElementById(`precioVenta_${id}`)
-    let unitario = document.getElementById(`unitario_${id}`)
-    let sugerido = document.getElementById(`sugerido_${id}`)
-    let costo = document.getElementById(`costo_${id}`)
-    let formData = new FormData()
-    formData.append('venta', precioVenta.value)
-    formData.append('costo', costo.value)
-    formData.append('unitario', unitario.value)
-    formData.append('sugerido', sugerido.innerText)
-    formData.append('id', id)
+function valorPrecioStock(id) {
+    const input = document.getElementById(id);
+    if (!input) return "0.00";
+    return input.value !== undefined ? input.value : input.innerText;
+}
+
+function precioNumerico(valor) {
+    const numero = parseFloat(String(valor == null ? "" : valor).replace(/[^0-9.,-]/g, "").replace(/,/g, ""));
+    return Number.isFinite(numero) ? numero : NaN;
+}
+
+function mismoPrecio(a, b) {
+    const na = precioNumerico(a);
+    const nb = precioNumerico(b);
+    if (Number.isNaN(na) || Number.isNaN(nb)) return String(a).trim() === String(b).trim();
+    return Math.abs(na - nb) < 0.005;
+}
+
+function preciosSinGuardar() {
+    return Array.from(document.querySelectorAll("#bodyContent .stock-sale-price.is-dirty"));
+}
+
+let avisoSalidaPreciosActivo = false;
+
+function avisoSalidaPrecios(evento) {
+    if (!preciosSinGuardar().length) return;
+    evento.preventDefault();
+    evento.returnValue = "";
+    return "";
+}
+
+let hashSeccionPrecios = window.location.hash;
+
+/*
+ * Guarda el hash de la seccion visible. Solo se actualiza mientras la tabla
+ * de stock esta en pantalla: durante un cambio de seccion el hash ya apunta a
+ * otra ruta y no debe pisar la referencia usada para restaurar.
+ */
+function actualizarHashSeccionPrecios() {
+    if (document.querySelector("#bodyContent .stock-table")) {
+        hashSeccionPrecios = window.location.hash;
+    }
+}
+
+function sincronizarAvisoSalida() {
+    const hayPendientes = preciosSinGuardar().length > 0;
+    if (hayPendientes && !avisoSalidaPreciosActivo) {
+        window.addEventListener("beforeunload", avisoSalidaPrecios);
+        avisoSalidaPreciosActivo = true;
+    } else if (!hayPendientes && avisoSalidaPreciosActivo) {
+        window.removeEventListener("beforeunload", avisoSalidaPrecios);
+        avisoSalidaPreciosActivo = false;
+    }
+}
+
+/*
+ * Devuelve una promesa que resuelve en true cuando se puede recargar la tabla
+ * sin perder precios escritos. Si hay precios modificados sin guardar, pregunta
+ * antes: "Descartar y continuar" o "Seguir editando".
+ */
+function confirmarDescartarPrecios() {
+    const pendientes = preciosSinGuardar();
+    if (!pendientes.length) return Promise.resolve(true);
+    const cantidad = pendientes.length;
+    const detalle = cantidad === 1
+        ? "Hay <strong>1 precio</strong> modificado sin guardar. Si continuás, ese cambio se pierde."
+        : "Hay <strong>" + cantidad + " precios</strong> modificados sin guardar. Si continuás, esos cambios se pierden.";
+    return Swal.fire({
+        icon: 'warning',
+        title: 'Tenés precios sin guardar',
+        html: detalle,
+        showCancelButton: true,
+        confirmButtonText: 'Descartar y continuar',
+        cancelButtonText: 'Seguir editando',
+        reverseButtons: true,
+        focusCancel: true,
+        allowOutsideClick: false
+    }).then(function (resultado) {
+        const continuar = resultado.isConfirmed === true;
+        // Descartar es una decision real: se descartan los precios pendientes
+        // para que la navegacion siguiente no vuelva a preguntar.
+        if (continuar) descartarPreciosPendientes();
+        else sincronizarAvisoSalida();
+        return continuar;
+    });
+}
+
+/*
+ * Descarta los precios modificados sin guardar: restaura el valor almacenado
+ * y limpia las marcas para que no se vuelva a pedir confirmacion.
+ */
+function descartarPreciosPendientes() {
+    preciosSinGuardar().forEach(function (input) {
+        if (input.dataset.original !== undefined) input.value = input.dataset.original;
+        const row = input.closest(".stock-row");
+        input.classList.remove("is-dirty");
+        if (row) row.classList.remove("is-dirty");
+    });
+    sincronizarAvisoSalida();
+}
+
+function marcarFilaPrecio(input, sucio) {
+    const row = input.closest(".stock-row");
+    input.classList.toggle("is-dirty", sucio);
+    if (row) row.classList.toggle("is-dirty", sucio);
+    actualizarHashSeccionPrecios();
+    sincronizarAvisoSalida();
+}
+
+
+/*
+ * Devuelve el precio de venta almacenado. Si la fila tiene un precio escrito
+ * todavia sin guardar, se envia el valor almacenado para que el guardado
+ * avanzado no persista una edicion que el usuario no confirmo en la tabla.
+ */
+function precioVentaAlmacenado(id) {
+    const input = document.getElementById(`precioVenta_${id}`);
+    if (!input) return "0.00";
+    if (input.classList && input.classList.contains("is-dirty") && input.dataset.original !== undefined) {
+        return input.dataset.original;
+    }
+    return input.value !== undefined ? input.value : input.innerText;
+}
+
+function saveProductPrice(button) {
+    const id = button.dataset.id;
+    const precioVenta = document.getElementById(`precioVenta_${id}`);
+    if (!precioVenta || button.dataset.busy === "1") return;
+    button.dataset.busy = "1";
+    const formData = new FormData();
+    formData.append('venta', valorPrecioStock(`precioVenta_${id}`));
+    formData.append('costo', valorPrecioStock(`costo_${id}`));
+    formData.append('unitario', valorPrecioStock(`unitario_${id}`));
+    formData.append('sugerido', valorPrecioStock(`sugerido_${id}`));
+    formData.append('id', id);
     fetch("/inventario/saveProductPrice", {
         method: 'POST',
         body: formData
     })
         .then((resp) => resp.json())
         .then((resp) => {
-            //console.log(resp);
             if (resp.error == '00000') {
-                //refreshStock()
+                const numero = precioNumerico(precioVenta.value);
+                if (!Number.isNaN(numero)) precioVenta.value = numero.toFixed(2);
+                precioVenta.dataset.original = precioVenta.value;
+                const celdaPrecio = precioVenta.closest(".stock-price-cell");
+                if (celdaPrecio) celdaPrecio.setAttribute("data-value", precioVenta.value);
+                marcarFilaPrecio(precioVenta, false);
                 Swal.fire({
                     position: 'top',
-                    title: 'Producto Actualizado',
+                    title: 'Precio de venta actualizado',
                     icon: 'success',
                     confirmButtonText: 'OK',
-                    timer: 2500
-                })
+                    timer: 1800,
+                    timerProgressBar: true
+                });
             } else if (resp.error == 'ER001') {
-                //on click on refreshj
                 Swal.fire({
                     position: 'top',
-                    title: resp.msg,
-                    text: 'No tienes permisos para modificar el precio de venta, por favor comuniquese con un administrador para realizar esta accion',
+                    title: resp.msg || 'No tenés permisos para modificar el precio de venta',
+                    text: 'Pedile a un administrador que habilite el permiso de modificación de precios.',
                     icon: 'error',
                     confirmButtonText: 'OK'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        refreshStock()
-                    }
-                  });
-
-            }else{
-                refreshStock()
+                });
+            } else {
                 Swal.fire({
                     position: 'top',
-                    title: resp.msg,
-                    text: resp.errorData.errorMsg[2],
+                    title: "No se pudo actualizar el precio",
+                    text: (resp.msg || (resp.errorData && resp.errorData.errorMsg && resp.errorData.errorMsg[2]) || "Intentá nuevamente."),
                     icon: 'error',
                     confirmButtonText: 'OK'
-                })
+                });
             }
         })
+        .catch(() => {
+            Swal.fire("No se pudo actualizar", "Revisá la conexión e intentá nuevamente.", "error");
+        })
+        .finally(() => {
+            delete button.dataset.busy;
+        });
 }
 
 function addStock(id) {
@@ -525,9 +656,12 @@ function addStock(id) {
                 body: formData
             })
                 .then(resp => resp.json()).then(resp => {
-                    let stock = document.getElementById(`StockInner_${id}`)
-                    let now = stock.innerText
-                    stock.innerText = parseInt((data.length == 0 ? 0 : data)) + parseInt(now)
+                    if (resp.error === '00000') {
+                        let stock = document.getElementById(`StockInner_${id}`)
+                        let now = parseInt(stock.innerText, 10) || 0
+                        stock.innerText = (parseInt(data, 10) || 0) + now
+                        actualizarEstadoFilaStock(id)
+                    }
                     return resp
                 })
                 .catch(error => {
@@ -537,7 +671,7 @@ function addStock(id) {
                 })
         },
     }).then((result) => {
-        // refreshStock()
+        if (!result.value) return;
         if (result.value.error == "00000") {
 
             Swal.fire({
@@ -549,7 +683,7 @@ function addStock(id) {
             })
         } else {
             //console.log(result.value);
-            refreshStock()
+            if (!preciosSinGuardar().length) recargarStock()
             Swal.fire({
                 position: 'top',
                 title: 'Error al actualizar el stock',
@@ -580,9 +714,10 @@ function addMinStock(id) {
                 body: formData
             })
                 .then(resp => resp.json()).then(resp => {
-                    ////console.log(resp);
-                    let MinStock = document.getElementById(`MinStockInner_${id}`)
-                    MinStock.innerText = (data.length == 0 ? 0 : data)
+                    if (resp.error === '00000') {
+                        let MinStock = document.getElementById(`MinStockInner_${id}`)
+                        MinStock.innerText = (parseInt(data, 10) || 0)
+                    }
                     return resp
                 })
                 .catch(error => {
@@ -592,19 +727,12 @@ function addMinStock(id) {
                 })
         },
     }).then((result) => {
+        if (!result.value) return;
         if (result.value.error == "00000") {
             let MinStock = document.getElementById(`MinStockInner_${id}`)
             let Stock = document.getElementById(`StockInner_${id}`)
             let Min = parseInt(MinStock.innerText)
-            let StockNow = parseInt(Stock.innerText)
-            if (StockNow <= Min) {
-                //console.log(StockNow);
-                Stock.classList.add("text-danger")
-                Stock.classList.remove("text-success")
-            } else {
-                Stock.classList.remove("text-danger")
-                Stock.classList.add("text-success")
-            }
+            actualizarEstadoFilaStock(id)
             Swal.fire({
                 position: 'top',
                 title: 'Stock Actualizado',
@@ -613,7 +741,7 @@ function addMinStock(id) {
                 timer: 2500
             })
         } else {
-            refreshStock()
+            if (!preciosSinGuardar().length) recargarStock()
             Swal.fire({
                 position: 'top',
                 title: 'Error al actualizar el stock',
@@ -730,6 +858,13 @@ function generarCodigo(e, modalId) {
 }
 
 function loadTable(e, pagination, search = "") {
+    return confirmarDescartarPrecios().then(function (continuar) {
+        if (continuar) cargarTablaInventario(e, pagination, search);
+        return continuar;
+    });
+}
+
+function cargarTablaInventario(e, pagination, search = "") {
     mostrarCargandoTablaInventario(8, 5);
     let formData = new FormData()
     let url = document.getElementsByClassName('urlPagination')[0].dataset.url
@@ -748,6 +883,7 @@ function loadTable(e, pagination, search = "") {
         .then((result) => result.text())
         .then((html) => {
             $(".loadTable").html(html)
+            sincronizarAvisoSalida()
         })
         .catch((err) => {
             //console.log('error en FETCH:', err);
@@ -1528,3 +1664,193 @@ function disableProduct(id, estado, e) {
 // })
 
 
+
+
+/* Refuerzo del flujo diario de Stock y precios */
+function actualizarEstadoFilaStock(id) {
+    const row = document.querySelector(`.stock-row[data-product-id="${id}"]`);
+    if (!row) return;
+    const stockEl = document.getElementById(`StockInner_${id}`);
+    const minEl = document.getElementById(`MinStockInner_${id}`);
+    if (!stockEl || !minEl) return;
+    const stock = parseInt(stockEl.textContent, 10) || 0;
+    const minimo = parseInt(minEl.textContent, 10) || 0;
+    const cell = row.querySelector('.stock-stock-cell');
+    const status = row.querySelector('.stock-status');
+    if (!cell || !status) return;
+    let estado = 'disponible';
+    let texto = 'Disponible';
+    if (stock <= 0) {
+        estado = 'agotado';
+        texto = 'Agotado';
+    } else if (minimo > 0 && stock <= minimo) {
+        estado = 'bajo';
+        texto = 'Bajo mínimo';
+    }
+    cell.classList.remove('stock-stock-disponible', 'stock-stock-bajo', 'stock-stock-agotado');
+    cell.classList.add(`stock-stock-${estado}`);
+    status.textContent = texto;
+    actualizarResumenStock();
+}
+
+function actualizarResumenStock() {
+    const resumen = document.querySelector('.stock-summary');
+    if (!resumen) return;
+    const filas = document.querySelectorAll('.stock-row');
+    let disponibles = 0;
+    let bajo = 0;
+    let sin = 0;
+    filas.forEach(function (fila) {
+        const stock = parseInt(fila.querySelector('.stock-current')?.textContent || 0, 10) || 0;
+        const minimo = parseInt(fila.querySelector('.stock-min-row strong')?.textContent || 0, 10) || 0;
+        if (stock <= 0) sin++;
+        else if (minimo > 0 && stock <= minimo) bajo++;
+        else disponibles++;
+    });
+    resumen.innerHTML = '<span class="stock-summary-item"><strong>' + filas.length + '</strong> en esta página</span>'
+        + '<span class="stock-summary-item is-ok"><strong>' + disponibles + '</strong> disponibles</span>'
+        + '<span class="stock-summary-item is-warn"><strong>' + bajo + '</strong> bajo mínimo</span>'
+        + '<span class="stock-summary-item is-danger"><strong>' + sin + '</strong> sin stock</span>';
+}
+
+/*
+ * Herramienta heredada: el cálculo de precio sugerido no forma parte del
+ * flujo normal de stock. Se conserva únicamente dentro del modal avanzado
+ * para revisión manual; nunca se aplica automáticamente al precio de venta.
+ */
+function abrirPreciosAvanzados(id) {
+    const modal = document.getElementById('stockAdvancedPriceModal');
+    const row = document.querySelector(`.stock-row[data-product-id="${id}"]`);
+    if (!modal || !row) return;
+    const nombre = row.dataset.productName || 'Producto';
+    const codigo = row.dataset.productCode || '';
+    const nombreEl = document.getElementById('stockAdvancedProductName');
+    if (nombreEl) nombreEl.textContent = codigo ? `${nombre} · ${codigo}` : nombre;
+    document.getElementById('stockAdvancedId').value = id;
+    document.getElementById('stockAdvancedCosto').value = valorPrecioStock(`costo_${id}`);
+    document.getElementById('stockAdvancedUnitario').value = valorPrecioStock(`unitario_${id}`);
+    document.getElementById('stockAdvancedSugerido').value = valorPrecioStock(`sugerido_${id}`);
+    const editable = modal.dataset.puedeEditar === '1';
+    ['stockAdvancedCosto', 'stockAdvancedUnitario', 'stockAdvancedSugerido'].forEach(function (campo) {
+        const input = document.getElementById(campo);
+        if (input) input.disabled = !editable;
+    });
+    const guardar = document.getElementById('btnStockSaveAdvanced');
+    if (guardar) guardar.disabled = !editable;
+    $("#stockAdvancedPriceModal").modal('show');
+}
+
+$('#bodyContent').on('input', '.stock-sale-price', function () {
+    marcarFilaPrecio(this, !mismoPrecio(this.value, this.dataset.original));
+});
+
+$('#bodyContent').on('click', '.stock-revert-btn', function () {
+    const input = document.getElementById(`precioVenta_${this.dataset.id}`);
+    if (!input) return;
+    if (input.dataset.original !== undefined) input.value = input.dataset.original;
+    marcarFilaPrecio(input, false);
+});
+
+$('#bodyContent').on('click', '.stockAdvancedBtn', function () {
+    abrirPreciosAvanzados(this.dataset.id);
+});
+
+$(document).on('click', '#btnStockRecalcSugerido', function () {
+    const id = document.getElementById('stockAdvancedId')?.value;
+    if (!id) return;
+    const formData = new FormData();
+    formData.append('id', id);
+    formData.append('costo', document.getElementById('stockAdvancedCosto')?.value || '0');
+    formData.append('unitario', document.getElementById('stockAdvancedUnitario')?.value || '0');
+    fetch('/inventario/calcular/sugerido', { method: 'POST', body: formData })
+        .then((resp) => resp.json())
+        .then((resp) => {
+            if (resp.precio_sugerido === undefined) {
+                Swal.fire('No se pudo calcular', 'Revisá los datos de costo y precio unitario.', 'error');
+                return;
+            }
+            document.getElementById('stockAdvancedSugerido').value = Number(resp.precio_sugerido).toFixed(2);
+        })
+        .catch(() => Swal.fire('No se pudo calcular', 'Revisá la conexión e intentá nuevamente.', 'error'));
+});
+
+$(document).on('click', '#btnStockSaveAdvanced', function () {
+    const modal = document.getElementById('stockAdvancedPriceModal');
+    if (!modal || modal.dataset.puedeEditar !== '1') return;
+    const id = document.getElementById('stockAdvancedId').value;
+    const formData = new FormData();
+    formData.append('id', id);
+    formData.append('venta', precioVentaAlmacenado(id));
+    formData.append('costo', document.getElementById('stockAdvancedCosto').value);
+    formData.append('unitario', document.getElementById('stockAdvancedUnitario').value);
+    formData.append('sugerido', document.getElementById('stockAdvancedSugerido').value);
+    fetch('/inventario/saveProductPrice', { method: 'POST', body: formData })
+        .then((resp) => resp.json())
+        .then((resp) => {
+            if (resp.error !== '00000') {
+                Swal.fire('No se pudo guardar', resp.msg || 'Revisá los datos e intentá nuevamente.', 'error');
+                return;
+            }
+            document.getElementById(`costo_${id}`).value = document.getElementById('stockAdvancedCosto').value;
+            document.getElementById(`unitario_${id}`).value = document.getElementById('stockAdvancedUnitario').value;
+            document.getElementById(`sugerido_${id}`).value = document.getElementById('stockAdvancedSugerido').value;
+            $("#stockAdvancedPriceModal").modal('hide');
+            Swal.fire({ position: 'top', title: 'Precios avanzados guardados', icon: 'success', timer: 1800, timerProgressBar: true, confirmButtonText: 'OK' });
+        })
+        .catch(() => Swal.fire('No se pudo guardar', 'Revisá la conexión e intentá nuevamente.', 'error'));
+});
+
+/*
+ * Evita perder precios sin guardar al cambiar de seccion.
+ * Cubre el menu lateral (navegarHash), el atras/adelante del navegador y
+ * cualquier llamada directa a loadPage. La navegacion normal sin precios
+ * pendientes sigue funcionando sin dialogos.
+ */
+function instalarGuardaNavegacionPrecios() {
+    if (window.__lumiereGuardaNavegacionPrecios) return;
+    window.__lumiereGuardaNavegacionPrecios = true;
+
+    const navegarHashOriginal = window.navegarHash;
+    if (typeof navegarHashOriginal === "function") {
+        window.navegarHash = function (url) {
+            if (!preciosSinGuardar().length) return navegarHashOriginal.apply(this, arguments);
+            const destino = url;
+            return confirmarDescartarPrecios().then(function (continuar) {
+                if (!continuar) return;
+                sincronizarAvisoSalida();
+                return navegarHashOriginal.call(window, destino);
+            });
+        };
+    }
+
+    const loadPageOriginal = window.loadPage;
+    if (typeof loadPageOriginal === "function") {
+        window.loadPage = function (e, link, opciones) {
+            // El link se resuelve antes de confirmar: despues del dialogo el
+            // evento ya no tiene currentTarget.
+            const linkResuelto = (link == null && e)
+                ? $(e.currentTarget || e.target).closest("[data-linkto]").data("linkto")
+                : link;
+            if (!preciosSinGuardar().length) {
+                return loadPageOriginal.call(window, e, linkResuelto, opciones);
+            }
+            return confirmarDescartarPrecios().then(function (continuar) {
+                if (!continuar) {
+                    // El hash pudo cambiar antes del dialogo (atras/adelante):
+                    // se restaura para que la URL siga reflejando la seccion visible.
+                    if (window.location.hash !== hashSeccionPrecios) {
+                        const destino = hashSeccionPrecios || (window.location.pathname + window.location.search);
+                        try { window.history.replaceState(null, "", destino); } catch (error) { }
+                    }
+                    return;
+                }
+                sincronizarAvisoSalida();
+                return loadPageOriginal.call(window, null, linkResuelto, opciones);
+            });
+        };
+    }
+}
+
+$(function () {
+    instalarGuardaNavegacionPrecios();
+});

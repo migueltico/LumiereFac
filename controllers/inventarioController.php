@@ -46,7 +46,7 @@ class inventarioController extends view
   private function stockFilter()
   {
     $valor = (string) ($_POST['stockFilter'] ?? 'all');
-    return in_array($valor, array('all', 'con', 'sin'), true) ? $valor : 'all';
+    return in_array($valor, array('all', 'con', 'sin', 'bajo'), true) ? $valor : 'all';
   }
 
   private function datosPaginacionInventario($result, $pagina, $porPagina)
@@ -286,59 +286,86 @@ class inventarioController extends view
     //echo view::renderElement('inventario/productosTableStock', $data);
     echo view::renderElement('inventario/addstock', $data);
   }
+  /**
+   * Normaliza un monto escrito por el usuario.
+   * Acepta "20900", "20,900.00" y "20.900,00" sin que el separador de miles
+   * se interprete como decimal al convertir a DECIMAL en el procedimiento.
+   */
+  private function montoPrecio($valor)
+  {
+    $texto = trim((string) $valor);
+    $texto = str_replace(array(' ', "\xc2\xa0"), '', $texto);
+    $texto = preg_replace('/[^0-9.,-]/', '', $texto);
+    if ($texto === '' || $texto === '-') {
+      return 0.0;
+    }
+    $ultimaComa = strrpos($texto, ',');
+    $ultimoPunto = strrpos($texto, '.');
+    if ($ultimaComa !== false && $ultimoPunto !== false) {
+      if ($ultimaComa > $ultimoPunto) {
+        $texto = str_replace('.', '', $texto);
+        $texto = str_replace(',', '.', $texto);
+      } else {
+        $texto = str_replace(',', '', $texto);
+      }
+    } elseif ($ultimaComa !== false) {
+      $partes = explode(',', $texto);
+      $texto = (count($partes) === 2 && strlen($partes[1]) === 2)
+        ? $partes[0] . '.' . $partes[1]
+        : str_replace(',', '', $texto);
+    }
+    return (float) $texto;
+  }
+
   public function saveProductPrice($var)
   {
     try {
+      $idProducto = (int) ($_POST['id'] ?? 0);
+      if ($idProducto <= 0) {
+        header('Content-Type: application/json');
+        echo json_encode(array("error" => "ER002", "msg" => "Producto inválido"));
+        return;
+      }
+
       $data = array(
-        ':id' => $_POST['id'],
-        ':costo' => $_POST['costo'],
-        ':venta' => $_POST['venta'],
-        ':unitario' => $_POST['unitario'],
-        ':sugerido' => $_POST['sugerido']
+        ':id' => $idProducto,
+        ':costo' => $this->montoPrecio($_POST['costo'] ?? 0),
+        ':venta' => $this->montoPrecio($_POST['venta'] ?? 0),
+        ':unitario' => $this->montoPrecio($_POST['unitario'] ?? 0),
+        ':sugerido' => $this->montoPrecio($_POST['sugerido'] ?? 0)
       );
 
-      $precioVentaNew = $_POST['venta'];
+      $precioVentaNew = (float) $data[':venta'];
 
       $userPermisos = user::getRolUserAndPermisos($_SESSION['id']);
       $permisos = json_decode($userPermisos['data']['permisos'], true);
-      $hasPermiso = array_key_exists("modificar_precio", $permisos);
+      $hasPermiso = is_array($permisos) && array_key_exists("modificar_precio", $permisos);
 
-      $productoIsNew =  product::getProductColumnDataByID($_POST['id'], 'isNew, precio_venta')['data'];
+      $productoIsNew =  product::getProductColumnDataByID($idProducto, 'isNew, precio_venta')['data'];
+      $esNuevo = (string) ($productoIsNew['isNew'] ?? '0') === '1';
+      $precioActual = (float) ($productoIsNew['precio_venta'] ?? 0);
+      $cambioPrecio = abs($precioVentaNew - $precioActual) > 0.005;
 
-      $canSavePrices = false;
-
-      switch ($productoIsNew['isNew']) {
-        case '1':
-          $canSavePrices = true; // si es nuevo se puede modificar el precio por que es un producto nuevo y no necesita permisos
-          break;
-        case '0':
-          if ($productoIsNew['precio_venta'] != $precioVentaNew && $hasPermiso) {
-            $canSavePrices = true; // si el precio es diferente y tiene permisos se puede modificar el precio
-          } else if ($productoIsNew['precio_venta'] == $precioVentaNew) {
-            $canSavePrices = true; // si el precio es igual se puede modificar el precio por que no existe cambio y no necesita permisos
-          } else if ($productoIsNew['precio_venta'] != $precioVentaNew && !$hasPermiso) {
-            $canSavePrices = false; // si el precio es diferente y no tiene permisos no se puede modificar el precio
-          } else {
-            $canSavePrices = true;
-          }
-          break;
-      }
+      // Un producto recién creado siempre admite ajuste de precio. Cambiar el
+      // precio de uno ya existente requiere el permiso modificar_precio. Si el
+      // precio no cambia, se permite guardar los demás datos de precio.
+      $canSavePrices = $esNuevo || !$cambioPrecio || $hasPermiso;
 
       if ($canSavePrices) {
         $stock = product::saveProductPrice($data);
-        $datos = json_encode($stock);
+        $datos = json_encode($data);
 
         if ($stock['error'] == '00000') {
-          admin::saveLog("Actualizar", "Inventario",  "Se actualizo los datos de precios del producto ID: " . $_POST['id'], $datos, $_SESSION['id']);
+          admin::saveLog("Actualizar", "Inventario",  "Se actualizo los datos de precios del producto ID: " . $idProducto, $datos, $_SESSION['id']);
         } else {
-          admin::saveLog("Error", "Inventario",  "Error al actualizar los datos de precios del producto ID: " . $_POST['id'], $datos, $_SESSION['id']);
+          admin::saveLog("Error", "Inventario",  "Error al actualizar los datos de precios del producto ID: " . $idProducto, $datos, $_SESSION['id']);
         }
 
         header('Content-Type: application/json');
         echo json_encode($stock);
       } else {
 
-        admin::saveLog("Error", "Inventario",  "Error al actualizar los datos de precios del producto ID: " . $_POST['id'], json_encode(array("error" => "ER001", "msg" => "No tiene permisos")), $_SESSION['id']);
+        admin::saveLog("Error", "Inventario",  "Error al actualizar los datos de precios del producto ID: " . $idProducto, json_encode(array("error" => "ER001", "msg" => "No tiene permisos")), $_SESSION['id']);
 
         header('Content-Type: application/json');
         echo json_encode(array("error" => "ER001", "msg" => "No tiene permisos"));
@@ -621,6 +648,11 @@ class inventarioController extends view
     header('Content-Type: application/json');
     echo json_encode($updateProduct);
   }
+  /**
+   * Herramienta heredada de cálculo de precio sugerido.
+   * No se usa automáticamente al crear ni al guardar un producto; se
+   * conserva para uso manual desde la herramienta avanzada de precios.
+   */
   public function calcular_sugerido($var)
   {
     $id = $_POST['id'];
