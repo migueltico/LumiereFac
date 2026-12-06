@@ -4,7 +4,7 @@ namespace http\routes;
 
 use config\route;
 //------------- +++ RUTAS GET +++ -----------------//
-route::middleware(['loginMiddleware@updateSession'], function () {
+route::middleware(['loginMiddleware@updateSession', 'permissionMiddleware@section'], function () {
     route::post('/change-password/:db/user/:user', 'loginController@changePasswordUser');
     route::post('/makeBackupDB', 'adminController@makeBackupDB');
     route::get('/', 'loginController@index', ['loginMiddleware@auth']);
@@ -17,6 +17,7 @@ route::middleware(['loginMiddleware@updateSession'], function () {
     route::post('/get/permisos', 'loginController@getPermisos');
     //+++++++++++ DASHBOARD +++++++++++//
     route::get('/dashboard/', 'dashboardController@index');
+    route::get('/wiki', 'wikiController@index');
     route::post('/dashboard/general', 'dashboardController@general');
     route::post('/dashboard/productos', 'dashboardController@productos');
     route::post('/dashboard/productos/data', 'dashboardController@productosData');
@@ -103,6 +104,8 @@ route::post('/configuracion/guardar', 'adminController@guardarConfiguracionSiste
     //+++++++++++ FACTURACION +++++++++++//
     route::group('facturacion', function () {
         route::post('/facturar', 'facturacionController@index', ['cajasMiddleware@cajaAsignada']);
+route::post('/guia/estado', 'facturacionController@guiaEstado');
+route::post('/guia/vista', 'facturacionController@marcarGuiaVista');
 route::post('/saldos-favor', 'facturacionController@saldosFavor');
 route::post('/saldos-favor/buscar', 'facturacionController@saldosFavorBuscar');
         route::post('/search/product', 'facturacionController@searchProduct');
@@ -112,6 +115,10 @@ route::post('/saldos-favor/buscar', 'facturacionController@saldosFavorBuscar');
         route::post('/pendientes', 'facturacionController@pendientes');
         route::post('/pendientes/tabla', 'facturacionController@pendientesTabla');
         route::post('/pendientes/productos', 'facturacionController@pendientesProductos');
+route::post('/pendientes/panel', 'facturacionController@pendientesPanel');
+route::post('/pendientes/entregar', 'facturacionController@marcarEntregaPendiente');
+route::post('/pendientes/enviar', 'facturacionController@marcarEnvioRealizado');
+route::post('/pendientes/reactivar', 'facturacionController@reactivarPendienteInconcluso');
         route::post('/pendientes/changeStateFac', 'facturacionController@changeStateFac');
         route::post('/pendientes/cancelar', 'facturacionController@cancelarFacturaPendiente');
         route::post('/pendientes/referenciaSinpe', 'facturacionController@actualizarReferenciaSinpe');
@@ -141,6 +148,7 @@ route::post('/saldos-favor/buscar', 'facturacionController@saldosFavorBuscar');
         route::post('/searchFacByNumber', 'facturacionController@searchFacByNumber');
         route::post('/searchFacByNumberGeneral', 'facturacionController@searchFacByNumberGeneral');
 route::post('/consulta-cuenta', 'facturacionController@consultaCuenta');
+        route::post('/cambios/saldos', 'facturacionController@cambiosSaldos');
     });
     //+++++++++++ NOTAS DE CREDITO / DEBITO +++++++++++//
     route::post('/notas', 'notasController@index');

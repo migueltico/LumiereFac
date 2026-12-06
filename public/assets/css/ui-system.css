@@ -1348,7 +1348,7 @@ hr {
     .responsiveTableHeigth {
         position: relative;
         max-height: calc(100vh - 360px);
-        min-height: 300px;
+        min-height: 360px;
         overflow-y: auto;
         overflow-x: auto;
     }
@@ -1404,6 +1404,7 @@ hr {
     .fact-empty-skeleton-row span:nth-child(6) { width: 82%; }
     .fact-empty-message {
         width: 100%;
+        max-width: 520px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -4886,4 +4887,975 @@ small { font-size: 12px; }
 }
 @media (max-width: 575px) {
     .pending-stats { grid-template-columns: 1fr; }
+}
+
+/* ------------------------------ Panel de entregas ------------------------------ */
+.entrega-panel-subtitle { color: #7b8fa1; font-size: .76rem; }
+.entrega-panel-buscar { display: flex; gap: .4rem; margin-bottom: .7rem; }
+.entrega-panel-buscar .form-control { flex: 1; }
+.entrega-panel-resumen { display: flex; justify-content: space-between; gap: .6rem; flex-wrap: wrap; color: #7b8fa1; font-size: .72rem; margin-bottom: .5rem; }
+.entrega-panel-resumen strong { color: #355066; }
+.entrega-panel-lista { display: flex; flex-direction: column; gap: .45rem; }
+.entrega-panel-item { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .65rem .75rem; border: 1px solid #e4edf4; border-radius: 9px; background: #fff; }
+.entrega-panel-info { min-width: 0; flex: 1; }
+.entrega-panel-top { display: flex; align-items: center; gap: .5rem; }
+.entrega-panel-top strong { color: #1f83c4; font-size: .8rem; }
+.entrega-panel-fecha { color: #8a9bab; font-size: .66rem; }
+.entrega-panel-cliente { color: #355066; font-size: .78rem; font-weight: 650; margin-top: .1rem; }
+.entrega-panel-meta { display: flex; gap: .7rem; flex-wrap: wrap; color: #8a9bab; font-size: .66rem; margin-top: .1rem; }
+.entrega-panel-meta strong { color: #355066; }
+.entrega-saldo-ok { color: #14765a !important; }
+.entrega-saldo-pendiente { color: #9a5f0b !important; }
+.entrega-panel-acciones { display: flex; flex-direction: column; align-items: flex-end; gap: .35rem; flex: 0 0 auto; }
+.entrega-panel-estado { display: inline-flex; padding: .15rem .4rem; border-radius: 999px; font-size: .61rem; font-weight: 800; white-space: nowrap; }
+.entrega-panel-listo { background: #eaf8f2; color: #14765a; }
+.entrega-panel-cobrar { background: #fff4e3; color: #96630c; }
+.entrega-panel-vacio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-height: 120px; padding: 1rem; color: #8a9bab; text-align: center; border: 1px dashed #dbe7ef; border-radius: 9px; background: #fcfdff; font-size: .75rem; }
+.entrega-panel-vacio i { font-size: 1.35rem; color: #9ebcca; }
+.entrega-panel-vacio strong { color: #527187; font-size: .82rem; }
+.pending-tabs { display: inline-flex; gap: .25rem; padding: .25rem; border: 1px solid #e2eaf2; border-radius: 9px; background: #f7fbfe; margin-bottom: .65rem; }
+.pending-tab { border: 0; background: transparent; color: #6e8193; border-radius: 7px; padding: .38rem .7rem; font-size: .74rem; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
+.pending-tab > span { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 .3rem; border-radius: 999px; background: #e9f1f7; color: #527187; font-size: .62rem; }
+.pending-tab.active { background: #fff; color: #1f6c96; box-shadow: 0 2px 7px rgba(21,43,63,.07); }
+.pending-tab.active > span { background: #e4f3fb; color: #1f6c96; }
+.pending-inconcluso-badge { display: inline-flex; padding: .17rem .44rem; border-radius: 999px; background: #f0eef8; color: #66539a; font-size: .65rem; font-weight: 800; white-space: nowrap; }
+.pending-inconcluso-note { display: flex; align-items: flex-start; gap: .4rem; padding: .55rem .7rem; margin-bottom: .65rem; border: 1px solid #e5e0f2; border-radius: 8px; background: #faf9fe; color: #6e628b; font-size: .72rem; }
+.pending-inconcluso-note i { color: #8067b5; margin-top: .1rem; }
+@media (max-width: 575px) {
+    .entrega-panel-item { align-items: flex-start; flex-direction: column; }
+    .entrega-panel-acciones { align-items: flex-start; flex-direction: row; flex-wrap: wrap; }
+}
+
+/* ------------------------------ Facturación refactor ------------------------------ */
+.factura-card { border: 1px solid #e2eaf2; border-radius: 12px; box-shadow: 0 4px 18px rgba(21,43,63,.04); }
+.factura-context { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .15rem 0 .9rem; margin-bottom: .8rem; border-bottom: 1px solid #edf3f7; }
+.factura-context-item { display: flex; align-items: center; gap: .45rem; padding: .35rem .55rem; border: 1px solid #e8eff4; border-radius: 8px; background: #fbfdff; min-height: 42px; }
+.factura-context-icon { display: inline-flex; align-items: center; justify-content: center; width: 27px; height: 27px; flex: 0 0 27px; border-radius: 7px; background: #eaf6fd; color: #1f83c4; font-size: .82rem; }
+.factura-context-item small { display: block; color: #8a9bab; font-size: .61rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; line-height: 1.1; }
+.factura-context-item strong { display: block; color: #355066; font-size: .75rem; line-height: 1.3; }
+.factura-context-cliente { min-width: 240px; flex: 1 1 240px; }
+.factura-context-cliente .btn { padding: 0; color: #1f6c96; font-size: .7rem; white-space: nowrap; }
+.factura-context-cliente input { border: 0; background: transparent; padding: 0; height: auto; color: #355066; font-size: .75rem; }
+.factura-context-date { border: 0; background: transparent; padding: 0; height: auto; color: #355066; font-size: .75rem; width: 95px; }
+.factura-context-last { margin-left: auto; display: flex; align-items: center; gap: .35rem; color: #8a9bab; font-size: .67rem; }
+.factura-context-last .btn { padding: 0; color: #1f6c96; font-size: .7rem; text-decoration: none; }
+.factura-action-chip { display: inline-flex; align-items: center; gap: .35rem; border: 1px solid #dce7ef; border-radius: 999px; background: #fff; color: #527187; font-size: .72rem; font-weight: 650; padding: .35rem .65rem; }
+.factura-action-chip:hover, .factura-action-chip.is-active { background: #eaf6fd; border-color: #b9d8ea; color: #1f6c96; }
+.tipo-venta-extras .factura-action-chip { justify-self: start; width: auto; }
+.factura-descuento-inline { display: flex; align-items: center; gap: .45rem; margin-top: .55rem; padding: .45rem .55rem; border: 1px dashed #e1eaf2; border-radius: 8px; background: #fcfdff; }
+.factura-descuento-check { display: inline-flex; align-items: center; gap: .35rem; margin: 0; color: #527187; font-size: .72rem; white-space: nowrap; }
+.factura-descuento-inline .custom-select { max-width: 330px; }
+.envio-resumen-card { border: 1px solid #dceaf4; border-radius: 9px; background: #f8fcff; padding: .6rem .7rem; }
+.envio-resumen-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; color: #355066; font-size: .78rem; font-weight: 700; }
+.envio-resumen-head i { color: #1f83c4; }
+.envio-resumen-head .btn { padding: .2rem .5rem; font-size: .68rem; text-decoration: none; border-radius: 6px; white-space: nowrap; }
+.envio-resumen-body { margin-top: .3rem; color: #527187; font-size: .73rem; line-height: 1.45; }
+.envio-sin-datos { color: #9aa9b5; font-style: italic; }
+.envio-resumen-line { display: flex; gap: .4rem; }
+.envio-resumen-line strong { color: #355066; min-width: 85px; }
+.envio-modal-subtitle { color: #7b8fa1; font-size: .75rem; }
+.envio-modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.envio-modal-field { display: flex; flex-direction: column; gap: .25rem; margin: 0; }
+.envio-modal-field > span { color: #527187; font-size: .68rem; font-weight: 700; }
+.envio-modal-wide { grid-column: 1 / -1; }
+.envio-modal-footer { justify-content: flex-end; }
+@media (max-width: 900px) {
+    .factura-context-last { margin-left: 0; width: 100%; }
+}
+@media (max-width: 575px) {
+    .envio-modal-grid { grid-template-columns: 1fr; }
+    .envio-modal-wide { grid-column: auto; }
+    .factura-context-item { flex: 1 1 100%; }
+}
+
+/* --------------------- Facturación: composición equilibrada --------------------- */
+.factura-card .card-body { padding: 1rem 1.1rem .9rem; }
+.factura-topline { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-bottom: .7rem; margin-bottom: .85rem; border-bottom: 1px solid #edf3f7; }
+.factura-topline-left, .factura-topline-right { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.factura-new-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .42rem;
+    min-height: 34px;
+    padding: .28rem .55rem .28rem .35rem;
+    border: 1px solid #e2a33b;
+    border-radius: 8px;
+    background: #fffaf0;
+    color: #7a4f00;
+    text-align: left;
+    box-shadow: 0 2px 6px rgba(180, 120, 20, .08);
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.factura-new-btn:hover { border-color: #c9861e; background: #fff4d9; box-shadow: 0 3px 9px rgba(180, 120, 20, .15); color: #5c3b00; }
+.factura-new-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex: 0 0 22px; border-radius: 6px; background: #e2a33b; color: #fff; font-size: .76rem; font-weight: 800; }
+.factura-new-texto strong { display: block; font-size: .72rem; line-height: 1.15; }
+.factura-new-btn:focus { outline: none; box-shadow: 0 0 0 3px rgba(31, 131, 196, .16); }
+.factura-top-action { border: 1px solid #d3e2ec; border-radius: 7px; background: #fbfdff; color: #527187; font-size: .68rem; font-weight: 700; padding: .22rem .48rem; white-space: nowrap; }
+.factura-top-action:hover { border-color: #a9d2e8; background: #f1faff; color: #1f6c96; }
+.factura-topline-title { display: inline-flex; align-items: center; gap: .4rem; color: #173f5f; font-size: .9rem; font-weight: 800; }
+.factura-topline-title i { color: #1f83c4; }
+.factura-topline-meta, .factura-topline-date, .factura-topline-last { display: inline-flex; align-items: center; gap: .3rem; color: #7b8fa1; font-size: .7rem; }
+.factura-topline-meta i, .factura-topline-date i, .factura-topline-last i { color: #9bb3c2; }
+.factura-topline-last .btn { padding: 0; font-size: .7rem; font-weight: 700; text-decoration: none; color: #1f6c96; }
+.factura-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1rem; align-items: start; }
+.factura-sale { min-width: 0; }
+.factura-section-head { display: flex; align-items: baseline; gap: .55rem; margin-bottom: .45rem; }
+.factura-section-head > span { color: #355066; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.factura-section-head > small { color: #9aaab7; font-size: .68rem; }
+.factura-client-row { display: flex; align-items: flex-end; gap: .7rem; margin-top: .7rem; flex-wrap: wrap; }
+.factura-field { display: flex; flex-direction: column; gap: .28rem; margin: 0; }
+.factura-field-label { color: #7b8fa1; font-size: .64rem; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+.factura-field-cliente { flex: 1 1 340px; max-width: 430px; min-width: 240px; }
+.factura-field-fecha { flex: 0 0 110px; }
+.factura-field-descuento { flex: 0 1 300px; }
+.factura-field-descuento .factura-field-label { min-height: 11px; }
+.factura-client-control { display: flex; align-items: center; gap: .35rem; min-width: 0; }
+.factura-client-control .btn { flex: 0 0 auto; white-space: nowrap; }
+.factura-client-control input { min-width: 0; border: 1px solid #dce7ef; border-radius: 6px; background: #fbfdff; color: #355066; font-size: .78rem; height: 32px; }
+.factura-field-fecha input { border: 1px solid #dce7ef; border-radius: 6px; background: #fbfdff; color: #355066; font-size: .78rem; height: 32px; }
+.factura-descuento-inline { display: flex; align-items: center; gap: .35rem; border: 1px solid #dce7ef; border-radius: 6px; background: #fbfdff; padding: .15rem .35rem; height: 32px; min-width: 0; }
+.factura-descuento-inline .custom-select { border: 0; background: transparent; font-size: .72rem; height: 28px; min-width: 0; padding-left: .25rem; }
+.factura-descuento-check { margin: 0; display: inline-flex; align-items: center; }
+.factura-options-row { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; margin-top: .65rem; }
+.factura-option-btn { display: inline-flex; align-items: center; gap: .5rem; border: 1px solid #dce7ef; border-radius: 8px; background: #fbfdff; padding: .4rem .6rem; text-align: left; color: #355066; transition: border-color .15s ease, background .15s ease; }
+.factura-option-btn:hover, .factura-option-btn.is-active { border-color: #a9d2e8; background: #f1faff; }
+.factura-option-icon { display: inline-flex; align-items: center; justify-content: center; width: 25px; height: 25px; border-radius: 6px; background: #eaf6fd; color: #1f83c4; font-size: .78rem; }
+.factura-option-btn strong { display: block; font-size: .73rem; line-height: 1.2; }
+.factura-option-btn small { display: block; color: #8da1b2; font-size: .63rem; line-height: 1.3; }
+.factura-summary { display: flex; flex-direction: column; justify-content: space-between; border: 1px solid #dceaf4; border-radius: 10px; background: linear-gradient(180deg, #f9fdff 0%, #f2faff 100%); padding: .8rem .9rem; min-height: 170px; }
+.factura-summary-label { color: #7b8fa1; font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.factura-summary .totalFactAmount { margin: .1rem 0; text-align: left; font-size: clamp(2.2rem, 4vw, 3.3rem); line-height: 1.05; }
+.factura-summary-foot { display: flex; align-items: center; gap: .35rem; color: #8da1b2; font-size: .64rem; }
+.factura-toolbar { display: flex; align-items: center; gap: .8rem; margin-top: .9rem; padding-top: .85rem; border-top: 1px solid #edf3f7; flex-wrap: wrap; }
+.factura-search { flex: 1 1 420px; max-width: 760px; }
+.factura-toolbar .acciones-factura { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin-left: auto; }
+.cambios-modal-subtitle { color: #7b8fa1; font-size: .75rem; }
+.cambios-intro { display: flex; gap: .6rem; align-items: flex-start; background: #f5fbff; border: 1px solid #dceff8; border-radius: 9px; padding: .65rem .75rem; margin-bottom: .8rem; }
+.cambios-intro-icon { color: #1f83c4; font-size: 1rem; line-height: 1; margin-top: .1rem; }
+.cambios-intro strong { display: block; color: #355066; font-size: .78rem; margin-bottom: .1rem; }
+.cambios-intro p { margin: 0; color: #6d8294; font-size: .72rem; line-height: 1.45; }
+#cambiosDevolucionesModal .cambios-panel { display: block; border: 0; background: transparent; padding: 0; margin: 0; }
+#cambiosDevolucionesModal .cambios-panel-head { margin-bottom: .55rem; }
+#cambiosDevolucionesModal .cambios-panel-head small { display: block; color: #8da1b2; font-size: .7rem; }
+#cambiosDevolucionesModal .cambios-acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
+#cambiosDevolucionesModal .cambios-acciones .input-group { flex: 1 1 320px; }
+#btnCambiosBuscarCliente { white-space: nowrap; flex: 0 0 auto; }
+#cambiosDevolucionesModal .reset-saldo { flex: 0 0 auto; }
+@media (max-width: 991px) {
+    .factura-layout { grid-template-columns: 1fr; }
+    .factura-summary { min-height: 120px; }
+    .factura-summary .totalFactAmount { text-align: right; }
+}
+@media (max-width: 575px) {
+    .factura-field-cliente, .factura-field-descuento { flex: 1 1 100%; max-width: none; }
+    .factura-field-fecha { flex: 1 1 100%; }
+    .factura-toolbar .acciones-factura { margin-left: 0; width: 100%; }
+    .factura-toolbar .acciones-factura .btn { flex: 1 1 auto; }
+}
+
+/* Ajuste fino: tipo de venta compacto y total protagonista */
+.factura-layout { grid-template-columns: minmax(0, 1fr) 420px; }
+.factura-sale .venta-tipo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    width: fit-content;
+    max-width: 100%;
+}
+.factura-sale .venta-tipo .tipo-opcion {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 142px;
+    min-height: 44px;
+    padding: .42rem .55rem;
+    text-align: left;
+}
+.factura-sale .venta-tipo .tipo-opcion-texto small { display: none; }
+.factura-sale .venta-tipo .tipo-opcion-texto strong { font-size: .76rem; }
+.factura-sale .venta-tipo .tipo-opcion-texto small { font-size: .63rem; }
+.factura-sale .venta-tipo .tipo-opcion-icon { width: 28px; height: 28px; flex-basis: 28px; font-size: .82rem; }
+.factura-summary {
+    min-height: 196px;
+    padding: .95rem 1rem;
+}
+.factura-summary .totalFactAmount {
+    font-size: clamp(2.5rem, 4.2vw, 3.8rem);
+    padding: .2rem 0;
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 100%;
+}
+.factura-summary::after {
+    content: "";
+    display: block;
+    height: 1px;
+    margin: .45rem 0;
+    background: #e1eef5;
+}
+@media (max-width: 1199px) {
+    .factura-layout { grid-template-columns: minmax(0, 1fr) 380px; }
+    .factura-sale .venta-tipo .tipo-opcion { flex-basis: 150px; }
+}
+@media (max-width: 991px) {
+    .factura-layout { grid-template-columns: 1fr; }
+    .factura-sale .venta-tipo { max-width: none; }
+    .factura-summary { min-height: 140px; }
+}
+
+/* Total como pieza visual principal, no una caja vacía */
+.factura-summary {
+    background:
+        radial-gradient(circle at 88% 12%, rgba(86, 190, 245, .26) 0, rgba(86, 190, 245, 0) 37%),
+        linear-gradient(140deg, #0d2c46 0%, #124b69 58%, #176d92 100%);
+    border: 0;
+    box-shadow: 0 10px 24px rgba(13, 44, 70, .2);
+    color: #f4fbff;
+}
+.factura-summary-label { color: rgba(226, 244, 255, .68); }
+.factura-summary .totalFactAmount {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: #fff !important;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, .12);
+}
+.factura-summary .totalFactAmount::before { color: #83d3ff !important; }
+.factura-summary-foot { color: rgba(226, 244, 255, .62); }
+.factura-summary::after { background: rgba(255, 255, 255, .14); }
+
+/* Cambios/devoluciones: buscador de saldos por cliente */
+.cambios-buscador { border: 1px solid #dce7ef; border-radius: 9px; background: #fbfdff; padding: .65rem .75rem; }
+.cambios-buscador-titulo strong { display: block; color: #355066; font-size: .78rem; }
+.cambios-buscador-titulo small { display: block; color: #8da1b2; font-size: .68rem; margin-top: .1rem; }
+.cambios-buscador-linea { display: flex; gap: .45rem; margin-top: .5rem; }
+.cambios-buscador-linea input { min-width: 0; }
+.cambios-saldos-resultados { margin-top: .55rem; }
+.cambios-saldos-cargando, .cambios-saldos-empty { display: flex; align-items: center; gap: .45rem; color: #8da1b2; font-size: .72rem; padding: .7rem; border: 1px dashed #dce7ef; border-radius: 8px; }
+.cambios-saldos-empty { flex-direction: column; text-align: center; align-items: center; }
+.cambios-saldos-empty i { font-size: 1.1rem; color: #9db3c2; }
+.cambios-saldos-empty strong { color: #527187; font-size: .76rem; }
+.cambios-saldos-head { display: flex; justify-content: space-between; gap: .5rem; align-items: flex-start; margin-bottom: .35rem; }
+.cambios-saldos-head strong { display: block; color: #355066; font-size: .76rem; }
+.cambios-saldos-head span { display: block; color: #8da1b2; font-size: .67rem; }
+.cambios-saldos-head small { color: #8da1b2; font-size: .65rem; white-space: nowrap; }
+.cambios-saldos-lista { display: grid; gap: .35rem; }
+.cambio-saldo-item { display: flex; align-items: center; gap: .55rem; width: 100%; border: 1px solid #e0eaf1; border-radius: 8px; background: #fff; padding: .45rem .55rem; text-align: left; color: #355066; }
+.cambio-saldo-item:hover { border-color: #a9d2e8; background: #f5fbff; }
+.cambio-saldo-item.is-vencido { opacity: .7; }
+.cambio-saldo-avatar { display: inline-flex; align-items: center; justify-content: center; width: 29px; height: 29px; flex: 0 0 29px; border-radius: 50%; background: #eaf6fd; color: #1f83c4; font-size: .72rem; font-weight: 800; }
+.cambio-saldo-info { min-width: 0; flex: 1; }
+.cambio-saldo-info strong { display: block; font-size: .73rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cambio-saldo-info small { display: block; color: #8da1b2; font-size: .64rem; }
+.cambio-saldo-monto { text-align: right; flex: 0 0 auto; }
+.cambio-saldo-monto strong { display: block; font-size: .76rem; }
+.cambio-saldo-monto small { display: block; font-size: .61rem; }
+.cambio-saldo-action { color: #1f83c4; font-size: 1rem; flex: 0 0 auto; }
+.cambios-o { display: flex; align-items: center; gap: .5rem; color: #9aaab7; font-size: .64rem; margin: .7rem 0 .45rem; }
+.cambios-o::before, .cambios-o::after { content: ""; height: 1px; background: #e7eef4; flex: 1; }
+.cambios-saldos-mas { display: block; margin-top: .3rem; color: #8da1b2; font-size: .64rem; }
+#cambiosDevolucionesModal .modal-body { max-height: 68vh; overflow-y: auto; }
+@media (max-width: 575px) {
+    .cambios-buscador-linea { flex-direction: column; }
+    .cambios-saldos-head { flex-direction: column; }
+}
+
+/* Apartado: búsqueda directa de apartados del cliente */
+.apartado-panel { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-top: .55rem; padding: .55rem .65rem; border: 1px solid #dce7ef; border-radius: 9px; background: #fbfdff; }
+.apartado-panel-info { display: flex; align-items: center; gap: .5rem; flex: 1 1 280px; min-width: 0; }
+.apartado-panel-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: 0 0 28px; border-radius: 7px; background: #eaf6fd; color: #1f83c4; }
+.apartado-panel-info strong { display: block; color: #355066; font-size: .73rem; }
+.apartado-panel-info small { display: block; color: #8da1b2; font-size: .65rem; line-height: 1.35; }
+.apartado-buscar-btn { flex: 0 0 auto; white-space: nowrap; }
+.envio-obligatorio { color: #d9534f; font-style: normal; font-weight: 800; }
+.apartado-modal-subtitle { color: #7b8fa1; font-size: .75rem; }
+.apartado-cliente-resumen { display: flex; align-items: center; gap: .6rem; padding: .6rem .7rem; border: 1px solid #dceaf4; border-radius: 9px; background: #f5fbff; margin-bottom: .7rem; }
+.apartado-cliente-avatar { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; background: #eaf6fd; color: #1f83c4; }
+.apartado-cliente-resumen small { display: block; color: #8da1b2; font-size: .63rem; }
+.apartado-cliente-resumen strong { display: block; color: #355066; font-size: .78rem; }
+.apartado-cliente-resumen .btn { padding: 0; color: #1f6c96; font-size: .7rem; text-decoration: none; }
+.apartados-filtro { position: relative; margin-bottom: .5rem; }
+.apartados-filtro i { position: absolute; left: .6rem; top: 50%; transform: translateY(-50%); color: #9bb3c2; font-size: .72rem; }
+.apartados-filtro input { padding-left: 1.65rem; font-size: .74rem; }
+.apartados-cliente-lista { display: grid; gap: .4rem; max-height: 45vh; overflow-y: auto; }
+.apartado-cliente-item { display: flex; align-items: center; gap: .55rem; width: 100%; text-align: left; border: 1px solid #e0eaf1; border-radius: 8px; background: #fff; padding: .55rem .6rem; color: #355066; }
+.apartado-cliente-item:hover { border-color: #a9d2e8; background: #f5fbff; }
+.apartado-cliente-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: 0 0 28px; border-radius: 7px; background: #eef8fd; color: #1f83c4; }
+.apartado-cliente-datos { flex: 1; min-width: 0; }
+.apartado-cliente-datos strong { display: block; font-size: .74rem; }
+.apartado-cliente-datos small { display: block; color: #8da1b2; font-size: .64rem; }
+.apartado-cliente-montos { text-align: right; flex: 0 0 auto; }
+.apartado-cliente-montos strong { display: block; font-size: .77rem; color: #1f6c96; }
+.apartado-cliente-montos small { display: block; color: #8da1b2; font-size: .61rem; }
+.apartado-cliente-flecha { color: #9bb3c2; }
+.apartados-cliente-cargando, .apartados-cliente-empty { display: flex; align-items: center; gap: .45rem; color: #8da1b2; font-size: .72rem; padding: .8rem; border: 1px dashed #dce7ef; border-radius: 8px; }
+.apartados-cliente-empty { flex-direction: column; text-align: center; }
+.apartados-cliente-empty i { font-size: 1.15rem; color: #9db3c2; }
+.apartados-cliente-empty strong { color: #527187; font-size: .77rem; }
+@media (max-width: 575px) { .apartado-panel { align-items: flex-start; flex-direction: column; } .apartado-buscar-btn { width: 100%; } }
+
+/* El símbolo de moneda va separado para que nunca se monte sobre el monto. */
+.factura-summary-amount { display: flex; align-items: baseline; gap: .3rem; min-width: 0; width: 100%; }
+.factura-summary-currency { flex: 0 0 auto; color: #83d3ff; font-size: 1.45rem; font-weight: 700; line-height: 1; }
+.factura-summary-currency-label { color: rgba(131, 211, 255, .8); font-weight: 700; }
+.factura-summary .totalFactAmount { flex: 1 1 auto; min-width: 0; width: auto; height: auto; display: block; padding: 0; overflow: hidden; text-align: left; }
+.factura-summary .totalFactAmount::before { content: none !important; display: none !important; }
+
+/* Resumen de envío ancho y en dos columnas para no alargar la factura */
+.factura-sale .envio-panel { max-width: 680px; width: 100%; padding: 0; border: 0; margin-top: .55rem; }
+.factura-sale .envio-resumen-card { width: 100%; max-width: 680px; }
+.factura-sale .envio-resumen-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .12rem .9rem; }
+.factura-sale .envio-resumen-line { min-width: 0; }
+.factura-sale .envio-resumen-line span { overflow-wrap: anywhere; }
+@media (max-width: 575px) {
+    .factura-sale .envio-resumen-body { grid-template-columns: 1fr; }
+}
+
+/* Cambios: cliente, últimas facturas y saldo disponible */
+.cambios-cliente-bloque { border: 1px solid #e0eaf1; border-radius: 9px; padding: .6rem .65rem; background: #fff; margin-bottom: .55rem; }
+.cambios-cliente-cabecera { display: flex; align-items: center; gap: .5rem; padding-bottom: .45rem; border-bottom: 1px solid #eef4f8; margin-bottom: .4rem; }
+.cambios-cliente-datos { flex: 1; min-width: 0; }
+.cambios-cliente-datos strong { display: block; color: #355066; font-size: .78rem; }
+.cambios-cliente-datos small { display: block; color: #8da1b2; font-size: .64rem; }
+.cambios-cliente-saldo { text-align: right; flex: 0 0 auto; }
+.cambios-cliente-saldo strong { display: block; color: #8a9aab; font-size: .76rem; }
+.cambios-cliente-saldo.tiene-saldo strong { color: #1d8a5c; }
+.cambios-cliente-saldo small { display: block; color: #9aaab7; font-size: .6rem; }
+.cambios-facturas-cliente { display: grid; gap: .3rem; max-height: 230px; overflow-y: auto; }
+.cambio-saldo-tipo { flex: 0 0 auto; min-width: 54px; color: #7b8fa1; font-size: .61rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.cambio-saldo-item-sin { cursor: default; opacity: .72; background: #fbfdff; }
+.cambio-saldo-sin-saldo { margin-left: auto; color: #a1b0bc; font-size: .65rem; white-space: nowrap; }
+.cambio-saldo-item .cambio-saldo-info small { color: #8da1b2; }
+
+/* Paginación y acción del panel de entregas */
+.entrega-panel-paginacion { display: flex; align-items: center; justify-content: center; gap: .55rem; padding: .65rem 0 .15rem; border-top: 1px solid #edf3f7; margin-top: .5rem; }
+.entrega-panel-paginacion span { color: #7b8fa1; font-size: .68rem; }
+.entrega-panel-paginacion .btn { font-size: .66rem; }
+.entrega-panel-acciones .marcarEnvioRealizado { white-space: nowrap; }
+
+
+/* Cambios: buscador único */
+#cambiosDevolucionesModal .cambios-buscador-linea { margin-top: 0; margin-bottom: .6rem; }
+#cambiosDevolucionesModal .cambios-buscador-linea input { min-width: 0; }
+#cambiosDevolucionesModal #resetSaldostatus { white-space: nowrap; margin-left: auto; }
+#cambiosDevolucionesModal .cambios-saldos-resultados { margin-top: 0; }
+
+#envioDireccion { min-height: 92px; resize: vertical; }
+
+.cambios-devolucion-linea { display:flex; justify-content:flex-end; margin-top:.6rem; padding-top:.5rem; border-top:1px solid #edf3f7; }
+/* Panel unificado de opciones de cobro */
+#FacSendModal .fac-pago-config {
+    margin-bottom: 1rem;
+    padding: .78rem .9rem .85rem;
+    border: 1px solid #dbe8f0;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #fbfdff 0%, #ffffff 100%);
+    box-shadow: 0 4px 16px rgba(16, 67, 93, .05);
+}
+#FacSendModal .fac-pago-config-head {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    flex-wrap: wrap;
+}
+#FacSendModal .fac-pago-config-title {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    min-width: 0;
+}
+#FacSendModal .fac-pago-config-icon {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: #e8f4fb;
+    color: #147ca8;
+    font-size: 1rem;
+}
+#FacSendModal .fac-pago-config-kicker {
+    display: block;
+    color: #7a94a4;
+    font-size: .61rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    line-height: 1;
+    margin-bottom: .24rem;
+}
+#FacSendModal .fac-pago-config-title strong {
+    display: block;
+    color: #173f57;
+    font-size: .9rem;
+    font-weight: 800;
+    line-height: 1.15;
+}
+#FacSendModal .fac-multipago-card {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    margin-left: auto;
+    padding: .36rem .55rem .36rem .7rem;
+    border: 1px solid #e1ebf1;
+    border-radius: 10px;
+    background: #f8fbfd;
+}
+#FacSendModal .fac-multipago-copy {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+#FacSendModal .fac-multipago-copy > span {
+    color: #8aa0ae;
+    font-size: .58rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+#FacSendModal .fac-multipago-copy strong {
+    color: #2c5368;
+    font-size: .76rem;
+    font-weight: 800;
+}
+#FacSendModal .fac-multipago-copy small {
+    color: #879dab;
+    font-size: .64rem;
+}
+#FacSendModal .fac-multipago-card .custom-control {
+    margin: 0;
+    min-height: 1.5rem;
+    padding-left: 2.3rem;
+}
+#FacSendModal .fac-multipago-card .custom-control-label {
+    cursor: pointer;
+}
+#FacSendModal .fac-pago-config-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+    gap: .65rem;
+    margin-top: .7rem;
+    align-items: stretch;
+}
+#FacSendModal .fac-pago-config.solo-metodos .fac-pago-config-body {
+    grid-template-columns: 1fr;
+}
+#FacSendModal .fac-envio-pago-card,
+#FacSendModal .fac-metodos-pago-card {
+    margin: 0;
+    padding: .75rem .8rem;
+    border: 1px solid #dde9f0;
+    border-radius: 11px;
+    background: #fff;
+}
+#FacSendModal .fac-metodos-pago-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+}
+#FacSendModal .fac-envio-pago-label {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .55rem;
+}
+#FacSendModal .fac-envio-pago-label-icon {
+    width: 27px;
+    height: 27px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: #eef8fd;
+    color: #1680b0;
+    font-size: .82rem;
+    flex: 0 0 27px;
+}
+#FacSendModal .fac-envio-pago-label strong {
+    display: block;
+    color: #31576c;
+    font-size: .8rem;
+    font-weight: 800;
+    line-height: 1.1;
+}
+#FacSendModal .fac-envio-pago-label small {
+    display: block;
+    color: #8a9eab;
+    font-size: .68rem;
+    line-height: 1.2;
+}
+#FacSendModal .fac-forma-pago-opciones {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .5rem;
+}
+#FacSendModal .fac-forma-pago-opcion {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-width: 0;
+    padding: .55rem .6rem;
+    border: 1px solid #dce8ef;
+    border-radius: 10px;
+    background: #fff;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .16s ease, background .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+#FacSendModal .fac-forma-pago-opcion:hover {
+    border-color: #b9d8e7;
+    background: #f9fdff;
+    transform: translateY(-1px);
+}
+#FacSendModal .fac-forma-pago-icon {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: #eaf4f9;
+    color: #47758b;
+    font-size: 1rem;
+}
+#FacSendModal .fac-forma-pago-texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.15;
+}
+#FacSendModal .fac-forma-pago-texto strong {
+    color: #31576c;
+    font-size: .76rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+#FacSendModal .fac-forma-pago-texto small {
+    color: #8a9dab;
+    font-size: .65rem;
+    white-space: nowrap;
+}
+#FacSendModal .fac-forma-pago-opcion.is-active {
+    border-color: #1382b2;
+    background: #eef9ff;
+    box-shadow: 0 0 0 2px rgba(19, 130, 178, .10);
+}
+#FacSendModal .fac-forma-pago-opcion.is-active .fac-forma-pago-icon {
+    background: #d7f1fc;
+    color: #0d709b;
+}
+#FacSendModal .fac-forma-pago-opcion.is-active .fac-forma-pago-texto strong { color: #0b5f86; }
+#FacSendModal .fac-forma-pago-opcion[data-forma-pago="contra_entrega"].is-active {
+    border-color: #d9a93e;
+    background: #fffaf0;
+    box-shadow: 0 0 0 2px rgba(217, 169, 62, .12);
+}
+#FacSendModal .fac-forma-pago-opcion[data-forma-pago="contra_entrega"].is-active .fac-forma-pago-icon {
+    background: #fdf0cc;
+    color: #9c7114;
+}
+#FacSendModal .fac-forma-pago-opcion[data-forma-pago="contra_entrega"].is-active .fac-forma-pago-texto strong { color: #7d5a0d; }
+#FacSendModal .fac-forma-pago-opcion[data-forma-pago="abono"].is-active {
+    border-color: #48a9c9;
+    background: #f0fbff;
+    box-shadow: 0 0 0 2px rgba(72, 169, 201, .12);
+}
+#FacSendModal .fac-forma-pago-opcion[data-forma-pago="abono"].is-active .fac-forma-pago-icon {
+    background: #dff5fc;
+    color: #1a849f;
+}
+#FacSendModal .fac-forma-pago-opcion[data-forma-pago="abono"].is-active .fac-forma-pago-texto strong { color: #12657a; }
+#FacSendModal #formaPagoEnvioHelp {
+    display: block;
+    min-height: 1.1rem;
+    margin-top: .5rem;
+    color: #7c919e;
+    font-size: .72rem;
+    line-height: 1.35;
+}
+@media (max-width: 640px) {
+    #FacSendModal .fac-multipago-card { margin-left: 0; width: 100%; justify-content: space-between; }
+    #FacSendModal .fac-forma-pago-opciones { grid-template-columns: 1fr; }
+    #FacSendModal .fac-forma-pago-opcion { padding: .5rem .6rem; }
+}
+
+#FacSendModal .fac-metodos-pago-label {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .55rem;
+}
+#FacSendModal .fac-metodos-pago-icon {
+    width: 27px;
+    height: 27px;
+    flex: 0 0 27px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: #eef4fb;
+    color: #4d7290;
+    font-size: .82rem;
+}
+#FacSendModal .fac-metodos-pago-label strong {
+    display: block;
+    color: #31576c;
+    font-size: .8rem;
+    font-weight: 800;
+    line-height: 1.1;
+}
+#FacSendModal .fac-metodos-pago-label small {
+    display: block;
+    color: #8a9eab;
+    font-size: .68rem;
+    line-height: 1.2;
+}
+#FacSendModal .fac-metodos-opciones {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: .42rem;
+}
+#FacSendModal .fac-metodo-opcion {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    width: 100%;
+    padding: .48rem .55rem;
+    border: 1px solid #dce8ef;
+    border-radius: 9px;
+    background: #fbfdff;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+#FacSendModal .fac-metodo-opcion:hover {
+    border-color: #b9d8e7;
+    background: #f6fcff;
+}
+#FacSendModal .fac-metodo-icon {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: #edf6fa;
+    color: #5a8599;
+    font-size: .82rem;
+}
+#FacSendModal .fac-metodo-texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.15;
+}
+#FacSendModal .fac-metodo-texto strong {
+    color: #31576c;
+    font-size: .74rem;
+    font-weight: 800;
+}
+#FacSendModal .fac-metodo-texto small {
+    color: #8a9dab;
+    font-size: .64rem;
+    line-height: 1.25;
+}
+#FacSendModal .fac-metodo-opcion.is-active {
+    border-color: #1382b2;
+    background: #eef9ff;
+    box-shadow: 0 0 0 2px rgba(19, 130, 178, .09);
+}
+#FacSendModal .fac-metodo-opcion.is-active .fac-metodo-icon {
+    background: #d7f1fc;
+    color: #0d709b;
+}
+#FacSendModal .fac-metodo-opcion.is-active .fac-metodo-texto strong { color: #0b5f86; }
+#FacSendModal .fac-metodo-opcion[data-multipago="1"].is-active {
+    border-color: #7cb9c8;
+    background: #f1fbfd;
+}
+#FacSendModal #facMetodosHelp {
+    display: block;
+    min-height: 1.1rem;
+    margin-top: .45rem;
+    color: #7c919e;
+    font-size: .68rem;
+    line-height: 1.3;
+}
+@media (max-width: 1100px) {
+    #FacSendModal .fac-pago-config-body { grid-template-columns: 1fr; }
+    #FacSendModal .fac-metodos-opciones { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+    #FacSendModal .fac-metodos-opciones { grid-template-columns: 1fr; }
+}
+
+/* Selección visual clara en opciones de cobro */
+#FacSendModal .fac-metodo-opcion,
+#FacSendModal .fac-forma-pago-opcion {
+    position: relative;
+    padding-right: 2.15rem;
+}
+#FacSendModal .fac-metodos-opciones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem;
+}
+#FacSendModal .fac-metodo-opcion {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .38rem;
+    min-height: 86px;
+    padding: .62rem .65rem;
+}
+#FacSendModal .fac-metodo-icon {
+    width: 29px;
+    height: 29px;
+    flex: 0 0 29px;
+}
+#FacSendModal .fac-metodo-texto strong { font-size: .77rem; }
+#FacSendModal .fac-metodo-texto small {
+    font-size: .65rem;
+    white-space: normal;
+    line-height: 1.25;
+}
+#FacSendModal .fac-opcion-indicador {
+    position: absolute;
+    top: .55rem;
+    right: .55rem;
+    width: 18px;
+    height: 18px;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid #c9dce7;
+    border-radius: 50%;
+    background: #fff;
+    color: transparent;
+    font-size: .65rem;
+    font-weight: 900;
+    line-height: 1;
+}
+#FacSendModal .fac-opcion-indicador::after { content: "✓"; }
+#FacSendModal .fac-metodo-opcion.is-active {
+    border-color: #0d7ca8;
+    background: #0d7ca8;
+    box-shadow: 0 5px 14px rgba(13, 124, 168, .22);
+    color: #fff;
+}
+#FacSendModal .fac-metodo-opcion.is-active .fac-metodo-icon {
+    background: rgba(255, 255, 255, .18);
+    color: #fff;
+}
+#FacSendModal .fac-metodo-opcion.is-active .fac-metodo-texto strong,
+#FacSendModal .fac-metodo-opcion.is-active .fac-metodo-texto small { color: #fff; }
+#FacSendModal .fac-metodo-opcion.is-active .fac-metodo-texto small { color: rgba(255, 255, 255, .78); }
+#FacSendModal .fac-metodo-opcion.is-active .fac-opcion-indicador {
+    background: #fff;
+    border-color: #fff;
+    color: #0d7ca8;
+}
+#FacSendModal .fac-forma-pago-opcion.is-active {
+    border-width: 2px;
+    border-color: #0d7ca8;
+    background: #e9f8ff;
+    box-shadow: 0 0 0 4px rgba(13, 124, 168, .08);
+}
+#FacSendModal .fac-forma-pago-opcion.is-active .fac-opcion-indicador {
+    background: #0d7ca8;
+    border-color: #0d7ca8;
+    color: #fff;
+}
+#FacSendModal .fac-forma-pago-opcion[data-forma-pago="contra_entrega"].is-active {
+    border-color: #c6972d;
+    background: #fff8e8;
+    box-shadow: 0 0 0 4px rgba(198, 151, 45, .10);
+}
+#FacSendModal .fac-forma-pago-opcion[data-forma-pago="contra_entrega"].is-active .fac-opcion-indicador {
+    background: #c6972d;
+    border-color: #c6972d;
+}
+#FacSendModal .fac-forma-pago-opcion[data-forma-pago="abono"].is-active {
+    border-color: #218ea6;
+    background: #edfbfd;
+    box-shadow: 0 0 0 4px rgba(33, 142, 166, .10);
+}
+#FacSendModal .fac-forma-pago-opcion[data-forma-pago="abono"].is-active .fac-opcion-indicador {
+    background: #218ea6;
+    border-color: #218ea6;
+}
+/* Espaciado y jerarquía de los métodos de pago */
+#FacSendModal .modal-body > .card {
+    margin-bottom: .65rem;
+}
+#FacSendModal .modal-body > .card:last-of-type { margin-bottom: .2rem; }
+#FacSendModal .fac-pago-metodo-icon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: #eef6fa;
+    color: #538096;
+    font-size: .84rem;
+}
+#FacSendModal .cardHeaderSwitch h5 { min-width: 0; }
+#FacSendModal .cardHeaderSwitch .inputGroupFact { padding-right: .1rem; }
+#FacSendModal .fac_multi .card .card-body { padding-top: .15rem; }
+@media (max-width: 1100px) {
+    #FacSendModal .fac-metodos-opciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+    #FacSendModal .fac-metodos-opciones { grid-template-columns: 1fr; }
+    #FacSendModal .fac-metodos-pago-card { padding: .7rem; }
+}
+
+/* El modo "Varios métodos" mantiene el mismo contraste sólido al seleccionarse */
+#FacSendModal .fac-metodo-opcion[data-multipago="1"].is-active {
+    background: #0d7ca8;
+    border-color: #0d7ca8;
+    box-shadow: 0 5px 14px rgba(13, 124, 168, .22);
+    color: #fff;
+}
+#FacSendModal .fac-metodo-opcion[data-multipago="1"].is-active .fac-metodo-icon {
+    background: rgba(255, 255, 255, .18);
+    color: #fff;
+}
+#FacSendModal .fac-metodo-opcion[data-multipago="1"].is-active .fac-metodo-texto strong,
+#FacSendModal .fac-metodo-opcion[data-multipago="1"].is-active .fac-metodo-texto small {
+    color: #fff;
+}
+#FacSendModal .fac-metodo-opcion[data-multipago="1"].is-active .fac-metodo-texto small {
+    color: rgba(255, 255, 255, .78);
+}
+#FacSendModal .fac-metodo-opcion[data-multipago="1"].is-active .fac-opcion-indicador {
+    background: #fff;
+    border-color: #fff;
+    color: #0d7ca8;
+}
+
+/* La selección de "un método / varios métodos" se marca con borde, no con bloque sólido */
+#FacSendModal .fac-metodo-opcion.is-active,
+#FacSendModal .fac-metodo-opcion[data-multipago="1"].is-active {
+    background: #ffffff;
+    border: 2px solid #0d7ca8;
+    box-shadow: 0 0 0 3px rgba(13, 124, 168, .10);
+    color: #31576c;
+}
+#FacSendModal .fac-metodo-opcion.is-active .fac-metodo-icon,
+#FacSendModal .fac-metodo-opcion[data-multipago="1"].is-active .fac-metodo-icon {
+    background: #e7f6fc;
+    color: #0d7ca8;
+}
+#FacSendModal .fac-metodo-opcion.is-active .fac-metodo-texto strong,
+#FacSendModal .fac-metodo-opcion[data-multipago="1"].is-active .fac-metodo-texto strong {
+    color: #0b5f86;
+}
+#FacSendModal .fac-metodo-opcion.is-active .fac-metodo-texto small,
+#FacSendModal .fac-metodo-opcion[data-multipago="1"].is-active .fac-metodo-texto small {
+    color: #718693;
+}
+#FacSendModal .fac-metodo-opcion.is-active .fac-opcion-indicador,
+#FacSendModal .fac-metodo-opcion[data-multipago="1"].is-active .fac-opcion-indicador {
+    background: #0d7ca8;
+    border-color: #0d7ca8;
+    color: #fff;
+}
+/* Las tarjetas de pago siempre blancas; el estado activo se marca con borde/cabecera */
+#FacSendModal .modal-body > .card {
+    background: #ffffff !important;
+}
+#FacSendModal .modal-body > .card .card-body {
+    background: #ffffff !important;
+}
+#FacSendModal .modal-body > .card.pago-card-seleccionado {
+    background: #ffffff !important;
+}
+
+/* Paga con / vuelto solo para efectivo */
+#FacSendModal .fac-paga-con-row {
+    display: flex;
+    align-items: flex-end;
+    gap: .75rem;
+    flex-wrap: wrap;
+    padding: .1rem 0 .15rem;
+}
+#FacSendModal .fac-paga-con-field {
+    flex: 0 1 230px;
+    min-width: 175px;
+}
+#FacSendModal .fac-paga-con-field > label {
+    display: block;
+    margin: 0 0 .3rem;
+    color: #31576c;
+    font-size: .76rem;
+    font-weight: 800;
+}
+#FacSendModal .fac-paga-con-field .input-group-text {
+    background: #eef7fb;
+    border-color: #cfe1ec;
+    color: #47758b;
+    font-weight: 700;
+}
+#FacSendModal #pagaConEfectivo {
+    border-color: #cfe1ec;
+    font-weight: 700;
+    color: #1d465d;
+}
+#FacSendModal #pagaConEfectivo:focus {
+    border-color: #1680b0;
+    box-shadow: 0 0 0 3px rgba(22, 128, 176, .10);
+}
+#FacSendModal #pagaConEfectivo:disabled {
+    background: #f5f8fa;
+    color: #93a6b2;
+}
+#FacSendModal .fac-vuelto-box {
+    min-width: 160px;
+    padding: .4rem .65rem .42rem;
+    border: 1px solid #dbe7ee;
+    border-radius: 9px;
+    background: #f8fbfd;
+    line-height: 1.1;
+}
+#FacSendModal .fac-vuelto-box span {
+    display: block;
+    color: #8499a6;
+    font-size: .64rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+#FacSendModal .fac-vuelto-box strong {
+    display: block;
+    margin-top: .12rem;
+    color: #31576c;
+    font-size: .92rem;
+    font-weight: 800;
+}
+#FacSendModal .fac-vuelto-box.is-positive {
+    border-color: #b8dfc9;
+    background: #f2fbf5;
+}
+#FacSendModal .fac-vuelto-box.is-positive strong { color: #28784d; }
+#FacSendModal .fac-vuelto-box.is-exact {
+    border-color: #cfe1ec;
+    background: #f7fbfd;
+}
+#FacSendModal .fac-vuelto-box.is-negative {
+    border-color: #f0c4c4;
+    background: #fff7f7;
+}
+#FacSendModal .fac-vuelto-box.is-negative strong { color: #a63f3f; }
+#FacSendModal .fac-paga-con-hint {
+    display: block;
+    min-height: .95rem;
+    margin-top: .3rem;
+    color: #8a9eab;
+    font-size: .68rem;
+}
+#FacSendModal .fac-paga-con-hint:empty {
+    display: none;
+    min-height: 0;
+    margin-top: 0;
+}
+@media (max-width: 560px) {
+    #FacSendModal .fac-paga-con-field { flex-basis: 100%; }
+    #FacSendModal .fac-vuelto-box { width: 100%; }
 }

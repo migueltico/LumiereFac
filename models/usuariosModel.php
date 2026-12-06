@@ -45,6 +45,30 @@ class usuariosModel
      * @param [type] $id Identificador
      * @return void
      */
+    public static function getGuiaFacturacionVista($id)
+    {
+        try {
+            $con = new conexion();
+            $res = $con->SQR_ONEROW_PARAMS(
+                "SELECT guia_facturacion_vista FROM usuario WHERE idusuario = :id LIMIT 1",
+                array(':id' => (int) $id)
+            );
+            return (int) ($res['data']['guia_facturacion_vista'] ?? 0);
+        } catch (\Throwable $e) {
+            // Si la migración todavía no se aplicó, no se rompe Facturar.
+            return 0;
+        }
+    }
+
+    public static function marcarGuiaFacturacionVista($id)
+    {
+        $con = new conexion();
+        return $con->SQ(
+            "UPDATE usuario SET guia_facturacion_vista = 1, guia_facturacion_el = NOW() WHERE idusuario = :id",
+            array(':id' => (int) $id)
+        );
+    }
+
     public static function validatePassRequest($id)
     {
         $con = new conexion();

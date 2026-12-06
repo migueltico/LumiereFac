@@ -244,6 +244,32 @@
             <?php endif; ?>
         <?php endif; ?>
     </div>
+    <?php
+    $modalidadImpresion = $modalidadPago ?? 'contado';
+    ?>
+    <?php if ($modalidadImpresion === 'contra_entrega') : ?>
+        <div class="row col mt-2">
+            <p class="col-12 text-center colFac" style="font-size:1.05rem; font-weight:bold;">PAGO CONTRA ENTREGA</p>
+            <p class="col-12 text-center colFac" style="font-size:.95rem;">Se cobra al momento de la entrega.</p>
+        </div>
+    <?php elseif ($modalidadImpresion === 'abono') : ?>
+        <div class="row col mt-2">
+            <p class="col-12 text-center colFac" style="font-size:1.05rem; font-weight:bold;">ABONO INICIAL</p>
+            <?php if (isset($saldoPendienteEnvio) && (float) $saldoPendienteEnvio > 0.005) : ?>
+                <p class="col-12 text-center colFac" style="font-size:.95rem;">Saldo pendiente: ₡<?= number_format((float) $saldoPendienteEnvio, 2, '.', ',') ?></p>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+    <?php if (!empty($factura['envio_direccion'])) : ?>
+        <div class="row col mt-2 entrega-factura-impresa">
+            <p class="col-12 text-left colFac" style="font-size:1rem; border-top:1px dashed #999; padding-top:.35rem; margin-bottom:.15rem;"><strong>Datos de envío</strong></p>
+            <?php if (!empty($factura['envio_persona'])) : ?><p class="col-12 text-left colFac" style="font-size:1rem;">Recibe: <?= htmlspecialchars((string) $factura['envio_persona'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+            <?php if (!empty($factura['envio_telefono'])) : ?><p class="col-12 text-left colFac" style="font-size:1rem;">Teléfono: <?= htmlspecialchars((string) $factura['envio_telefono'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+            <p class="col-12 text-left colFac" style="font-size:1rem;">Dirección: <?= htmlspecialchars((string) $factura['envio_direccion'], ENT_QUOTES, 'UTF-8') ?></p>
+            <?php if (!empty($factura['envio_referencia'])) : ?><p class="col-12 text-left colFac" style="font-size:1rem;">Referencia: <?= htmlspecialchars((string) $factura['envio_referencia'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+            <?php if (!empty($factura['envio_notas'])) : ?><p class="col-12 text-left colFac" style="font-size:1rem;">Notas: <?= htmlspecialchars((string) $factura['envio_notas'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+        </div>
+    <?php endif; ?>
     <div class="row col mt-3">
         <p class="col-12 text-center colFac" style="font-size: 1.3rem;"><?= $info['mensaje_footer_fac'] ?></p>
         <p class="col-12 text-center mt-2" style="font-size: 0.9rem;"><?= htmlspecialchars((string) ($info['mensaje_restricciones'] ?? ''), ENT_QUOTES, 'UTF-8') ?></p>
@@ -293,6 +319,7 @@
     .hoja .svg_codeFac p { margin: 0; white-space: nowrap; font-size: .75rem; }
     .hoja .row.mt-3 > p:nth-child(2) { white-space: normal; font-size: .75rem; }
     .hoja .row.mt-2 > p { white-space: nowrap; }
+    .hoja .entrega-factura-impresa .colFac { white-space: normal !important; overflow: visible !important; overflow-wrap: anywhere; word-break: break-word; }
 
 
     @media print {

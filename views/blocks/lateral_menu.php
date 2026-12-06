@@ -1,3 +1,16 @@
+<?php
+$esAdminMenu = \config\Permissions::isAdmin();
+$puedeMenu = function ($permiso) use ($esAdminMenu) {
+    return $esAdminMenu || !empty($_SESSION['permisos'][$permiso]);
+};
+$puedeAlgunoMenu = function (array $permisos) use ($esAdminMenu) {
+    if ($esAdminMenu) return true;
+    foreach ($permisos as $permiso) {
+        if (!empty($_SESSION['permisos'][$permiso])) return true;
+    }
+    return false;
+};
+?>
 <div class="menuContainer" id="menuContainerId">
     <?php if (isset($_SESSION["db"])) :   ?>
         <?php if ($_SESSION["db"] == 'TestDB' || $_SESSION["db"] == 'TestDB2') :   ?>
@@ -36,121 +49,143 @@
                 <li data-functionName="0" data-linkto="/dashboard/mensuales" class="dataLink"><span class="spanStyleMenu"></span><span>Mensuales</span><span></span></li>
             </ul>
         </li>
+        <?php if ($esAdminMenu || $puedeAlgunoMenu(array('general_modulo','gastos_modulo','catpre_modulo','cattalla_modulo','descuento_modulo','descuento_lote_modulo','ofertas_modulo'))) : ?>
         <li>
             <a class="btnSlideDown" href="/dashboard"><span><?= $icons['gear'] ?></span><span>Admin</span><span class="menu_down"><?= $icons['arrow_down'] ?></span></a>
             <ul class="listitems">
-                <?php if (array_key_exists("general_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('general_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/admin/general" class="dataLink"><span class="spanStyleMenu"></span><span>General</span><span></span></li>
                 <?php endif; ?>
-                <?php if (stripos((string) ($_SESSION['rolname'] ?? ''), 'ADMIN') !== false) :  ?>
+                <?php if ($esAdminMenu) :  ?>
                     <li data-functionName="0" data-linkto="/admin/configuracion" class="dataLink"><span class="spanStyleMenu"></span><span>Configuración del sistema</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("gastos_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('gastos_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/admin/gastos" class="dataLink"><span class="spanStyleMenu"></span><span>Gastos</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("catpre_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('catpre_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/admin/categoriaprecios" class="dataLink"><span class="spanStyleMenu"></span><span>Categorias de precios</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("cattalla_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('cattalla_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/admin/categoriastallas" class="dataLink"><span class="spanStyleMenu"></span><span>Categorias y Tallas</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("descuento_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('descuento_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/admin/descuentos" class="dataLink"><span class="spanStyleMenu"></span><span>Descuentos</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("descuento_lote_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('descuento_lote_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/admin/descuentos/lote" class="dataLink"><span class="spanStyleMenu"></span><span>Descuentos por Lote</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("ofertas_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('ofertas_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/admin/ofertas" class="dataLink"><span class="spanStyleMenu"></span><span>Ofertas</span><span></span></li>
                 <?php endif; ?>
             </ul>
         </li>
+        <?php endif; ?>
+        <?php if ($puedeAlgunoMenu(array('fac_modulo','caja_modulo','fac_pend_modulo','historial_diario_modulo','Apartados_modulo','reprint_modulo','reportes_modulo','notas_modulo'))) : ?>
         <li>
             <a class="btnSlideDown" href="/dashboard"><span><?= $icons['calc'] ?></span><span>Facturacion</span><span class="menu_down"><?= $icons['arrow_down'] ?></span></a>
             <ul class="listitems">
-                <?php if (array_key_exists("fac_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('fac_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/facturacion/facturar" class="dataLink"><span class="spanStyleMenu"></span><span>Facturar</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("fac_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('fac_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/facturacion/saldos-favor" class="dataLink"><span class="spanStyleMenu"></span><span>Saldos a favor</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("caja_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('caja_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/facturacion/cajas" class="dataLink"><span class="spanStyleMenu"></span><span>Cajas</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("fac_pend_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('fac_pend_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/facturacion/pendientes" class="dataLink"><span class="spanStyleMenu"></span><span>Entregas y pendientes</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("historial_diario_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('historial_diario_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/facturacion/historial/diario" class="dataLink"><span class="spanStyleMenu"></span><span>Historial de Facturas</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("Apartados_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('Apartados_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/facturacion/historial/apartados" class="dataLink"><span class="spanStyleMenu"></span><span>Apartados</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("reprint_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('reprint_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/facturacion/reprint" class="dataLink"><span class="spanStyleMenu"></span><span>Reimpresion de facturas</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("reportes_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('reportes_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/reportes" class="dataLink"><span class="spanStyleMenu"></span><span>Reportes</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("notas_modulo", $_SESSION['permisos']) || array_key_exists("fac_modulo", $_SESSION['permisos']) || array_key_exists("reportes_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeAlgunoMenu(array('notas_modulo','fac_modulo','reportes_modulo'))) :  ?>
                     <li data-functionName="0" data-linkto="/notas" class="dataLink"><span class="spanStyleMenu"></span><span>Notas</span><span></span></li>
                 <?php endif; ?>
 
             </ul>
         </li>
+        <?php endif; ?>
+        <?php if ($puedeAlgunoMenu(array('inv_modulo','stock_modulo','compras_modulo','impr_modulo'))) : ?>
         <li>
             <a class="btnSlideDown" href="/inventario"><span><?= $icons['box'] ?></span><span>Inventario</span><span class="menu_down"><?= $icons['arrow_down'] ?></span></a>
             <ul class="listitems">
-                <?php if (array_key_exists("inv_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('inv_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/inventario/listarproductos" class="dataLink"><span class="spanStyleMenu"></span><span>Lista de Productos</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("stock_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('stock_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/inventario/addstock" class="dataLink"><span class="spanStyleMenu"></span><span>Stock y Precios</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("inv_modulo", $_SESSION['permisos']) || array_key_exists("compras_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('inv_modulo') || $puedeMenu('compras_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/inventario/compras" class="dataLink"><span class="spanStyleMenu"></span><span>Compras</span><span></span></li>
                 <?php endif; ?>
-                <?php if (array_key_exists("impr_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('impr_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/inventario/impresion/etiquetas" class="dataLink"><span class="spanStyleMenu"></span><span>Impresion de etiquetas</span><span></span></li>
                 <?php endif; ?>
             </ul>
         </li>
+        <?php endif; ?>
+        <?php if ($puedeMenu('clientes_modulo')) : ?>
         <li>
             <a class="btnSlideDown" href="/dashboard"><span><?= $icons['clients'] ?></span><span>Clientes</span><span class="menu_down"><?= $icons['arrow_down'] ?></span></a>
             <ul class="listitems">
-                <?php if (array_key_exists("clientes_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('clientes_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/clientes/lista" class="dataLink"><span class="spanStyleMenu"></span><span>Lista de Clientes</span><span></span></li>
                 <?php endif; ?>
             </ul>
         </li>
+        <?php endif; ?>
+        <?php if ($puedeMenu('usuarios_modulo')) : ?>
         <li>
             <a class="btnSlideDown" href="/dashboard"><span><?= $icons['users'] ?></span><span>Usuarios</span><span class="menu_down"><?= $icons['arrow_down'] ?></span></a>
             <ul class="listitems">
-                <?php if (array_key_exists("usuarios_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('usuarios_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/usuarios" class="dataLink"><span class="spanStyleMenu"></span><span>Lista de Usuarios</span><span></span></li>
                 <?php endif; ?>
             </ul>
         </li>
+        <?php endif; ?>
+        <?php if ($esAdminMenu || $puedeMenu('rol_modulo')) : ?>
         <li>
             <a class="btnSlideDown" href="/dashboard"><span><?= $icons['lock'] ?></span><span>Permisos</span><span class="menu_down"><?= $icons['arrow_down'] ?></span></a>
             <ul class="listitems">
-                <?php if (array_key_exists("rol_modulo", $_SESSION['permisos']) || $_SESSION['idrol'] == 1) :  ?>
+                <?php if ($puedeMenu('rol_modulo') || $_SESSION['idrol'] == 1) :  ?>
                     <li data-functionName="0" data-linkto="/roles" class="dataLink"><span class="spanStyleMenu"></span><span>Permisos por rol</span><span></span></li>
                 <?php endif; ?>
             </ul>
         </li>
+        <?php endif; ?>
+        <?php if ($puedeMenu('historial_modulo')) : ?>
         <li>
             <a class="btnSlideDown" href="/dashboard"><span><?= $icons['history'] ?></span><span>Historial</span><span class="menu_down"><?= $icons['arrow_down'] ?></span></a>
             <ul class="listitems">
-                <?php if (array_key_exists("historial_modulo", $_SESSION['permisos'])) :  ?>
+                <?php if ($puedeMenu('historial_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/historial/logs" class="dataLink"><span class="spanStyleMenu"></span><span>Historial</span><span></span></li>
                 <?php endif; ?>
             </ul>
+        </li>
+        <?php endif; ?>
+        <li>
+            <a href="/wiki"><span><i class="bi bi-book"></i></span><span>Wiki y guía</span><span class="menu_down"></span></a>
         </li>
         <li class="uniq_menu">
             <a href="/logout"><span><?= $icons['exit'] ?></span><span>Cerrar Sesion</span><span class="menu_down"></span></a>
         </li>
 
     </ul>
+
+    <div class="sidebar-version" title="Versión actual del sistema">
+        <span class="sidebar-version-dot"></span>
+        <span><?= \config\version::fullLabel() ?></span>
+    </div>
 
 </div>

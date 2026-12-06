@@ -1,169 +1,136 @@
-<div class="row">
+<div class="row" id="facturarRoot" data-guia-facturacion="<?= !empty($guiaFacturacionVista) ? '1' : '0' ?>">
+    <input type="hidden" id="redondeoPagosActivo" value="<?= !empty($redondeoPagosActivo) ? '1' : '0' ?>">
+    <input type="hidden" id="redondeoPagosMultiplo" value="<?= (int) ($redondeoPagosMultiplo ?? 100) ?>">
     <div class="col-lg-12 col-md-12 col-sm-12">
 
 
-        <div class="card mb-2">
+        <div class="card mb-2 factura-card">
             <div class="card-body">
-                <div class="row">
-                    <div class="col-lg-3 col-md-6 col-sm-12">
-                        <div class="input-group mb-3">
-                            <div class="input-group-prepend">
-                                <button class="btn btn-outline-secondary" type="button" id="fac_vendedor">Cajero</button>
-                            </div>
-                            <input type="text" id="InputVendedorFact" disabled class="form-control text-right" data-vendedor="<?= $_SESSION['id'] ?>" value="<?= $_SESSION['nombre'] ?>">
-                        </div>
-                        <div class="input-group mb-3">
-                            <div class="input-group-prepend">
-                                <button class="btn btn-outline-secondary" type="button" id="id_caja_fac"># caja</button>
-                            </div>
-                            <input type="text" id="id_caja_fac_input" disabled class="form-control text-right" data-vendedor="<?= $_SESSION['idcaja'] ?>" value="<?= $_SESSION['idcaja'] ?>">
-                        </div>
-                        <div class="input-group mb-3">
-                            <div class="input-group-prepend">
-                                <button class="btn btn-outline-primary" data-toggle="modal" data-target="#SearchClientModal" type="button" id="fac_cliente">Cliente</button>
-                            </div>
-                            <?php
-                            $idClienteGenerico = (int) ($cliente['idcliente'] ?? 0);
-                            $nombreClienteGenerico = (string) ($cliente['nombre'] ?? '');
-                            ?>
-                            <input type="text" disabled id="fac_cliente_input" class="form-control text-right"
-                                   data-idGenerico="<?= $idClienteGenerico ?>" data-cliente="<?= $idClienteGenerico ?>"
-                                   placeholder="Cliente" value="<?= htmlspecialchars($nombreClienteGenerico, ENT_QUOTES, 'UTF-8') ?>">
-                        </div>
-                        <div class="input-group mb-3">
-                            <div class="input-group-prepend">
-                                <label class="btn btn-outline-secondary" type="button" id="fac_fecha">Fecha</label>
-                            </div>
-                            <input type="text" disabled id="datePickerInput" class="form-control text-right" data-cliente="1" value="<?= date('d-m-Y'); ?>">
-                        </div>
-
-                        <div class="input-group mb-3" <?= array_key_exists("fac_descuento", $_SESSION['permisos']) ?: "style='display:none'" ?>>
-                            <div class="input-group-prepend">
-                                <span class="input-group-text"> <input type="checkbox" id="canDiscountFac"></span>
-                            </div>
-                            <select class="custom-select" id="descuentosSelect" disabled data-toggle="tooltip" data-placement="top" title="En caso de aplicar descuento seleccione el descuento al tener todos los articulos seleccionados. (Desactive y vuelva a seleccionar para aplicar a nuevos articulos agregados)">
-                                <option selected disabled>Seleccione un descuento</option>
-                                <?php if (array_key_exists("fac_descuento", $_SESSION['permisos'])) :  ?>
-                                    <?php foreach ($descuentos as $descuento) :  ?>
-                                        <?php
-                                        $descripcionDescuento = trim((string) $descuento['descripcion']);
-                                        $valorDescuento = (float) $descuento['descuento'];
-                                        $sufijoDescuento = strpos($descripcionDescuento, '%') === false
-                                            ? ' (' . $valorDescuento . '%)'
-                                            : '';
-                                        ?>
-                                        <option value="<?= htmlspecialchars((string) $descuento['descuento'], ENT_QUOTES, 'UTF-8') ?>">
-                                            <?= htmlspecialchars($descripcionDescuento . $sufijoDescuento, ENT_QUOTES, 'UTF-8') ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                            </select>
-                        </div>
+                <div class="factura-topline">
+                    <div class="factura-topline-left">
+                        <button type="button" class="factura-new-btn" id="btnNuevaFactura" title="Empezar una factura nueva">
+                            <span class="factura-new-icon"><i class="bi bi-plus-lg"></i></span>
+                            <span class="factura-new-texto"><strong>Nueva factura</strong></span>
+                        </button>
+                        <span class="factura-topline-meta"><i class="bi bi-person-badge"></i> <?= htmlspecialchars((string) ($_SESSION['nombre'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="factura-topline-meta"><i class="bi bi-safe2"></i> Caja #<?= (int) ($_SESSION['idcaja'] ?? 0) ?></span>
+                        <input type="hidden" id="InputVendedorFact" value="<?= htmlspecialchars((string) ($_SESSION['nombre'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" data-vendedor="<?= (int) ($_SESSION['id'] ?? 0) ?>">
+                        <input type="hidden" id="id_caja_fac_input" value="<?= (int) ($_SESSION['idcaja'] ?? 0) ?>" data-vendedor="<?= (int) ($_SESSION['idcaja'] ?? 0) ?>">
                     </div>
+                    <div class="factura-topline-right">
+                        <button type="button" class="btn btn-sm factura-top-action" data-toggle="modal" data-target="#entregasPendientesModal" id="btnEntregasPendientes"><i class="bi bi-truck"></i> Entregas</button>
+                        <?php if (!empty($ultimaFactura)) : ?>
+                            <span class="factura-topline-last"><i class="bi bi-clock-history"></i> Última <button type="button" class="btn btn-link btn-sm" id="rePrintUltimaBtn" data-fac="<?= (int) $ultimaFactura['consecutivo'] ?>" title="Reimprimir la última factura">#<?= (int) $ultimaFactura['consecutivo'] ?> · Reimprimir</button></span>
+                        <?php endif; ?>
+                    </div>
+                </div>
 
-                    <div class="col-lg-4 col-md-6 col-sm-12">
+                <div class="factura-layout">
+                    <section class="factura-sale">
+                        <div class="factura-section-head">
+                            <span>Tipo de venta</span>
+                            <small>Elegí cómo se entrega esta factura</small>
+                        </div>
+                        <div class="venta-tipo" id="group_type_fac" role="group" aria-label="Tipo de venta">
+                            <button type="button" data-tipo="1" id="btnTypeLocal" class="tipo-opcion tipo-local active" title="Venta en tienda" aria-pressed="true">
+                                <span class="tipo-opcion-icon"><i class="bi bi-shop"></i></span>
+                                <span class="tipo-opcion-texto"><strong>Local</strong><small>Venta en tienda</small></span>
+                            </button>
+                            <button type="button" data-tipo="2" id="btnTypeEnvio" class="tipo-opcion tipo-envio" title="Entrega a domicilio" aria-pressed="false">
+                                <span class="tipo-opcion-icon"><i class="bi bi-truck"></i></span>
+                                <span class="tipo-opcion-texto"><strong>Envío</strong><small>Entrega a domicilio</small></span>
+                            </button>
+                            <button type="button" data-tipo="3" id="btnTypeApartado" class="tipo-opcion tipo-apartado" title="Apartado con abonos" aria-pressed="false">
+                                <span class="tipo-opcion-icon"><i class="bi bi-bookmark-check"></i></span>
+                                <span class="tipo-opcion-texto"><strong>Apartado</strong><small>Con abonos</small></span>
+                            </button>
+                        </div>
 
-                        <div class="tipo-venta-wrap">
-                            <div class="venta-tipo" id="group_type_fac" role="group" aria-label="Tipo de venta">
-                                <button type="button" data-tipo="1" id="btnTypeLocal" class="tipo-opcion tipo-local active" aria-pressed="true">
-                                    <span class="tipo-opcion-icon"><i class="bi bi-shop"></i></span>
-                                    <span class="tipo-opcion-texto"><strong>Local</strong><small>Venta en tienda</small></span>
-                                </button>
-                                <button type="button" data-tipo="2" id="btnTypeEnvio" class="tipo-opcion tipo-envio" aria-pressed="false">
-                                    <span class="tipo-opcion-icon"><i class="bi bi-truck"></i></span>
-                                    <span class="tipo-opcion-texto"><strong>Envío</strong><small>Entrega a domicilio</small></span>
-                                </button>
-                                <button type="button" data-tipo="3" id="btnTypeApartado" class="tipo-opcion tipo-apartado" aria-pressed="false">
-                                    <span class="tipo-opcion-icon"><i class="bi bi-bookmark-check"></i></span>
-                                    <span class="tipo-opcion-texto"><strong>Apartado</strong><small>Con abonos</small></span>
-                                </button>
-                            </div>
-                            <div class="tipo-venta-extras">
-                                <div class="custom-control custom-switch" id="ckCambiosWrapper">
-                                    <input type="checkbox" class="custom-control-input" id="ckCambios">
-                                    <label class="custom-control-label" for="ckCambios">Cambio o devoluciones</label>
-                                </div>
-                                <div class="custom-control custom-switch" style="display: none;" id="ckAbonoSwWrapper">
-                                    <input type="checkbox" class="custom-control-input" id="ckAbonoSw">
-                                    <label class="custom-control-label" for="ckAbonoSw">Abono</label>
+                        <div class="factura-client-row">
+                            <div class="factura-field factura-field-cliente">
+                                <span class="factura-field-label">Cliente</span>
+                                <div class="factura-client-control">
+                                    <button class="btn btn-outline-primary btn-sm" data-toggle="modal" data-target="#SearchClientModal" type="button" id="fac_cliente"><i class="bi bi-person-plus"></i> Cliente</button>
+                                    <?php
+                                    $idClienteGenerico = (int) ($cliente['idcliente'] ?? 0);
+                                    $nombreClienteGenerico = (string) ($cliente['nombre'] ?? '');
+                                    ?>
+                                    <input type="text" disabled id="fac_cliente_input" class="form-control form-control-sm"
+                                           data-idGenerico="<?= $idClienteGenerico ?>" data-cliente="<?= $idClienteGenerico ?>"
+                                           placeholder="Seleccionar cliente" value="<?= htmlspecialchars($nombreClienteGenerico, ENT_QUOTES, 'UTF-8') ?>">
                                 </div>
                             </div>
+                            <div class="factura-field factura-field-fecha">
+                                <span class="factura-field-label">Fecha</span>
+                                <input type="text" disabled id="datePickerInput" class="form-control form-control-sm" data-cliente="1" value="<?= date('d-m-Y'); ?>">
+                            </div>
+                            <div class="factura-field factura-field-descuento" <?= array_key_exists("fac_descuento", $_SESSION['permisos']) ? '' : 'style="visibility:hidden"' ?>>
+                                <span class="factura-field-label">Descuento</span>
+                                <div class="factura-descuento-inline">
+                                    <label class="factura-descuento-check"><input type="checkbox" id="canDiscountFac" checked> Aplicar descuento</label>
+                                    <select class="custom-select custom-select-sm" id="descuentosSelect">
+                                        <option selected disabled>Seleccione un descuento</option>
+                                        <?php foreach (($descuentos ?? array()) as $descuento) : ?>
+                                            <?php
+                                            $descripcionDescuento = trim((string) $descuento['descripcion']);
+                                            $valorDescuento = (float) $descuento['descuento'];
+                                            $sufijoDescuento = strpos($descripcionDescuento, '%') === false ? ' (' . $valorDescuento . '%)' : '';
+                                            ?>
+                                            <option value="<?= htmlspecialchars((string) $descuento['descuento'], ENT_QUOTES, 'UTF-8') ?>" data-descuento="<?= $valorDescuento ?>">
+                                                <?= htmlspecialchars($descripcionDescuento . $sufijoDescuento, ENT_QUOTES, 'UTF-8') ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="factura-options-row">
+                            <button type="button" class="factura-option-btn" id="btnAbrirCambios">
+                                <span class="factura-option-icon"><i class="bi bi-arrow-left-right"></i></span>
+                                <span><strong>Cambio o devoluciones</strong><small class="factura-option-estado">Incluye saldo a favor</small></span>
+                            </button>
+                            <div class="custom-control custom-switch" style="display: none;" id="ckAbonoSwWrapper">
+                                <input type="checkbox" class="custom-control-input" id="ckAbonoSw">
+                                <label class="custom-control-label" for="ckAbonoSw">Abono</label>
+                            </div>
+                            <button type="button" class="factura-action-chip factura-quitar-saldo" id="quitarSaldoInline" style="display:none;"><i class="bi bi-x-circle"></i> Quitar saldo</button>
                         </div>
 
                         <div class="envio-panel" id="precioEnvioWrapper" style="display: none;">
-                            <label for="precioEnvio">Costo de envío</label>
-                            <div class="input-group">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text">₡</span>
+                            <div class="envio-resumen-card">
+                                <div class="envio-resumen-head">
+                                    <span><i class="bi bi-truck"></i> Datos de envío</span>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" id="btnEditarEnvio"><i class="bi bi-pencil"></i> Editar</button>
                                 </div>
-                                <input type="text" class="form-control text-right" id="precioEnvio" value="0.00">
+                                <div id="envioResumen" class="envio-resumen-body">
+                                    <span class="envio-sin-datos">Todavía no cargaste los datos de entrega.</span>
+                                </div>
+                                <input type="text" class="form-control text-right d-none" id="precioEnvio" value="0.00">
                             </div>
                         </div>
 
-                        <div class="apartado-panel" id="apartadosWrapper" style="display: none;">
-                            <label for="apartadosSelect">Apartado del cliente</label>
-                            <div class="input-group">
-                                <select class="custom-select" id="apartadosSelect"></select>
-                                <div class="input-group-append">
-                                    <button class="btn btn-outline-primary" data-factura="0" id="btnMakeAbono" type="button">
-                                        Abonar <?= $icons['eye'] ?>
-                                    </button>
-                                </div>
-                            </div>
+                    </section>
+
+                    <aside class="factura-summary">
+                        <div class="factura-summary-label">Total a pagar</div>
+                        <div class="factura-summary-amount">
+                            <span class="factura-summary-currency">₡</span>
+                            <div class="totalFactAmount" data-amount="0.00" id="totalFactAmount">0.00</div>
                         </div>
-
-                        <div id="groupCambiosBtn" class="cambios-panel" style="display: none;">
-                            <div class="cambios-panel-head">
-                                <strong>Saldo a favor / devoluciones</strong>
-                                <small>Consultá una factura para usar su saldo como medio de pago.</small>
-                            </div>
-                            <div class="cambios-acciones">
-                                <div class="input-group">
-                                    <input id="inputSearchFacSaldo" type="text" class="form-control"
-                                           placeholder="# factura para cambio o devolución"
-                                           data-toggle="tooltip" data-placement="top" title="Presioná ENTER para consultar la factura con saldo">
-                                    <div class="input-group-append">
-                                        <button id="btnCambios_fac" type="button" class="btn btn-info"
-                                                data-toggle="tooltip" data-placement="top" title="Buscar factura y aplicar devoluciones">
-                                            Devoluciones
-                                        </button>
-                                    </div>
-                                </div>
-                                <button id="resetSaldostatus" type="button" class="btn btn-outline-secondary reset-saldo"
-                                        data-toggle="tooltip" data-placement="top" title="Cancelar uso de saldo">
-                                    <?= $icons['xcircle'] ?> <span>Quitar saldo</span>
-                                </button>
-                            </div>
-                            <div class="cambios-saldos">
-                                <div class="saldo-chip hiddenSaldosInput" style="display: none;">
-                                    <span>Saldo actual</span>
-                                    <input id="inputFacSaldoNow" type="text" class="form-control" placeholder="0.00" disabled>
-                                </div>
-                                <div class="saldo-chip hiddenSaldosInput" style="display: none;">
-                                    <span>Nuevo saldo</span>
-                                    <input id="inputFacNewSaldoNow" type="text" class="form-control" placeholder="0.00" disabled>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-lg-5 col-md-12 col-sm-12">
-
-                        <div class="totalFactAmount" data-amount="0.00" style="max-height: 150px;" id="totalFactAmount">0.00</div>
-
-                    </div>
-
+                        <div class="factura-summary-foot"><i class="bi bi-info-circle"></i> Se actualiza al agregar productos</div>
+                    </aside>
                 </div>
-                <hr>
-                <div class="row">
-                    <div class="input-group mb-3 col-lg-6 col-md-6 col-sm-8">
+
+                <div class="factura-toolbar">
+                    <div class="input-group factura-search">
                         <div class="input-group-prepend">
                             <label class="btn btn-outline-secondary" id="btnCodigoBarrasModal" type="button">Buscar</label>
                         </div>
                         <input type="text" autocomplete="on" class="form-control" id="ScanCode" autofocus="on" placeholder="Escanea o Digita el codigo" value="">
                         <input type="hidden" name="" id="bodyFactMain" data-number="1">
                     </div>
-
-                    <div class="acciones-factura col-lg-6 col-md-6 col-sm-4">
+                    <div class="acciones-factura">
                         <button type="button" class="btn btn-info" id="PrintFactBtn">FACTURAR</button>
                         <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#consultaCuentaModal" id="btnConsultaCuenta"><i class="bi bi-person-lines-fill"></i> Consulta</button>
                         <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#reimprimirModal" id="rePrintFactBtn"><?=$icons['print'] ?> Reimprimir Fac</button>
@@ -200,12 +167,6 @@
                     </table>
                 </div>
                 <div class="fact-table-empty" id="factTableEmpty" aria-hidden="true">
-                    <div class="fact-empty-skeleton" aria-hidden="true">
-                        <div class="fact-empty-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                        <div class="fact-empty-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                        <div class="fact-empty-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                        <div class="fact-empty-skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                    </div>
                     <div class="fact-empty-message">
                         <i class="bi bi-basket3"></i>
                         <strong>La factura está vacía</strong>
@@ -252,5 +213,9 @@
     <?php include_once(self::modal('modalReprintFac')) ?>
     <?php include_once(self::modal('modalDetalleFactura')) ?>
     <?php include_once(self::modal('modalConsultaCuenta')) ?>
+    <?php include_once(self::modal('modalEntregasPendientes')) ?>
+    <?php include_once(self::modal('modalBuscarApartados')) ?>
+    <?php include_once(self::modal('modalCambiosDevoluciones')) ?>
+    <?php include_once(self::modal('modalDatosEnvio')) ?>
 </div>
 <div class="" id="printContainer"></div>

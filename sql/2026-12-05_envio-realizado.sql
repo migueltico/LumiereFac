@@ -1,0 +1,3 @@
+SET @add := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='facturas' AND COLUMN_NAME='enviado');
+SET @sql := IF(@add=0,'ALTER TABLE facturas ADD COLUMN enviado TINYINT(1) NOT NULL DEFAULT 0 AFTER envio_notas, ADD COLUMN enviado_el DATETIME NULL AFTER enviado','SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

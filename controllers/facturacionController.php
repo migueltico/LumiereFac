@@ -8,6 +8,7 @@ use models\productModel as product;
 use models\usuariosModel as user;
 use models\adminModel as admin;
 use models\clientesModel as cliente;
+use models\configuracionModel as configSystem;
 use models\facturacionModel as fac;
 use models\facturaXmlModel as xmlFac;
 use models\notasModel as notas;
@@ -76,11 +77,11 @@ class facturacionController extends view
         });
     }
 
-    private function obtenerPendientesPaginados($busqueda, $tipo, $pagina, $porPagina, $estado = 'todos')
+    private function obtenerPendientesPaginados($busqueda, $tipo, $pagina, $porPagina, $estado = 'todos', $vista = 'activos')
     {
-        $clave = $this->cacheKey('pendientes', array($busqueda, $tipo, $pagina, $porPagina, $estado));
-        return cache::remember($clave, cache::PENDIENTES_TTL, function () use ($busqueda, $tipo, $pagina, $porPagina, $estado) {
-            return fac::getPendingFacPaginado($busqueda, $tipo, $porPagina, ($pagina - 1) * $porPagina, $estado);
+        $clave = $this->cacheKey('pendientes', array($busqueda, $tipo, $pagina, $porPagina, $estado, $vista));
+        return cache::remember($clave, cache::PENDIENTES_TTL, function () use ($busqueda, $tipo, $pagina, $porPagina, $estado, $vista) {
+            return fac::getPendingFacPaginado($busqueda, $tipo, $porPagina, ($pagina - 1) * $porPagina, $estado, $vista);
         });
     }
 
@@ -109,6 +110,32 @@ class facturacionController extends view
         return array('start' => $inicio->format('Y-m-d'), 'end' => $fin->format('Y-m-d'));
     }
 
+    public function guiaEstado()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        $id = (int) ($_SESSION['id'] ?? 0);
+        $vista = $id > 0 ? user::getGuiaFacturacionVista($id) : 0;
+        echo json_encode(array('ok' => true, 'vista' => (bool) $vista));
+    }
+
+    public function marcarGuiaVista()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        $id = (int) ($_SESSION['id'] ?? 0);
+        if ($id <= 0) {
+            http_response_code(401);
+            echo json_encode(array('ok' => false, 'msg' => 'Sesión no válida.'));
+            return;
+        }
+        try {
+            user::marcarGuiaFacturacionVista($id);
+            echo json_encode(array('ok' => true));
+        } catch (\Throwable $e) {
+            http_response_code(500);
+            echo json_encode(array('ok' => false, 'msg' => 'No se pudo guardar el estado de la guía.'));
+        }
+    }
+
     public function index()
     {
         if (!$this->puedeFacturacion('fac_modulo')) {
@@ -124,6 +151,10 @@ class facturacionController extends view
         $data["icons"] =  $icon['icons'];
         $data["cliente"] =  $cliente['data'];
         $data["descuentos"] =  $descuentos['data'];
+        $data["ultimaFactura"] = fac::getUltimaFacturaUsuario((int) ($_SESSION['id'] ?? 0));
+        $data["guiaFacturacionVista"] = user::getGuiaFacturacionVista((int) ($_SESSION['id'] ?? 0));
+        $data["redondeoPagosActivo"] = configSystem::entero('redondeo_pagos_activo', 0);
+        $data["redondeoPagosMultiplo"] = configSystem::entero('redondeo_pagos_multiplo', 100);
         echo view::renderElement('facturacion/facturacion', $data);
     }
     /**
@@ -545,7 +576,17 @@ class facturacionController extends view
 
         $data["cantidadArticulos"] =  $cantidadArticulos;
         $data["methodPay"] =  $methodPay["methodPay"];
-        $data["factura"] =  array("fac" => $header['fac']);
+        $data["modalidadPago"] = (string) ($header['modalidad_pago'] ?? 'contado');
+        $data["saldoPendienteEnvio"] = max(0, (float) $header['total'] - (float) $header['monto_efectivo'] - (float) $header['monto_tarjeta'] - (float) $header['monto_transferencia'] - (float) $header['monto_sinpe'] - (float) ($header['multipago_total'] ?? 0));
+        $data["factura"] =  array(
+            "fac" => $header['fac'],
+            "tipo" => $header['tipo'],
+            "envio_persona" => $header['envio_persona'] ?? '',
+            "envio_telefono" => $header['envio_telefono'] ?? '',
+            "envio_direccion" => $header['envio_direccion'] ?? '',
+            "envio_referencia" => $header['envio_referencia'] ?? '',
+            "envio_notas" => $header['envio_notas'] ?? '',
+        );
         echo view::renderElement('facturas/facturaVentaReprint', $data);
     }
     public function searchFacByNumber()
@@ -576,6 +617,59 @@ class facturacionController extends view
         $data["facturas"] =  $result;
         echo view::renderElement('facturacion/facturaReporte', $data);
     }
+    public function cambiosSaldos()
+    {
+        if (!$this->puedeFacturacion('fac_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
+        $busqueda = trim((string) ($_POST['busqueda'] ?? ''));
+        $clientes = array();
+        if ($busqueda !== '') {
+            $clientes = fac::buscarClientesConsulta($busqueda, 8);
+            if (!$clientes && ctype_digit($busqueda)) {
+                $factura = fac::buscarFacturaConsulta((int) $busqueda);
+                if ($factura) {
+                    $clientes[] = array(
+                        'idcliente' => (int) $factura['idcliente'],
+                        'nombre' => (string) $factura['cliente'],
+                        'cedula' => (string) ($factura['cedula'] ?? ''),
+                        'telefono' => (string) ($factura['telefono'] ?? ''),
+                    );
+                }
+            }
+        }
+        $bloques = array();
+        foreach ($clientes as $cliente) {
+            $cuenta = fac::getFacturasSaldoCliente((int) $cliente['idcliente'], 12);
+            $saldoCliente = 0.0;
+            foreach ($cuenta['facturas'] as $facturaSaldo) {
+                $saldoCliente += (float) ($facturaSaldo['saldo_favor'] ?? 0);
+            }
+            $bloques[] = array(
+                'cliente' => $cliente,
+                'facturas' => $cuenta['facturas'],
+                'saldo_total' => $saldoCliente,
+            );
+        }
+        // Primero los clientes que sí tienen saldo disponible, para que una
+        // búsqueda amplia no esconda el caso útil entre homónimos.
+        usort($bloques, function ($a, $b) {
+            if (($a['saldo_total'] ?? 0) == ($b['saldo_total'] ?? 0)) {
+                return strcmp((string) ($a['cliente']['nombre'] ?? ''), (string) ($b['cliente']['nombre'] ?? ''));
+            }
+            return (($b['saldo_total'] ?? 0) <=> ($a['saldo_total'] ?? 0));
+        });
+        $data = array(
+            'busqueda' => $busqueda,
+            'clientes' => $clientes,
+            'bloques' => $bloques,
+            'hoy' => (new \DateTime('now', new \DateTimeZone('America/Costa_Rica')))->format('Y-m-d'),
+        );
+        header('Content-Type: text/html; charset=utf-8');
+        echo view::renderElement('facturacion/cambiosSaldosResultado', $data);
+    }
+
     public function consultaCuenta()
     {
         if (!$this->puedeFacturacion('fac_modulo')) {
@@ -686,7 +780,8 @@ class facturacionController extends view
             (int) ($_POST['tipoPendiente'] ?? 0),
             $pagina,
             $porPagina,
-            (string) ($_POST['estadoPendiente'] ?? 'todos')
+            (string) ($_POST['estadoPendiente'] ?? 'todos'),
+            (string) ($_POST['vistaPendiente'] ?? 'activos')
         );
         $data["facturas"] = $fac['data'];
         $data["icons"] =  $icon['icons'];
@@ -695,6 +790,7 @@ class facturacionController extends view
         $data["pendientesBusqueda"] = trim((string) ($_POST['busqueda'] ?? ''));
         $data["pendientesTipo"] = (int) ($_POST['tipoPendiente'] ?? 0);
         $data["pendientesEstado"] = (string) ($_POST['estadoPendiente'] ?? 'todos');
+        $data["pendientesVista"] = (string) ($_POST['vistaPendiente'] ?? 'activos');
         $data["pendientesStats"] = fac::getPendientesEstadisticas();
         echo view::renderElement('facturacion/facturas_pendientes', $data);
     }
@@ -712,7 +808,8 @@ class facturacionController extends view
             (int) ($_POST['tipoPendiente'] ?? 0),
             $pagina,
             $porPagina,
-            (string) ($_POST['estadoPendiente'] ?? 'todos')
+            (string) ($_POST['estadoPendiente'] ?? 'todos'),
+            (string) ($_POST['vistaPendiente'] ?? 'activos')
         );
         $data["facturas"] = $fac['data'];
         $data["porPagina"] = $porPagina;
@@ -741,6 +838,115 @@ class facturacionController extends view
         $data["paginacion"] = $this->datosPaginacion($fac['total'], $pagina, $porPagina);
         $data["reprintBusqueda"] = trim((string) ($_POST['busqueda'] ?? ''));
         echo view::renderElement('facturacion/reprint', $data);
+    }
+
+    private function puedeEntregaPendiente()
+    {
+        return $this->puedeFacturacion('fac_pend_modulo') || $this->puedeFacturacion('fac_modulo');
+    }
+
+    public function pendientesPanel()
+    {
+        if (!$this->puedeEntregaPendiente()) {
+            $this->denegarFacturacion();
+            return;
+        }
+        $busqueda = trim((string) ($_POST['busqueda'] ?? ''));
+        $pagina = max(1, (int) ($_POST['page'] ?? 1));
+        $porPagina = 8;
+        $resultado = fac::getPendientesPanel($busqueda, $porPagina, ($pagina - 1) * $porPagina);
+        $data = array(
+            'entregas' => $resultado['data'],
+            'busqueda' => $busqueda,
+            'total' => $resultado['total'],
+            'pagina' => $pagina,
+            'porPagina' => $porPagina,
+            'paginas' => max(1, (int) ceil($resultado['total'] / $porPagina)),
+        );
+        header('Content-Type: text/html; charset=utf-8');
+        echo view::renderElement('facturacion/entregaPendientePanel', $data);
+    }
+
+    public function marcarEntregaPendiente()
+    {
+        if (!$this->puedeEntregaPendiente()) {
+            $this->denegarFacturacion();
+            return;
+        }
+        $fac = (int) ($_POST['fac'] ?? 0);
+        if ($fac <= 0) {
+            http_response_code(422);
+            echo json_encode(array('error' => true, 'msg' => 'Factura inválida.'));
+            return;
+        }
+        $result = fac::marcarEntregaPendiente($fac);
+        if (!is_array($result) || ($result['error'] ?? '') !== '00000') {
+            http_response_code(500);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'No se pudo marcar la entrega. La factura debe estar pagada y pendiente.'));
+            return;
+        }
+        if ((int) ($result['rows'] ?? 0) < 1) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'La factura ya fue procesada o no está completamente pagada.'));
+            return;
+        }
+        admin::saveLog('Actualizar', 'Facturacion', 'Entrega marcada para la factura #' . $fac, json_encode(array('fac' => $fac)), (int) $_SESSION['id']);
+        cache::clear();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('error' => false, 'msg' => 'Entrega registrada correctamente.'));
+    }
+
+    public function marcarEnvioRealizado()
+    {
+        if (!$this->puedeEntregaPendiente()) {
+            $this->denegarFacturacion();
+            return;
+        }
+        $fac = (int) ($_POST['fac'] ?? 0);
+        if ($fac <= 0) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'Factura inválida.'));
+            return;
+        }
+        $result = fac::marcarEnvioRealizado($fac);
+        if (!is_array($result) || ($result['error'] ?? '') !== '00000' || (int) ($result['rows'] ?? 0) < 1) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'El envío ya fue registrado o la factura no es un envío pendiente.'));
+            return;
+        }
+        admin::saveLog('Actualizar', 'Facturacion', 'Envío realizado para la factura #' . $fac, json_encode(array('fac' => $fac)), (int) $_SESSION['id']);
+        cache::clear();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('error' => false, 'msg' => 'Envío registrado correctamente.'));
+    }
+
+    public function reactivarPendienteInconcluso()
+    {
+        if (!$this->puedeFacturacion('fac_pend_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
+        $fac = (int) ($_POST['fac'] ?? 0);
+        if ($fac <= 0) {
+            http_response_code(422);
+            echo json_encode(array('error' => true, 'msg' => 'Factura inválida.'));
+            return;
+        }
+        $result = fac::reactivarPendienteInconcluso($fac);
+        if (!is_array($result) || ($result['error'] ?? '') !== '00000' || (int) ($result['rows'] ?? 0) < 1) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'No se pudo reactivar el pendiente.'));
+            return;
+        }
+        admin::saveLog('Actualizar', 'Facturacion', 'Pendiente reactivado para la factura #' . $fac, json_encode(array('fac' => $fac)), (int) $_SESSION['id']);
+        cache::clear();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('error' => false, 'msg' => 'Pendiente reactivado.'));
     }
 
     public function pendientesProductos()
@@ -1378,6 +1584,19 @@ class facturacionController extends view
             echo json_encode(array('error' => true, 'msg' => 'El tipo de venta no es válido.'));
             return;
         }
+        // La forma de pago es independiente del tipo de venta. Para local y
+        // apartado conservamos sus reglas actuales; en envío permitimos
+        // contado, contra entrega o abono inicial.
+        $modalidadPago = (string) ($data['modalidadPago'] ?? 'contado');
+        if (!in_array($modalidadPago, array('contado', 'contra_entrega', 'abono'), true)) {
+            http_response_code(422);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array('error' => true, 'msg' => 'La forma de pago no es válida.'));
+            return;
+        }
+        if ($tipoVenta === 1) $modalidadPago = 'contado';
+        if ($tipoVenta === 3) $modalidadPago = 'abono';
+        $data['modalidadPago'] = $modalidadPago;
         // El estado no lo decide el navegador: local se completa; envío y
         // apartado quedan pendientes hasta que corresponda.
         $data['estado'] = $tipoVenta === 1 ? 1 : 0;
@@ -1386,19 +1605,39 @@ class facturacionController extends view
         // El contra entrega y el primer abono de apartado son parciales y se
         // validan en su propio flujo.
         $totalDeclarado = (float) str_replace(",", "", (string) ($data['total'] ?? 0));
-        $esContraEntrega = !empty($data['hasPay']);
-        if ($tipoVenta !== 3 && !$esContraEntrega) {
+        $esContraEntrega = $tipoVenta === 2 && $modalidadPago === 'contra_entrega';
+        $esAbonoEnvio = $tipoVenta === 2 && $modalidadPago === 'abono';
+        $pagoDeclarado = 0.0;
+        foreach ((array) ($data['methodPay'] ?? array()) as $metodo) {
+            $montoMetodo = (float) str_replace(",", "", (string) ($metodo['methods']['monto'] ?? 0));
+            if (!empty($metodo['methods']['hasMore'])) {
+                $montoMetodo += (float) ($metodo['methods']['totalExtraCards'] ?? 0);
+            }
+            $pagoDeclarado += $montoMetodo;
+        }
+        if (!empty($data['hasSaldo'])) {
+            $pagoDeclarado += (float) ($data['saldo'] ?? 0);
+        }
+        if ($esContraEntrega) {
+            // Contra entrega no registra pago inicial ni métodos de pago.
+            $data['methodPay'] = array();
+            $data['hasSaldo'] = false;
+            $data['saldo'] = false;
             $pagoDeclarado = 0.0;
-            foreach ((array) ($data['methodPay'] ?? array()) as $metodo) {
-                $montoMetodo = (float) str_replace(",", "", (string) ($metodo['methods']['monto'] ?? 0));
-                if (!empty($metodo['methods']['hasMore'])) {
-                    $montoMetodo += (float) ($metodo['methods']['totalExtraCards'] ?? 0);
-                }
-                $pagoDeclarado += $montoMetodo;
+        } elseif ($esAbonoEnvio) {
+            if ($pagoDeclarado <= 0.009) {
+                http_response_code(422);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(array('error' => true, 'msg' => 'El abono inicial debe ser mayor a cero.'));
+                return;
             }
-            if (!empty($data['hasSaldo'])) {
-                $pagoDeclarado += (float) ($data['saldo'] ?? 0);
+            if ($pagoDeclarado >= $totalDeclarado - 0.005) {
+                http_response_code(422);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(array('error' => true, 'msg' => 'Para pagar el total elegí Contado; el abono debe dejar saldo pendiente.'));
+                return;
             }
+        } elseif ($tipoVenta !== 3 && !$esContraEntrega) {
             if ($pagoDeclarado + 0.10 < $totalDeclarado) {
                 http_response_code(422);
                 header('Content-Type: application/json; charset=utf-8');
@@ -1503,7 +1742,29 @@ class facturacionController extends view
             cache::clear();
 
             $data["data"] = admin::infoSucursal();
-            $data["factura"] = (($result[1]['data']['fac'] ?? 0) > 0 ? $result[1]['data'] : "error");
+            $facturaImpresion = (($result[1]['data']['fac'] ?? 0) > 0 ? $result[1]['data'] : "error");
+            if (is_array($facturaImpresion)) {
+                $facturaImpresion['tipo'] = (int) ($datos['tipoVenta'] ?? 0);
+                $facturaImpresion['envio_persona'] = (string) ($datos['envio_persona'] ?? '');
+                $facturaImpresion['envio_telefono'] = (string) ($datos['envio_telefono'] ?? '');
+                $facturaImpresion['envio_direccion'] = (string) ($datos['envio_direccion'] ?? '');
+                $facturaImpresion['envio_referencia'] = (string) ($datos['envio_referencia'] ?? '');
+                $facturaImpresion['envio_notas'] = (string) ($datos['envio_notas'] ?? '');
+            }
+            // La impresión normal debe usar lo que quedó realmente guardado,
+            // no depender únicamente del JSON que mandó el navegador.
+            $facGuardada = (int) ($result[1]['data']['fac'] ?? 0);
+            $envioGuardado = $facGuardada > 0 ? fac::getDatosEnvioFactura($facGuardada) : null;
+            if (is_array($facturaImpresion) && is_array($envioGuardado)) {
+                $facturaImpresion['envio_persona'] = (string) ($envioGuardado['envio_persona'] ?? '');
+                $facturaImpresion['envio_telefono'] = (string) ($envioGuardado['envio_telefono'] ?? '');
+                $facturaImpresion['envio_direccion'] = (string) ($envioGuardado['envio_direccion'] ?? '');
+                $facturaImpresion['envio_referencia'] = (string) ($envioGuardado['envio_referencia'] ?? '');
+                $facturaImpresion['envio_notas'] = (string) ($envioGuardado['envio_notas'] ?? '');
+            }
+            $data["factura"] = $facturaImpresion;
+            $data["modalidadPago"] = $modalidadPago;
+            $data["saldoPendienteEnvio"] = max(0, $totalDeclarado - $pagoDeclarado);
             if ((int) $result[0] === 0) {
                 if (!empty($data['sendFac'])) {
                     echo view::renderElement('facturas/facturaVenta', $data);
@@ -1564,6 +1825,24 @@ class facturacionController extends view
             $data[':monto_sinpe'] = (float) 0.00;
             //demas datos
             $data[':monto_envio'] = (float)  ($datos['monto_envio'] > 0 ? $datos['monto_envio'] : 0);
+            $data[':modalidad_pago'] = in_array((string) ($datos['modalidadPago'] ?? 'contado'), array('contado', 'contra_entrega', 'abono'), true) ? (string) $datos['modalidadPago'] : 'contado';
+            // La dirección es el dato mínimo del envío. Si no existe, no se
+            // guarda ningún dato de entrega aunque el navegador haya enviado
+            // teléfono, persona o referencias sueltas.
+            $envioDireccion = trim((string) ($datos['envio_direccion'] ?? ''));
+            if ($envioDireccion === '') {
+                $data[':envio_persona'] = null;
+                $data[':envio_telefono'] = null;
+                $data[':envio_direccion'] = null;
+                $data[':envio_referencia'] = null;
+                $data[':envio_notas'] = null;
+            } else {
+                $data[':envio_persona'] = trim((string) ($datos['envio_persona'] ?? '')) ?: null;
+                $data[':envio_telefono'] = trim((string) ($datos['envio_telefono'] ?? '')) ?: null;
+                $data[':envio_direccion'] = $envioDireccion;
+                $data[':envio_referencia'] = trim((string) ($datos['envio_referencia'] ?? '')) ?: null;
+                $data[':envio_notas'] = trim((string) ($datos['envio_notas'] ?? '')) ?: null;
+            }
             $data[':idusuario'] = (int) $_SESSION['id'];
             $data[':idcliente'] = (int) $datos['idCliente'];
             $data[':impuesto'] = (float) str_replace(",", "", $datos['iva']);
@@ -1704,7 +1983,7 @@ class facturacionController extends view
     }
     public function setAbono()
     {
-        if (!$this->puedeFacturacion('Apartados_modulo')) {
+        if (!$this->puedeFacturacion('Apartados_modulo') && !$this->puedeFacturacion('fac_modulo')) {
             $this->denegarFacturacion();
             return;
         }
@@ -1803,11 +2082,11 @@ class facturacionController extends view
                 throw new \RuntimeException('La factura no existe.');
             }
 
-            $saldo = fac::getApartadoSaldoHasClientByFac((int) $data[':idfactura']);
+            $saldo = fac::getSaldoPendienteFactura((int) $data[':idfactura']);
             if ((int) ($saldo['rows'] ?? 0) !== 1) {
-                throw new \RuntimeException('La factura no es un apartado abierto con saldo pendiente.');
+                throw new \RuntimeException('La factura no es un envío o apartado abierto con saldo pendiente.');
             }
-            $saldoTotal = (float) str_replace(",", "", $saldo['data'][0]['saldo']);
+            $saldoTotal = (float) ($saldo['data']['saldo'] ?? 0);
             if ($saldoTotal <= 0) {
                 throw new \RuntimeException('El apartado ya no tiene saldo pendiente.');
             }

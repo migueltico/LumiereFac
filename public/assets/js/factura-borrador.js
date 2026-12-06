@@ -64,6 +64,14 @@
 		const clienteInput = document.getElementById("fac_cliente_input");
 		const tipoActivo = document.querySelector("#group_type_fac .tipo-opcion.active");
 		const envioInput = document.getElementById("precioEnvio");
+		const envio = {
+			persona: document.getElementById("envioPersona")?.value || "",
+			telefono: document.getElementById("envioTelefono")?.value || "",
+			direccion: document.getElementById("envioDireccion")?.value || "",
+			referencia: document.getElementById("envioReferencia")?.value || "",
+			notas: document.getElementById("envioNotas")?.value || "",
+			costo: document.getElementById("envioCosto")?.value || "",
+		};
 		const borrador = {
 			items: items,
 			cliente: clienteInput ? {
@@ -72,6 +80,7 @@
 			} : null,
 			tipo: tipoActivo ? String(tipoActivo.dataset.tipo || "1") : "1",
 			montoEnvio: envioInput ? String(envioInput.value || "") : "",
+			envio: envio,
 			guardadoEl: Date.now(),
 		};
 		if (!items.length && !borrador.cliente?.id) {
@@ -171,6 +180,20 @@
 		$(boton).addClass("active").attr("aria-pressed", "true");
 	}
 
+	function sincronizarPanelesTipo(tipo) {
+		const esEnvio = String(tipo) === "2";
+		const esApartado = String(tipo) === "3";
+		const envioWrapper = document.getElementById("precioEnvioWrapper");
+		const apartadoWrapper = document.getElementById("apartadosWrapper");
+		const abonoWrapper = document.getElementById("ckAbonoSwWrapper");
+		if (envioWrapper) envioWrapper.style.display = esEnvio ? "block" : "none";
+		if (apartadoWrapper) apartadoWrapper.style.display = esApartado ? "flex" : "none";
+		if (abonoWrapper) abonoWrapper.style.display = "none";
+		if (typeof window.renderEnvioResumen === "function" && esEnvio) {
+			window.renderEnvioResumen();
+		}
+	}
+
 	async function restaurarBorrador() {
 		if (restaurandoPagina || !enFacturacion()) return;
 		if (!filas().length && !document.getElementById("fac_cliente_input")) return;
@@ -208,22 +231,27 @@
 				cliente.dataset.cliente = borrador.cliente.id || "";
 			}
 			aplicarTipo(borrador.tipo || "1");
+			sincronizarPanelesTipo(borrador.tipo || "1");
 			if (borrador.montoEnvio && document.getElementById("precioEnvio")) {
 				document.getElementById("precioEnvio").value = borrador.montoEnvio;
 			}
+			if (borrador.envio) {
+				const mapa = {
+					envioPersona: "persona",
+					envioTelefono: "telefono",
+					envioDireccion: "direccion",
+					envioReferencia: "referencia",
+					envioNotas: "notas",
+					envioCosto: "costo",
+				};
+				Object.keys(mapa).forEach(function (id) {
+					const el = document.getElementById(id);
+					if (el) el.value = borrador.envio[mapa[id]] || "";
+				});
+				if (typeof window.renderEnvioResumen === "function") window.renderEnvioResumen();
+			}
 			getSubTotalAndTotal();
 			guardarBorrador();
-			if (recuperados > 0) {
-				Swal.fire({
-					position: "top",
-					title: "Factura recuperada",
-					text: "Se restauraron los productos y datos de la factura en proceso.",
-					icon: "info",
-					confirmButtonText: "Continuar",
-					timer: 3500,
-					timerProgressBar: true,
-				});
-			}
 			if (faltantes.length) {
 				Swal.fire({
 					title: "Algunos productos no se recuperaron",
@@ -247,16 +275,25 @@
 				guardarBorrador();
 				Swal.fire({
 					title: "Vas a salir de Facturación",
-					html: "Tenés una factura en proceso.<br><br>La vamos a mantener guardada y cuando vuelvas a Facturar la vas a encontrar con los mismos productos y datos.",
+					html: "Tenés una factura en proceso.<br><br>Podés mantenerla guardada para continuarla después, o descartarla y empezar de cero.",
 					icon: "question",
 					showCancelButton: true,
-					confirmButtonText: "Salir y mantener factura",
+					showDenyButton: true,
+					confirmButtonText: "Mantener y salir",
+					denyButtonText: "Descartar y salir",
 					cancelButtonText: "Seguir facturando",
 					reverseButtons: true,
 				}).then(function (resultado) {
-					if (!resultado.isConfirmed) return;
+					if (resultado.isDismissed) return;
 					dejarPasar = true;
-					guardarBorrador();
+					if (resultado.isDenied) {
+						limpiarBorrador();
+						localStorage.removeItem("saldo");
+						localStorage.removeItem("ofertas");
+						localStorage.setItem("fac_active_btn", 0);
+					} else {
+						guardarBorrador();
+					}
 					original.call(window, e, link, opciones);
 					setTimeout(function () { dejarPasar = false; }, 1200);
 				});
@@ -268,13 +305,36 @@
 		window.loadPage = envuelto;
 	}
 
+	$(document).on("click", "#btnNuevaFactura", function () {
+		const hayFactura = filas().length > 0;
+		if (!hayFactura) {
+			resetFactScreen();
+			return;
+		}
+		Swal.fire({
+			title: "¿Empezar una factura nueva?",
+			html: "Hay una factura en proceso.<br><br>Si empezás una nueva, se descarta lo que está cargado en esta pantalla.",
+			icon: "warning",
+			showCancelButton: true,
+			confirmButtonText: "Descartar y empezar nueva",
+			cancelButtonText: "Seguir con esta factura",
+			reverseButtons: true,
+		}).then(function (resultado) {
+			if (!resultado.isConfirmed) return;
+			limpiarBorrador();
+			resetFactScreen();
+		});
+	});
+
 	$(function () {
 		setTimeout(instalarGuardiaNavegacion, 0);
-		window.addEventListener("beforeunload", function (evento) {
-			if (!enFacturacion() || !filas().length) return;
-			guardarBorrador();
-			evento.preventDefault();
-			evento.returnValue = "";
+		// El borrador vive en localStorage. Al refrescar no hay que mostrar el
+		// diálogo nativo de "¿volver a cargar?": se guarda y se recupera solo.
+		window.addEventListener("beforeunload", function () {
+			if (enFacturacion() && filas().length) guardarBorrador();
+		});
+		window.addEventListener("pagehide", function () {
+			if (enFacturacion() && filas().length) guardarBorrador();
 		});
 		document.addEventListener("pagina:cargada", function (evento) {
 			const url = String(evento && evento.detail && evento.detail.url || "");

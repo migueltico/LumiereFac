@@ -81,6 +81,87 @@
 		loadPage(null, "/facturacion/historial/apartados");
 	});
 
+	$("#bodyContent").on("click", ".abonarPendiente", function () {
+		const boton = $(this);
+		const fac = String(boton.data("fac") || "").trim();
+		if (!fac) return;
+		const total = Number(boton.data("total") || 0);
+		const abonado = Number(boton.data("abonado") || 0);
+		const saldo = Number(boton.data("saldo") || 0);
+		const cliente = String(boton.data("cliente") || "");
+		const inputCliente = document.getElementById("fac_cliente_input");
+		if (inputCliente) {
+			inputCliente.value = cliente;
+			inputCliente.dataset.cliente = inputCliente.dataset.cliente || "";
+		}
+		const inputFactura = document.getElementById("idfactura");
+		if (inputFactura) inputFactura.value = fac;
+		const titulo = document.getElementById("facturaTitleAbono");
+		if (titulo) titulo.textContent = "Factura#: " + fac;
+		const resumen = document.getElementById("abonoSaldoData");
+		if (resumen) {
+			const fmt = (n) => Number(n || 0).toLocaleString("es-CR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+			resumen.innerHTML = `<div class="abono-resumen-item"><span>Total factura</span><strong class="money-value">₡${fmt(total)}</strong></div><div class="abono-resumen-item"><span>Total abonado</span><strong class="money-value">₡${fmt(abonado)}</strong></div><div class="abono-resumen-item saldo"><span>Saldo pendiente</span><strong class="money-value">₡${fmt(saldo)}</strong></div>`;
+		}
+		$(".abonoMontosModal").val("0.00");
+		$("#tarjetaAbono, #referenciaAbono, #referenciaSinpeAbono").val("");
+		$("#apartados_abonar").modal("show");
+		if (typeof getProductFacAbono === "function") getProductFacAbono(fac);
+	});
+
+	$("#bodyContent").on("click", ".irFacturarAbono", function () {
+		const fac = String($(this).data("fac") || "");
+		Swal.fire({
+			title: "Necesitás una caja abierta",
+			text: "Los abonos se registran dentro de una caja. Te llevamos a Facturación para que puedas abrir o usar tu caja y continuar.",
+			icon: "info",
+			showCancelButton: true,
+			confirmButtonText: "Ir a Facturación",
+			cancelButtonText: "Quedarme aquí",
+		}).then((resultado) => {
+			if (resultado.isConfirmed) loadPage(null, "/facturacion/facturar");
+		});
+	});
+
+	$("#bodyContent").on("click", ".pending-tab", function () {
+		const vista = String(this.dataset.vista || "activos");
+		$(".pending-tab").removeClass("active").attr("aria-selected", "false");
+		$(this).addClass("active").attr("aria-selected", "true");
+		const input = document.getElementById("pendientesVistaInput");
+		if (input) input.value = vista;
+		const nota = document.getElementById("pendingInconclusoNote");
+		if (nota) nota.classList.toggle("d-none", vista !== "inconclusos");
+		cargarPendientes(1);
+	});
+
+	$("#bodyContent").on("click", ".reactivarPendiente", function () {
+		const id = parseInt(this.dataset.id, 10) || 0;
+		if (!id) return;
+		Swal.fire({
+			title: "¿Reactivar pendiente?",
+			text: "Volverá a la cola activa para que pueda gestionarse.",
+			icon: "question",
+			showCancelButton: true,
+			confirmButtonText: "Reactivar",
+			cancelButtonText: "Cancelar",
+		}).then((resultado) => {
+			if (!resultado.isConfirmed) return;
+			const datos = new FormData();
+			datos.append("fac", String(id));
+			fetch("/facturacion/pendientes/reactivar", { method: "POST", body: datos })
+				.then((resp) => resp.json())
+				.then((resp) => {
+					if (!resp.error) {
+						cargarPendientes(1);
+						Swal.fire({ position: "top", title: "Pendiente reactivado", icon: "success", confirmButtonText: "OK", timer: 2200, timerProgressBar: true });
+					} else {
+						Swal.fire("No se pudo reactivar", resp.msg || "Intentá nuevamente.", "error");
+					}
+				})
+				.catch(() => Swal.fire("Error", "No se pudo reactivar el pendiente.", "error"));
+		});
+	});
+
 	// Búsqueda local inmediata en la página visible. Al borrar el término se
 	// restauran las filas; el botón Filtrar sigue haciendo la búsqueda servidor.
 	$("#bodyContent").on("input keyup", "#pendientesBuscar", function () {

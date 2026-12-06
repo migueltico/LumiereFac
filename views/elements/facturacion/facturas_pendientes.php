@@ -15,6 +15,21 @@ $estadoPendiente = $pendientesEstado ?? 'todos';
         <button type="button" class="btn btn-outline-primary btn-sm irApartadosPendiente"><i class="bi bi-bookmark-check"></i> Ver apartados</button>
     </div>
 
+    <div class="pending-tabs" role="tablist" aria-label="Vista de pendientes">
+        <button type="button" class="pending-tab <?= ($pendientesVista ?? 'activos') === 'activos' ? 'active' : '' ?>" data-vista="activos" role="tab" aria-selected="<?= ($pendientesVista ?? 'activos') === 'activos' ? 'true' : 'false' ?>">
+            <i class="bi bi-truck"></i> Activos
+            <span><?= number_format((int) ($stats['activos'] ?? 0), 0, '.', ',') ?></span>
+        </button>
+        <button type="button" class="pending-tab <?= ($pendientesVista ?? 'activos') === 'inconclusos' ? 'active' : '' ?>" data-vista="inconclusos" role="tab" aria-selected="<?= ($pendientesVista ?? 'activos') === 'inconclusos' ? 'true' : 'false' ?>">
+            <i class="bi bi-clock-history"></i> Inconclusos
+            <span><?= number_format((int) ($stats['inconclusos'] ?? 0), 0, '.', ',') ?></span>
+        </button>
+    </div>
+    <div class="pending-inconcluso-note <?= ($pendientesVista ?? 'activos') === 'inconclusos' ? '' : 'd-none' ?>" id="pendingInconclusoNote">
+        <i class="bi bi-info-circle"></i>
+        <span>Estos pendientes superaron el plazo configurado sin cerrarse. Se mantienen fuera de la cola activa para no mezclarlos con la operación diaria. Podés reactivarlos si todavía corresponde gestionarlos.</span>
+    </div>
+
     <div class="pending-stats">
         <div class="pending-stat">
             <span>Envíos listos</span>
@@ -54,6 +69,7 @@ $estadoPendiente = $pendientesEstado ?? 'todos';
         <div class="card-body">
             <div class="sec-toolbar">
                 <form id="pendientesFiltros" class="sec-filtros">
+                    <input type="hidden" name="vistaPendiente" id="pendientesVistaInput" value="<?= htmlspecialchars((string) ($pendientesVista ?? 'activos'), ENT_QUOTES, 'UTF-8') ?>">
                     <label class="filtro-campo filtro-busqueda">
                         <span>Buscar</span>
                         <input type="search" class="form-control form-control-sm" name="busqueda" id="pendientesBuscar"
@@ -99,5 +115,10 @@ $estadoPendiente = $pendientesEstado ?? 'todos';
         </div>
     </div>
 </div>
+<?php if (!empty($_SESSION['permisos']['Apartados_modulo']) && !empty($_SESSION['idcaja'])) : ?>
+    <input type="hidden" id="InputVendedorFact" value="<?= htmlspecialchars((string) ($_SESSION['nombre'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" data-vendedor="<?= (int) ($_SESSION['id'] ?? 0) ?>">
+    <input type="hidden" id="fac_cliente_input" value="" data-cliente="">
+    <?php include(self::modal('modalAbonarApartado')) ?>
+<?php endif; ?>
 <?php include(self::modal('modalVerProductosPendientes')) ?>
 <?php include_once(self::modal('modalConsultaCuenta')) ?>

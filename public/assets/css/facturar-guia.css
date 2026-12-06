@@ -1,0 +1,201 @@
+/* Tour guiado de Facturar */
+.ftour-open { overflow: hidden !important; }
+.ftour {
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    display: none;
+    font-family: inherit;
+}
+.ftour.is-open { display: block; }
+.ftour-overlay {
+    position: fixed;
+    inset: 0;
+    background: transparent;
+    /* El oscurecido lo hace el box-shadow del spotlight, dejando el
+       elemento enfocado completamente nítido. */
+}
+.ftour-spotlight {
+    position: fixed;
+    z-index: 20001;
+    border: 2px solid #f6c453;
+    border-radius: 12px;
+    box-shadow: 0 0 0 9999px rgba(4, 20, 35, .58), 0 0 0 4px rgba(246, 196, 83, .24);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .16s ease;
+    will-change: opacity;
+}
+.ftour-spotlight.is-visible { opacity: 1; }
+.ftour-card.is-modal { width: 340px; }
+.ftour-card {
+    position: fixed;
+    z-index: 20002;
+    width: 390px;
+    max-width: calc(100vw - 24px);
+    background: #ffffff;
+    color: #163247;
+    border-radius: 16px;
+    box-shadow: 0 24px 70px rgba(3, 18, 33, .38);
+    padding: 1.15rem 1.2rem 1.05rem;
+    border: 1px solid rgba(24, 67, 98, .12);
+    opacity: 0;
+    transform: translateY(8px) scale(.985);
+    transition: opacity .18s ease, transform .18s ease;
+    pointer-events: none;
+}
+.ftour-card.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+.ftour-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: .65rem;
+}
+.ftour-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    color: #1d7fb1;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.ftour-close {
+    border: 0;
+    background: #f1f6fa;
+    color: #597386;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.ftour-close:hover { background: #e3edf4; color: #183d58; }
+.ftour-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: #eaf6ff;
+    color: #1675a8;
+    font-size: 1.2rem;
+    margin-bottom: .65rem;
+}
+.ftour-card h3 {
+    font-size: 1.08rem;
+    line-height: 1.3;
+    font-weight: 800;
+    margin: 0 0 .42rem;
+    color: #14364d;
+}
+.ftour-card p {
+    font-size: .86rem;
+    line-height: 1.5;
+    margin: 0;
+    color: #587182;
+}
+.ftour-card p strong { color: #2a566d; }
+.ftour-progress {
+    display: flex;
+    align-items: center;
+    gap: .28rem;
+    margin: .95rem 0 .55rem;
+}
+.ftour-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: #d9e5ed;
+    transition: width .18s ease, background .18s ease;
+}
+.ftour-dot.is-done { background: #b5d5e7; }
+.ftour-dot.is-active { width: 20px; background: #1d88bd; }
+.ftour-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .55rem;
+    margin-top: .75rem;
+}
+.ftour-actions-right {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+.ftour-btn {
+    border: 0;
+    border-radius: 9px;
+    padding: .52rem .8rem;
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+.ftour-btn-ghost { background: transparent; color: #7890a0; padding-left: .25rem; }
+.ftour-btn-ghost:hover { color: #37596c; }
+.ftour-btn-soft { background: #edf4f8; color: #34586c; }
+.ftour-btn-soft:hover { background: #dcebf3; }
+.ftour-btn-primary { background: #137aa8; color: #fff; }
+.ftour-btn-primary:hover { background: #0f668e; }
+.ftour-btn:disabled { opacity: .45; cursor: default; }
+.ftour-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    color: #1675a8;
+    font-size: .8rem;
+    font-weight: 700;
+    text-decoration: none !important;
+    margin-top: .7rem;
+}
+.ftour-link:hover { color: #0e5880; text-decoration: underline !important; }
+.ftour-final .ftour-icon { background: #eef8e9; color: #4f8b35; }
+@media (max-width: 520px) {
+    .ftour-card { width: calc(100vw - 20px); padding: 1rem; }
+    .ftour-actions { align-items: flex-start; }
+}
+
+@media (max-width: 1100px) {
+    .ftour-card.is-modal { width: 240px; padding: .9rem; }
+    .ftour-card.is-modal h3 { font-size: 1rem; }
+    .ftour-card.is-modal p { font-size: .8rem; }
+    .ftour-card.is-modal .ftour-actions { gap: .35rem; }
+    .ftour-card.is-modal .ftour-btn { padding: .46rem .6rem; font-size: .74rem; }
+}
+
+/* Contención responsive del tour */
+.ftour-card {
+    max-height: calc(100vh - 20px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+.ftour-welcome-card {
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+}
+.ftour-actions { flex-wrap: wrap; }
+.ftour-actions-right { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 600px) {
+    .ftour-card,
+    .ftour-card.is-modal {
+        width: calc(100vw - 20px);
+        max-width: calc(100vw - 20px);
+        padding: .95rem;
+    }
+    .ftour-card.is-modal { width: calc(100vw - 20px); }
+    .ftour-card h3 { font-size: 1rem; }
+    .ftour-card p { font-size: .8rem; }
+    .ftour-welcome-card { width: calc(100vw - 20px); }
+    .ftour-actions { gap: .35rem; }
+    .ftour-actions-right { width: 100%; justify-content: flex-end; }
+}

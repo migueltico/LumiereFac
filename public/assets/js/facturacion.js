@@ -1094,11 +1094,9 @@ $("#bodyContent").on("click", "#group_type_fac .tipo-opcion", function (e) {
 		getSubTotalAndTotal();
 	}
 	if (abono) {
-		let wrapperAbono = document.getElementById("ckAbonoSwWrapper");
-		wrapperAbono.style.display = "flex";
+		wrapperAbono.style.display = "none";
 	} else {
 		wrapperAbono.style.display = "none";
-		apartadosWrapper.style.display = "none";
 		wrapperAbono.checked = false;
 		ckAbonoSw.checked = false;
 	}
@@ -1162,6 +1160,15 @@ $("#bodyContent").on("click", "#btnMakeFact", function (e) {
 	let PagoNormal = document.getElementById("pagoContraEntrega").checked;
 	let isApartado = btnTypeApartado.classList.contains("active");
 	PagoNormal = PagoNormal ? 0 : 1;
+	const modalidadActual = typeof window.modalidadPagoEnvioActual === "function" ? window.modalidadPagoEnvioActual() : "contado";
+	if (typeof window.validarPagaConEfectivo === "function" && !window.validarPagaConEfectivo()) {
+		return;
+	}
+	if (modalidadActual === "contra_entrega" && !isApartado) {
+		// Contra entrega no lleva métodos ni monto inicial.
+		getProductsRowsForFac([], 0, false, "Unico");
+		return;
+	}
 	//se valida si el multi pago esta activo
 	if (cb.checked) {
 		let method = PagoMultipleFac(PagoNormal, isApartado);
@@ -1179,6 +1186,18 @@ $("#bodyContent").on("click", "#btnMakeFact", function (e) {
 		//let isOk = true
 
 		// method.map(e => (e.state == false ? isOk = true : isOk = false))
+		const modalidadRevision = typeof window.modalidadPagoEnvioActual === "function" ? window.modalidadPagoEnvioActual() : "contado";
+		if (method[0] && method[0].state && !isApartado && modalidadRevision !== "abono" && modalidadRevision !== "contra_entrega") {
+			const totalPagar = parseFloat(String(document.querySelector("#amountModalTitle")?.textContent || "0").replace(/[^0-9.,]/g, "").replace(/,/g, "")) || 0;
+			const metodo = method[0].methods || {};
+			let pagado = parseFloat(String(metodo.monto || 0).replace(/,/g, "")) || 0;
+			if (metodo.hasMore) pagado += parseFloat(String(metodo.totalExtraCards || 0).replace(/,/g, "")) || 0;
+			if (pagado + 0.10 < totalPagar) {
+				Swal.fire({ position: "top", title: "El pago no cubre el total", text: "Completá el monto o elegí abono inicial.", icon: "error", confirmButtonText: "OK" });
+				resetFactBlockeo();
+				return;
+			}
+		}
 		if (method[0].state) {
 			getProductsRowsForFac(method, PagoNormal, isApartado, "Unico");
 		} else if (PagoNormal.checked) {
@@ -1293,7 +1312,8 @@ function getProductsRowsForFac(
 		firstAbono: isApartado,
 		sendFac: Okprint.checked ? 1 : 0,
 		estado: tipoVenta == 1 ? 1 : 0,
-		hasPay: pagoContraEntrega,
+		hasPay: !!(pagoContraEntrega === 1 || pagoContraEntrega === true),
+		modalidadPago: (typeof window.modalidadPagoEnvioActual === "function" ? window.modalidadPagoEnvioActual() : "contado"),
 		hasSaldo:
 			localStorage.saldo != "false" && localStorage.saldo != undefined
 				? true
@@ -1305,6 +1325,11 @@ function getProductsRowsForFac(
 		saldo_ref: inputSearchFacSaldo.trim(),
 		new_saldo: inputFacNewSaldoNow.trim(),
 		wasPayTarjeta: hasTarjeta,
+		envio_persona: tipoVenta === 2 ? (document.getElementById("envioPersona")?.value || "") : "",
+		envio_telefono: tipoVenta === 2 ? (document.getElementById("envioTelefono")?.value || "") : "",
+		envio_direccion: tipoVenta === 2 ? (document.getElementById("envioDireccion")?.value || "") : "",
+		envio_referencia: tipoVenta === 2 ? (document.getElementById("envioReferencia")?.value || "") : "",
+		envio_notas: tipoVenta === 2 ? (document.getElementById("envioNotas")?.value || "") : "",
 		requestId: obtenerIdFactura(),
 	};
 	mostrarResumenPago(finalJson);
@@ -1354,13 +1379,28 @@ function mostrarResumenPago(datos) {
 		const etiqueta = metodo.tipo === "sinpe" ? "SINPE" : metodo.tipo === "transferencia" ? "Transferencia" : metodo.tipo.charAt(0).toUpperCase() + metodo.tipo.slice(1);
 		return `<li><strong>${escapeHtml(etiqueta)}:</strong> ₡${formatearMonto(metodo.monto || 0)}${detalle}</li>`;
 	}).join("");
-	const pagosHtml = metodos
-		? `<ul class="fac-resumen-pagos mb-0">${metodos}</ul>`
-		: (datos.hasPay ? '<span class="text-muted">Pago contra entrega / pendiente</span>' : '<span class="text-muted">Sin pago registrado</span>');
+	const modalidadResumen = datos.modalidadPago || "contado";
+	const pagosHtml = modalidadResumen === "contra_entrega"
+		? '<span class="text-muted">Contra entrega · se cobra al recibir</span>'
+		: (metodos ? `<ul class="fac-resumen-pagos mb-0">${metodos}</ul>` : '<span class="text-muted">Sin pago registrado</span>');
+	const abonoPendienteHtml = modalidadResumen === "abono"
+		? `<div class="fac-resumen-linea"><span>Modalidad</span><strong>Abono inicial</strong></div>`
+		: "";
 	const saldoHtml = datos.hasSaldo
 		? `<div class="fac-resumen-linea"><span>Saldo a favor aplicado</span><strong>₡${formatearMonto(datos.saldo || 0)}</strong></div>
 		   <div class="fac-resumen-linea"><span>Saldo restante</span><strong>₡${formatearMonto(datos.new_saldo || 0)}</strong></div>`
 		: "";
+	const pagaConResumen = typeof window.datosPagaConResumen === "function" ? window.datosPagaConResumen() : null;
+	const pagaConHtml = (() => {
+		if (!pagaConResumen || !pagaConResumen.activo || pagaConResumen.paga <= 0) return "";
+		const vuelto = Number(pagaConResumen.vuelto) || 0;
+		const etiquetaVuelto = vuelto < -0.009
+			? "Falta"
+			: (vuelto > 0.009 ? "Vuelto" : "Vuelto exacto");
+		const valorVuelto = vuelto < -0.009 ? Math.abs(vuelto) : Math.max(0, vuelto);
+		return `<div class="fac-resumen-linea fac-resumen-paga-con"><span>Paga con</span><strong>₡${formatearMonto(pagaConResumen.paga)}</strong></div>`
+			+ `<div class="fac-resumen-linea fac-resumen-vuelto"><span>${etiquetaVuelto}</span><strong>₡${formatearMonto(valorVuelto)}</strong></div>`;
+	})();
 	const envio = Number(String(datos.monto_envio || 0).replace(",", "")) || 0;
 	const subtotalConDescuento = Number(String(datos.subtotal_descuento || 0).replace(/,/g, "")) || 0;
 	const descuento = Number(String(datos.descuento || 0).replace(/,/g, "")) || 0;
@@ -1381,6 +1421,8 @@ function mostrarResumenPago(datos) {
 		<div class="fac-resumen-linea"><span>Envío</span><strong>₡${formatearMonto(envio)}</strong></div>
 		${saldoHtml}
 		<div class="fac-resumen-total"><span>Total a cobrar</span><strong>₡${formatearMonto(datos.total || 0)}</strong></div>
+		${pagaConHtml}
+		${abonoPendienteHtml}
 		<div class="fac-resumen-pago"><span>Forma de pago</span>${pagosHtml}</div>`;
 	$("#facResumenContenido").html(html);
 	$("#FacSendModal").modal("hide");
@@ -1513,6 +1555,25 @@ function PagoMultipleFac(hasPagoNormal, isApartado) {
 	const totalFactura = parseFloat(String(montoTotalFactura).replace(/,/g, "")) || 0;
 	const totalPagado = parseFloat(sumaDeCamposTotal) || 0;
 	const totalCoincide = Math.abs(totalPagado - totalFactura) <= 0.01;
+	const modalidadEnvio = typeof window.modalidadPagoEnvioActual === "function"
+		? window.modalidadPagoEnvioActual()
+		: "contado";
+	if (modalidadEnvio === "contra_entrega") {
+		return { state: true, methodsArray: [] };
+	}
+	if (modalidadEnvio === "abono") {
+		if (totalPagado <= 0) {
+			Swal.fire({ position: "top", title: "Ingresá el monto del abono", text: "El abono inicial debe ser mayor a cero.", icon: "error", confirmButtonText: "OK" });
+			resetFactBlockeo();
+			return methodsArray;
+		}
+		if (totalPagado > totalFactura + 0.01) {
+			Swal.fire({ position: "top", title: "El abono supera el total", text: "Revisá el monto ingresado.", icon: "error", confirmButtonText: "OK" });
+			resetFactBlockeo();
+			return methodsArray;
+		}
+		return { state: true, methodsArray };
+	}
 	//get 3third part of amount
 	let thirdPart = roundUpToNearest100(totalFactura / 3);
 	let thirPartWithFormat = ConvertLabelFormat(thirdPart);
@@ -1726,12 +1787,12 @@ function verificaCamposPago(inputClass, multi) {
 			}
 			break;
 		case "transferenciaInputs":
-			let BnSelected = document.getElementsByClassName(
+			const bancoSelect = document.getElementsByClassName(
 				`transferenciaInputs_banco`
-			)[0].selectedIndex;
-			let banco = document.getElementsByClassName(
-				`transferenciaInputs_banco`
-			)[0].options[BnSelected].text;
+			)[0];
+			const BnSelected = bancoSelect ? bancoSelect.selectedIndex : -1;
+			const bancoOption = bancoSelect && BnSelected >= 0 ? bancoSelect.options[BnSelected] : null;
+			let banco = bancoOption ? String(bancoOption.text || "") : "";
 			let referencia = document.getElementsByClassName(
 				`${inputClass}_referencia`
 			)[0].value.trim();
@@ -2583,10 +2644,13 @@ function getSubTotalAndTotal() {
 		let numRoundSaldo = roundHundred(totalLessSaldo, 5, 5);
 		let newFormatSaldo = ConvertLabelFormat(numRoundSaldo);
 		let saldoData = localStorage.saldo;
-		//console.log(saldoData)
-		saldoData = saldoUsed;
-		//console.log(saldoData)
-		localStorage.saldo = parseFloat(saldoData).toFixed(2);
+		// Si todavía no hay productos, conservamos el saldo disponible para
+		// que al agregar artículos se pueda usar. Cuando hay total, guardamos
+		// el monto efectivamente aplicado.
+		if (total > 0 || saldoUsed > 0) {
+			saldoData = saldoUsed;
+			localStorage.saldo = parseFloat(saldoData).toFixed(2);
+		}
 		$("#totalFactAmount").attr("data-amountsaldo", newFormatSaldo);
 		$(".lbMontoToPay").val(newFormatSaldo);
 		$("#amountModalTitle").text(newFormatSaldo);
@@ -3792,10 +3856,22 @@ $("#bodyContent").on("click", "#BtncancelPendingFac", function (e) {
 		});
 });
 
+function recargarDespuesDeAbono() {
+	if (document.getElementById("pendientesTabla")) {
+		$(`.modal-backdrop`).remove();
+		$("#apartados_abonar").modal("hide");
+		loadPage(null, "/facturacion/pendientes");
+		return;
+	}
+	resetFactScreen();
+}
+
 function setAbono() {
 	let form = document.getElementById("apartados_form_abonar");
-	let InputVendedorFact = document.getElementById("InputVendedorFact").value;
-	let fac_cliente_input = document.getElementById("fac_cliente_input").value;
+	const vendedorEl = document.getElementById("InputVendedorFact");
+	const clienteEl = document.getElementById("fac_cliente_input");
+	let InputVendedorFact = vendedorEl ? vendedorEl.value : "";
+	let fac_cliente_input = clienteEl ? clienteEl.value : "";
 	let bancoAbono = document.getElementById("bancoAbono");
 	let banco = bancoAbono.options[bancoAbono.selectedIndex].textContent;
 	let formData = new FormData(form);
@@ -3850,7 +3926,7 @@ function setAbono() {
 					.appendTo("html");
 				window.print();
 				d.remove();
-				resetFactScreen();
+				recargarDespuesDeAbono();
 			} else {
 				try {
 					let obj = JSON.parse(resp);

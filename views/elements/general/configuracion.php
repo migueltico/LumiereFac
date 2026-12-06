@@ -7,11 +7,13 @@ foreach ($configuraciones as $configuracion) {
 }
 $nombreGrupo = array(
     'facturacion' => 'Facturación y apartados',
+    'pagos' => 'Pagos y redondeo',
     'inventario' => 'Inventario y productos',
     'general' => 'General',
 );
 $iconoGrupo = array(
     'facturacion' => 'receipt-cutoff',
+    'pagos' => 'cash',
     'inventario' => 'box-seam',
     'general' => 'sliders',
 );
@@ -70,6 +72,8 @@ $esc = function ($valor) {
                                     >
                                     <?php if ($tipo === 'entero' && $clave === 'productos_inactivar_meses') : ?>
                                         <span class="config-system-suffix">meses</span>
+                                    <?php elseif ($tipo === 'entero' && $clave === 'redondeo_pagos_multiplo') : ?>
+                                        <span class="config-system-suffix">₡</span>
                                     <?php elseif ($tipo === 'entero') : ?>
                                         <span class="config-system-suffix">días</span>
                                     <?php endif; ?>

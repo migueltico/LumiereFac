@@ -81,6 +81,16 @@ function aplicarDescuento(float $precio, int $descuento)
                         <div class="row">
                             <div class="col-3">
                                 <p><strong>Cliente:</strong> <?= htmlspecialchars((string) $factura['cliente'], ENT_QUOTES, 'UTF-8')  ?></p>
+                                <?php if (!empty($factura['envio_direccion'])) : ?>
+                                    <div class="envio-factura-impresa">
+                                        <p><strong>Envío:</strong></p>
+                                        <?php if (!empty($factura['envio_persona'])) : ?><p><strong>Recibe:</strong> <?= htmlspecialchars((string) $factura['envio_persona'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+                                        <?php if (!empty($factura['envio_telefono'])) : ?><p><strong>Teléfono:</strong> <?= htmlspecialchars((string) $factura['envio_telefono'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+                                        <?php if (!empty($factura['envio_direccion'])) : ?><p><strong>Dirección:</strong> <?= htmlspecialchars((string) $factura['envio_direccion'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+                                        <?php if (!empty($factura['envio_referencia'])) : ?><p><strong>Referencia:</strong> <?= htmlspecialchars((string) $factura['envio_referencia'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+                                        <?php if (!empty($factura['envio_notas'])) : ?><p><strong>Notas:</strong> <?= htmlspecialchars((string) $factura['envio_notas'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+                                    </div>
+                                <?php endif; ?>
                                 <p><strong>Tarjetas:</strong> <?= $tarjetas  ?></p>
                                 <p><strong>Transferencia:</strong> <?= $transferencia  ?></p>
                                 <p><strong>SINPE:</strong> <?= $sinpe  ?></p>

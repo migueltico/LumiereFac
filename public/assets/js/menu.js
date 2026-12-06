@@ -62,7 +62,12 @@ function scrollToTop() {
     let BodyMain = document.getElementsByClassName('bodyMain')[0];
     if (BodyMain) {
         BodyMain.scrollTop = 0;
+        // Evita que una tabla ancha deje la sección desplazada horizontalmente.
+        BodyMain.scrollLeft = 0;
     }
+    try {
+        window.scrollTo(0, 0);
+    } catch (error) { }
 }
 
 // Rutas cortas para escribir el hash más fácil. La ruta canónica siempre es
