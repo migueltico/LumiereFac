@@ -4857,3 +4857,33 @@ small { font-size: 12px; }
     .consulta-factura-total { margin-left: 0; }
     .consulta-factura-abonado { width: 100%; }
 }
+
+/* ------------------------------ Entregas y pendientes ------------------------------ */
+.pending-hub { max-width: 1450px; margin: 0 auto; padding-bottom: 1rem; }
+.pending-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
+.pending-eyebrow { display: inline-flex; align-items: center; gap: .35rem; color: #1f83c4; font-size: .7rem; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; }
+.pending-head h3 { margin: .2rem 0 .2rem; color: #16324a; font-size: 1.45rem; }
+.pending-head p { margin: 0; color: #6e8193; font-size: .84rem; max-width: 720px; }
+.pending-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; margin-bottom: .75rem; }
+.pending-stat { background: #fff; border: 1px solid #e2eaf2; border-radius: 10px; padding: .7rem .8rem; box-shadow: 0 3px 12px rgba(21,43,63,.035); }
+.pending-stat > span { display: block; color: #7b8fa1; font-size: .68rem; font-weight: 700; }
+.pending-stat > strong { display: block; color: #16324a; font-size: 1.18rem; margin: .12rem 0; }
+.pending-stat > small { display: block; color: #8a9bab; font-size: .65rem; }
+.pending-stat-money { background: #fffdf7; }
+.pending-stat-money > strong { color: #8a5c13; }
+.pending-apartados-notice { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .6rem .75rem; margin-bottom: .8rem; border: 1px solid #dceaf4; border-radius: 9px; background: #f8fcff; color: #527187; font-size: .74rem; }
+.pending-apartados-notice > div { display: flex; align-items: flex-start; gap: .4rem; }
+.pending-apartados-notice i { color: #1f83c4; margin-top: .1rem; }
+.pending-apartados-notice .btn-link { color: #1f6c96; font-size: .73rem; text-decoration: none; white-space: nowrap; }
+.pending-contacto { display: block; color: #8a9bab; font-size: .65rem; margin-top: .08rem; }
+.pending-saldo { color: #9a5f0b; white-space: nowrap; }
+.pending-saldo-ok { color: #14765a; white-space: nowrap; }
+#pendientesTabla td { vertical-align: middle; }
+@media (max-width: 900px) {
+    .pending-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pending-head { flex-direction: column; }
+    .pending-apartados-notice { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 575px) {
+    .pending-stats { grid-template-columns: 1fr; }
+}

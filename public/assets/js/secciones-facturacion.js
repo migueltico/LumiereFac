@@ -65,7 +65,7 @@
 		evento.preventDefault();
 		cargarPendientes(1);
 	});
-	$("#bodyContent").on("change", "#pendientesPorPagina, #pendientesTipo", function () {
+	$("#bodyContent").on("change", "#pendientesPorPagina, #pendientesTipo, #pendientesEstado", function () {
 		cargarPendientes(1);
 	});
 	$("#bodyContent").on("click", "#pendientesLimpiar", function () {
@@ -75,6 +75,10 @@
 	});
 	$("#bodyContent").on("click", "#pendientesTablaWrap .pagina-btn", function () {
 		cargarPendientes(parseInt(this.dataset.page, 10) || 1);
+	});
+	$("#bodyContent").on("click", ".irApartadosPendiente", function (evento) {
+		evento.preventDefault();
+		loadPage(null, "/facturacion/historial/apartados");
 	});
 
 	// Búsqueda local inmediata en la página visible. Al borrar el término se

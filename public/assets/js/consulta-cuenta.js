@@ -58,6 +58,17 @@
 			consultar(fd);
 		});
 
+		$(document).on("click", ".verCuentaPendiente", function () {
+			const fac = String(this.dataset.fac || "").trim();
+			if (!fac) return;
+			const tipo = document.getElementById("consultaCuentaTipo");
+			const busqueda = document.getElementById("consultaCuentaBusqueda");
+			if (tipo) tipo.value = "factura";
+			if (busqueda) busqueda.value = fac;
+			$("#consultaCuentaModal").modal("show");
+			$("#consultaCuentaForm").trigger("submit");
+		});
+
 		$(document).on("keydown", "#consultaCuentaBusqueda", function (evento) {
 			if (evento.key === "Enter") {
 				evento.preventDefault();

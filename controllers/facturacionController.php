@@ -76,11 +76,11 @@ class facturacionController extends view
         });
     }
 
-    private function obtenerPendientesPaginados($busqueda, $tipo, $pagina, $porPagina)
+    private function obtenerPendientesPaginados($busqueda, $tipo, $pagina, $porPagina, $estado = 'todos')
     {
-        $clave = $this->cacheKey('pendientes', array($busqueda, $tipo, $pagina, $porPagina));
-        return cache::remember($clave, cache::PENDIENTES_TTL, function () use ($busqueda, $tipo, $pagina, $porPagina) {
-            return fac::getPendingFacPaginado($busqueda, $tipo, $porPagina, ($pagina - 1) * $porPagina);
+        $clave = $this->cacheKey('pendientes', array($busqueda, $tipo, $pagina, $porPagina, $estado));
+        return cache::remember($clave, cache::PENDIENTES_TTL, function () use ($busqueda, $tipo, $pagina, $porPagina, $estado) {
+            return fac::getPendingFacPaginado($busqueda, $tipo, $porPagina, ($pagina - 1) * $porPagina, $estado);
         });
     }
 
@@ -685,7 +685,8 @@ class facturacionController extends view
             trim((string) ($_POST['busqueda'] ?? '')),
             (int) ($_POST['tipoPendiente'] ?? 0),
             $pagina,
-            $porPagina
+            $porPagina,
+            (string) ($_POST['estadoPendiente'] ?? 'todos')
         );
         $data["facturas"] = $fac['data'];
         $data["icons"] =  $icon['icons'];
@@ -693,6 +694,8 @@ class facturacionController extends view
         $data["paginacion"] = $this->datosPaginacion($fac['total'], $pagina, $porPagina);
         $data["pendientesBusqueda"] = trim((string) ($_POST['busqueda'] ?? ''));
         $data["pendientesTipo"] = (int) ($_POST['tipoPendiente'] ?? 0);
+        $data["pendientesEstado"] = (string) ($_POST['estadoPendiente'] ?? 'todos');
+        $data["pendientesStats"] = fac::getPendientesEstadisticas();
         echo view::renderElement('facturacion/facturas_pendientes', $data);
     }
 
@@ -708,7 +711,8 @@ class facturacionController extends view
             trim((string) ($_POST['busqueda'] ?? '')),
             (int) ($_POST['tipoPendiente'] ?? 0),
             $pagina,
-            $porPagina
+            $porPagina,
+            (string) ($_POST['estadoPendiente'] ?? 'todos')
         );
         $data["facturas"] = $fac['data'];
         $data["porPagina"] = $porPagina;

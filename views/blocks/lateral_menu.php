@@ -78,7 +78,7 @@
                     <li data-functionName="0" data-linkto="/facturacion/cajas" class="dataLink"><span class="spanStyleMenu"></span><span>Cajas</span><span></span></li>
                 <?php endif; ?>
                 <?php if (array_key_exists("fac_pend_modulo", $_SESSION['permisos'])) :  ?>
-                    <li data-functionName="0" data-linkto="/facturacion/pendientes" class="dataLink"><span class="spanStyleMenu"></span><span>Facturas Pendientes</span><span></span></li>
+                    <li data-functionName="0" data-linkto="/facturacion/pendientes" class="dataLink"><span class="spanStyleMenu"></span><span>Entregas y pendientes</span><span></span></li>
                 <?php endif; ?>
                 <?php if (array_key_exists("historial_diario_modulo", $_SESSION['permisos'])) :  ?>
                     <li data-functionName="0" data-linkto="/facturacion/historial/diario" class="dataLink"><span class="spanStyleMenu"></span><span>Historial de Facturas</span><span></span></li>

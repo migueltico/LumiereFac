@@ -1611,7 +1611,38 @@ class facturacionModel
      * Facturas pendientes paginadas.
      * Se conserva getPendingFac() para flujos existentes.
      */
-    public static function getPendingFacPaginado($busqueda = '', $tipo = 0, $limit = 20, $offset = 0)
+    private static function expresionPagoPendiente($alias = 'f')
+    {
+        return "(" . $alias . ".efectivo + " . $alias . ".tarjeta + " . $alias . ".transferencia + " . $alias . ".sinpe + COALESCE(" . $alias . ".multipago_total, 0) + COALESCE((SELECT SUM(r.abono) FROM recibos r WHERE r.idfactura = " . $alias . ".consecutivo), 0))";
+    }
+
+    public static function getPendientesEstadisticas()
+    {
+        $con = new conexion();
+        $pago = self::expresionPagoPendiente('f');
+        $res = $con->SQR_ONEROW(
+            "SELECT
+                SUM(CASE WHEN f.tipo = 2 AND $pago >= f.total - 0.005 THEN 1 ELSE 0 END) AS envios_listos,
+                SUM(CASE WHEN f.tipo = 2 AND $pago < f.total - 0.005 THEN 1 ELSE 0 END) AS envios_sin_pago,
+                SUM(CASE WHEN f.tipo = 3 THEN 1 ELSE 0 END) AS apartados,
+                SUM(CASE WHEN f.tipo = 2 AND $pago >= f.total - 0.005 THEN f.total ELSE 0 END) AS monto_listo,
+                SUM(CASE WHEN f.tipo IN (2, 3) AND $pago < f.total - 0.005 THEN f.total - $pago ELSE 0 END) AS monto_por_cobrar,
+                MIN(f.fecha) AS fecha_mas_antigua
+             FROM facturas f
+             WHERE f.estado = 0 AND f.tipo IN (2, 3)"
+        );
+        $fila = $res['data'] ?? array();
+        return array(
+            'envios_listos' => (int) ($fila['envios_listos'] ?? 0),
+            'envios_sin_pago' => (int) ($fila['envios_sin_pago'] ?? 0),
+            'apartados' => (int) ($fila['apartados'] ?? 0),
+            'monto_listo' => (float) ($fila['monto_listo'] ?? 0),
+            'monto_por_cobrar' => (float) ($fila['monto_por_cobrar'] ?? 0),
+            'fecha_mas_antigua' => $fila['fecha_mas_antigua'] ?? null,
+        );
+    }
+
+    public static function getPendingFacPaginado($busqueda = '', $tipo = 0, $limit = 20, $offset = 0, $estado = 'todos')
     {
         $con = new conexion();
         $where = " FROM facturas f INNER JOIN cliente c ON c.idcliente = f.idcliente
@@ -1622,21 +1653,31 @@ class facturacionModel
             $where .= " AND f.tipo = :tipo";
             $params[':tipo'] = $tipo;
         }
+        $pago = self::expresionPagoPendiente('f');
+        if ($estado === 'envios_listos') {
+            $where .= " AND f.tipo = 2 AND $pago >= f.total - 0.005";
+        } elseif ($estado === 'envios_sin_pago') {
+            $where .= " AND f.tipo = 2 AND $pago < f.total - 0.005";
+        } elseif ($estado === 'apartados') {
+            $where .= " AND f.tipo = 3";
+        }
         $busqueda = trim((string) $busqueda);
         if ($busqueda !== '') {
-            $where .= " AND (f.consecutivo LIKE :busqueda OR c.nombre LIKE :busqueda)";
+            $where .= " AND (f.consecutivo LIKE :busqueda OR c.nombre LIKE :busqueda OR c.cedula LIKE :busqueda)";
             $params[':busqueda'] = '%' . $busqueda . '%';
         }
         $cuenta = $con->SQR_ONEROW_PARAMS("SELECT COUNT(*) total" . $where, $params);
         $total = (int) ($cuenta['data']['total'] ?? 0);
         $limit = max(1, min(100, (int) $limit));
         $offset = max(0, (int) $offset);
-        $sql = "SELECT f.idfactura, f.consecutivo, DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') AS fecha,
-                       f.tipo, c.nombre, f.total, f.estado AS fac_estado,
-                       IF((f.efectivo + f.tarjeta + f.transferencia + f.sinpe + COALESCE(f.multipago_total, 0)) = 0, 0, 1) AS cancelado"
-            . $where . " ORDER BY f.tipo DESC, f.consecutivo DESC LIMIT $limit OFFSET $offset";
+        $sql = "SELECT f.idfactura, f.consecutivo, DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') AS fecha, f.fecha AS fecha_base,
+                       f.tipo, c.nombre, c.cedula, f.total, f.estado AS fac_estado,
+                       COALESCE((SELECT SUM(r.abono) FROM recibos r WHERE r.idfactura = f.consecutivo), 0) AS abonado,
+                       $pago AS pagado,
+                       (f.total - $pago) AS saldo
+            " . $where . " ORDER BY f.fecha ASC, f.consecutivo ASC LIMIT $limit OFFSET $offset";
         $resultado = $con->SQND_PARAMS($sql, $params);
-        return array('data' => $resultado['data'], 'total' => $total);
+        return array('data' => $resultado['data'] ?? array(), 'total' => $total);
     }
 
     /**
