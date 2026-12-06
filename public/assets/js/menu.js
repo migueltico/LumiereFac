@@ -113,10 +113,15 @@ function normalizarRuta(url) {
 }
 
 function rutaDesdeHash() {
+    // Las rutas internas usan #/ruta. Un hash como #devoluciones es un ancla
+    // de la página actual (por ejemplo la Wiki) y no debe intentar cargar una
+    // sección inexistente al refrescar o al usar atrás/adelante.
+    const hash = window.location.hash || "";
+    if (hash.indexOf("#/") !== 0) return null;
     try {
-        return normalizarRuta(decodeURIComponent(window.location.hash.replace(/^#/, "")));
+        return normalizarRuta(decodeURIComponent(hash.slice(1)));
     } catch (error) {
-        return normalizarRuta(window.location.hash.replace(/^#/, ""));
+        return normalizarRuta(hash.slice(1));
     }
 }
 
