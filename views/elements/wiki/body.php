@@ -2,11 +2,11 @@
     <header class="wiki-hero">
         <span class="wiki-eyebrow"><i class="bi bi-star-fill"></i> Manual actualizado · Diciembre 2026</span>
         <h1>Guía de Lumiere</h1>
-        <p>Todo lo que necesitás para vender, cobrar, entregar y ajustar facturas. Esta guía acompaña el rediseño de <strong>Facturar</strong> y reúne las funciones nuevas en un solo lugar.</p>
+        <p>Todo lo que necesitás para vender, cobrar, entregar, apartar, devolver y usar saldos. Esta guía acompaña el rediseño de <strong>Facturar</strong> y reúne las funciones nuevas en un solo lugar.</p>
 
         <div class="wiki-meta">
             <span><i class="bi bi-clock-history"></i> Actualizada en diciembre 2026</span>
-            <span><i class="bi bi-lightning-charge"></i> Incluye envíos, abonos y saldos</span>
+            <span><i class="bi bi-lightning-charge"></i> Incluye devoluciones, abonos, apartados y saldos</span>
             <span><i class="bi bi-shield-check"></i> Conserva el flujo de cobro conocido</span>
         </div>
     </header>
@@ -18,12 +18,12 @@
             <a href="#facturar"><i class="bi bi-receipt"></i> Facturar paso a paso</a>
             <a href="#pagos"><i class="bi bi-credit-card"></i> Formas de pago</a>
             <a href="#envio"><i class="bi bi-truck"></i> Envíos</a>
-            <a href="#apartado"><i class="bi bi-bookmark-check"></i> Apartados</a>
-            <a href="#entregas"><i class="bi bi-box-seam"></i> Entregas</a>
+            <a href="#apartado"><i class="bi bi-bookmark-check"></i> Apartados y abonos</a>
+            <a href="#entregas"><i class="bi bi-box-seam"></i> Entregas y pendientes</a>
+            <a href="#devoluciones"><i class="bi bi-arrow-counterclockwise"></i> Devoluciones y saldo</a>
             <a href="#cajas"><i class="bi bi-cash-stack"></i> Cajas</a>
             <a href="#historial"><i class="bi bi-clock-history"></i> Historial</a>
             <a href="#admin"><i class="bi bi-gear"></i> Administración</a>
-            <a href="#cambios"><i class="bi bi-arrow-left-right"></i> Cambios y saldos</a>
             <a href="#notas"><i class="bi bi-journal-text"></i> Notas</a>
             <a href="#impresion"><i class="bi bi-printer"></i> Impresión</a>
             <a href="#sistema"><i class="bi bi-grid"></i> Otros módulos</a>
@@ -84,40 +84,199 @@
             </section>
 
             <section class="wiki-section" id="envio">
-                <h2><i class="bi bi-truck"></i> Envíos</h2>
-                <p>Al elegir <strong>Envío</strong>, el sistema abre el formulario de entrega. La dirección es el dato mínimo; si no tiene dirección, el envío no se guarda.</p>
-                <div class="wiki-grid">
-                    <div class="wiki-card"><h3>Datos del envío</h3><p>Persona que recibe, teléfono, dirección, referencia, observaciones y costo de envío.</p></div>
-                    <div class="wiki-card"><h3>En la factura</h3><p>Los datos salen al final, después del total y de los métodos de pago, tanto en la factura normal como en la copia.</p></div>
-                    <div class="wiki-card"><h3>Editar después</h3><p>Antes de facturar podés abrir el resumen del envío y corregir los datos con el botón Editar.</p></div>
-                    <div class="wiki-card"><h3>Entrega</h3><p>En el panel de Entregas aparece el saldo y podés marcar enviado, cobrar el saldo completo o registrar un abono parcial.</p></div>
-                </div>
-            </section>
+            <h2><i class="bi bi-truck"></i> Envíos: del pedido a la entrega</h2>
+            <p>Un envío no termina cuando se imprime la factura: hay que preparar el pedido, entregarlo y, si quedó saldo, cobrarlo. Esta sección explica el recorrido completo y cómo se relacionan los datos de envío con el pago.</p>
 
-            <section class="wiki-section" id="apartado">
-                <h2><i class="bi bi-bookmark-check"></i> Apartados</h2>
-                <p>Un apartado reserva productos y permite abonar por partes. El primer abono se registra al crear la factura; los siguientes se agregan desde el apartado o desde el panel de abonos.</p>
-                <ul class="wiki-list">
-                    <li><strong>Primer abono:</strong> el sistema propone una parte del total, que podés ajustar antes de confirmar.</li>
-                    <li><strong>Abonos posteriores:</strong> se registran como recibos y se descuentan del saldo pendiente.</li>
-                    <li><strong>Cierre:</strong> cuando el total abonado cubre la factura, el apartado se cierra automáticamente.</li>
-                    <li><strong>Vencimiento:</strong> la fecha límite se calcula según la configuración de días de apartado.</li>
-                </ul>
-            </section>
+            <h3>1. Preparar el envío</h3>
+            <div class="wiki-steps">
+                <div class="wiki-step"><span class="wiki-step-num">1</span><div><h3>Elegí Envío</h3><p>En <strong>Tipo de venta</strong> seleccioná <strong>Envío</strong>. Se abre el formulario de entrega y Facturar agrega el costo del envío al total.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">2</span><div><h3>Completá los datos de entrega</h3><p>Persona que recibe, teléfono, dirección, referencia y notas. La dirección es el dato más importante: sin dirección el envío no debería guardarse. El costo de envío es opcional y se suma al total de la factura.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">3</span><div><h3>Elegí la condición del envío</h3><p>En el modal de cobro, dentro de <strong>Condición del envío</strong>, elegí si se cobra ahora, al recibir o con un abono inicial. Esta decisión cambia el flujo posterior.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">4</span><div><h3>Revisá y confirmá</h3><p>En la revisión verificá los datos de entrega, el costo y el pago. Al confirmar se genera la factura y el pedido queda en la cola de entregas.</p></div></div>
+            </div>
 
-            <section class="wiki-section" id="entregas">
-                <h2><i class="bi bi-box-seam"></i> Entregas pendientes</h2>
-                <p>Desde el botón <strong>Entregas</strong> de la barra superior de Facturar se abre el panel paginado con los envíos más recientes primero.</p>
-                <div class="wiki-grid">
-                    <div class="wiki-card"><h3>Marcar enviado</h3><p>Indica que el pedido salió. La factura puede seguir pendiente de cobro si es contra entrega o tiene saldo.</p></div>
-                    <div class="wiki-card"><h3>Cobrar saldo</h3><p>Para un envío contra entrega, usá <strong>Cobrar saldo</strong>, elegí el método de pago y registrá el cobro. Si el saldo es parcial, seguí usando <strong>Abonar</strong>.</p></div>
-                <div class="wiki-card"><h3>Contra entrega</h3><p>La factura se crea sin pago. Cuando el cliente paga al recibir, el cobro se registra desde Entregas pendientes con <strong>Cobrar saldo</strong>.</p></div>
-                    <div class="wiki-card"><h3>Estado del saldo</h3><p>El panel muestra <strong>Por cobrar</strong> cuando todavía hay saldo o <strong>Pagada</strong> cuando está completo.</p></div>
-                    <div class="wiki-card"><h3>Sin salir de Facturar</h3><p>No hace falta abrir la cuenta del cliente para marcar una entrega o cobrar un abono.</p></div>
-                </div>
-            </section>
+            <h3>2. Qué significa cada condición</h3>
+            <table class="wiki-table">
+                <thead><tr><th>Condición</th><th>Qué se cobra al facturar</th><th>Cómo queda la factura</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Contado</strong></td><td>El total completo, con el método de pago elegido.</td><td>Pagada, pendiente de preparar y entregar.</td></tr>
+                    <tr><td><strong>Contra entrega</strong></td><td>Nada. El modal oculta los métodos porque el cobro se hace cuando el cliente recibe.</td><td>Pendiente de cobro y de entrega. No se puede marcar entregada hasta que esté pagada.</td></tr>
+                    <tr><td><strong>Abono inicial</strong></td><td>Una parte del total. En un envío podés abonar cualquier monto mayor que cero y menor que el total; si cubre todo, el sistema te recomienda usar Contado.</td><td>Con saldo pendiente. El resto se cobra después en Entregas pendientes.</td></tr>
+                </tbody>
+            </table>
+            <div class="wiki-callout"><i class="bi bi-info-circle"></i><div>Si en Abono inicial cargás el total completo, el sistema te avisa y te recomienda usar <strong>Contado</strong>, para que no quede una factura marcada como abono sin saldo real.</div></div>
 
-            <section class="wiki-section" id="cajas">
+            <h3>3. Después de facturar</h3>
+            <div class="wiki-grid">
+                <div class="wiki-card"><h3>Entregas pendientes</h3><p>El botón <strong>Entregas</strong> de Facturar abre el panel rápido con los envíos recientes, su saldo y sus acciones.</p></div>
+                <div class="wiki-card"><h3>Marcar enviado</h3><p>Registra que el pedido salió del negocio. Sirve para seguimiento; no elimina una deuda pendiente.</p></div>
+                <div class="wiki-card"><h3>Cobrar saldo</h3><p>Si el cliente paga todo lo que falta, abrí <strong>Cobrar saldo</strong>, elegí el método y registrá el cobro. El saldo queda en cero.</p></div>
+                <div class="wiki-card"><h3>Abonar</h3><p>Si entrega una parte, usá <strong>Abonar</strong>. Se genera un recibo y el saldo baja, pero la factura sigue pendiente.</p></div>
+            </div>
+
+            <h3>4. Cerrar la entrega</h3>
+            <div class="wiki-steps">
+                <div class="wiki-step"><span class="wiki-step-num">1</span><div><h3>Saldo en cero</h3><p>Contado ya está pagado; contra entrega y abono inicial deben quedar sin saldo después de <strong>Cobrar saldo</strong> o de uno o varios abonos.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">2</span><div><h3>Entregar</h3><p>En <strong>Entregas y pendientes</strong>, cuando la factura está pagada aparece el estado <strong>Listo para entregar</strong> y el botón <strong>Entregar</strong>. Ese botón cierra la factura como entregada.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">3</span><div><h3>Cancelar un envío impago</h3><p>Si el envío todavía no se pagó y se cancela, usá la acción de cancelar pendiente. El sistema devuelve el stock. No la uses si el pedido ya fue entregado o cobrado.</p></div></div>
+            </div>
+            <div class="wiki-grid">
+                <div class="wiki-card"><h3>No hay caja abierta</h3><p>Los abonos y cobros necesitan una caja abierta. Si no la hay, el sistema te muestra la opción de ir a Facturar o abrir caja.</p></div>
+                <div class="wiki-card"><h3>Envío vencido</h3><p>Los pendientes que superan el plazo configurado pasan a <strong>Inconclusos</strong>. Se ocultan de la cola activa para no mezclarlos, pero podés reactivarlos si todavía corresponde gestionarlos.</p></div>
+                <div class="wiki-card"><h3>Datos del envío</h3><p>La persona, dirección, referencia y notas salen impresas al final de la factura y de la copia. Revisalos antes de confirmar.</p></div>
+                <div class="wiki-card"><h3>Cliente genérico</h3><p>Para un envío usá un cliente real con sus datos de contacto. El cliente genérico sirve para ventas rápidas de local, no para entregas a domicilio.</p></div>
+            </div>
+        </section>
+
+<section class="wiki-section" id="apartado">
+            <h2><i class="bi bi-bookmark-check"></i> Apartados y abonos</h2>
+            <p>Un apartado reserva productos y permite pagarlos en varias veces. La factura queda abierta con un saldo pendiente, y cada pago posterior se registra como abono con su recibo.</p>
+
+            <h3>1. Crear un apartado</h3>
+            <div class="wiki-steps">
+                <div class="wiki-step"><span class="wiki-step-num">1</span><div><h3>Cliente real</h3><p>Buscá y seleccioná al cliente que va a pagar el apartado. No uses el cliente genérico: el saldo y los recibos deben quedar asociados a una persona concreta.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">2</span><div><h3>Tipo Apartado</h3><p>Elegí <strong>Apartado</strong> en Tipo de venta, agregá los productos y verificá precios, descuentos e IVA.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">3</span><div><h3>Primer abono</h3><p>En el cobro elegí el método y cargá el monto inicial. Debe cubrir al menos <strong>un tercio del total</strong>; el sistema lo redondea hacia arriba a la centena para el mínimo.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">4</span><div><h3>Confirmar</h3><p>Se genera la factura del apartado, el primer recibo y el saldo pendiente. La fecha límite se calcula con los días configurados para apartados.</p></div></div>
+            </div>
+
+            <h3>2. Seguir abonando</h3>
+            <p>El apartado ya creado no se cobra de nuevo desde cero. Se abona sobre la misma factura:</p>
+            <div class="wiki-steps">
+                <div class="wiki-step"><span class="wiki-step-num">1</span><div><h3>Entrá a Entregas y pendientes</h3><p>En Facturación abrí <strong>Entregas y pendientes</strong>. También podés consultar el estado desde el menú <strong>Apartados</strong>.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">2</span><div><h3>Filtrá Apartados</h3><p>En la página de pendientes elegí el filtro <strong>Solo apartados</strong> o <strong>Tipo: Apartado</strong>. Vas a ver total, abonado y saldo de cada uno.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">3</span><div><h3>Abonar</h3><p>Presioná <strong>Abonar</strong>, elegí efectivo, tarjeta, transferencia o SINPE y registrá el monto. Se genera un recibo nuevo; no se crea otra factura.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">4</span><div><h3>Repetir hasta completar</h3><p>Se pueden hacer varios abonos. Cuando la suma de recibos cubre el total, el apartado se cierra automáticamente.</p></div></div>
+            </div>
+            <div class="wiki-callout"><i class="bi bi-cash-stack"></i><div>Para abonar necesitás una caja abierta. Si la caja está cerrada, el botón cambia a <strong>Abonar en Facturar</strong> para que puedas abrirla y continuar. El abono no se registra si la caja se cerró en otra pestaña.</div></div>
+
+            <h3>3. Estados y vencimiento</h3>
+            <table class="wiki-table">
+                <thead><tr><th>Estado</th><th>Qué significa</th><th>Qué podés hacer</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Abierto</strong></td><td>Todavía tiene saldo pendiente.</td><td>Registrar abonos, consultar recibos y ver el detalle.</td></tr>
+                    <tr><td><strong>Pagado</strong></td><td>Los recibos cubren el total.</td><td>Consultar el historial; el apartado se cierra automáticamente.</td></tr>
+                    <tr><td><strong>Vencido</strong></td><td>Pasó la fecha límite configurada y todavía tiene saldo.</td><td>Se puede consultar y regularizar; revisá el filtro <strong>Vencidos</strong> del menú Apartados.</td></tr>
+                </tbody>
+            </table>
+            <p>El plazo se define en <strong>Administración → Configuración del sistema</strong> con los días de vigencia de apartado. Los pendientes que superan el plazo de inconclusos se separan de la cola activa para no mezclarlos con la operación diaria.</p>
+
+            <h3>4. Abono no es lo mismo que saldo a favor</h3>
+            <div class="wiki-grid">
+                <div class="wiki-card"><h3>Abono</h3><p>Es dinero que el cliente entrega ahora para pagar una factura pendiente. Se guarda en un recibo y reduce el saldo del apartado o del envío.</p></div>
+                <div class="wiki-card"><h3>Saldo a favor</h3><p>Es un crédito que nace de una devolución de productos. No es dinero entregado por el cliente. Se usa para descontar una compra futura del mismo cliente.</p></div>
+                <div class="wiki-card"><h3>Recibo</h3><p>Cada abono genera su comprobante. Podés revisar los recibos y el acumulado desde el detalle del apartado o del pendiente.</p></div>
+                <div class="wiki-card"><h3>Dónde se ven</h3><p>El apartado muestra productos, abonado, saldo, recibos y fecha límite. El saldo a favor se consulta en <strong>Saldos a favor</strong> y en la cuenta del cliente.</p></div>
+            </div>
+        </section>
+
+<section class="wiki-section" id="entregas">
+            <h2><i class="bi bi-box-seam"></i> Entregas y pendientes</h2>
+            <p>Este módulo reúne lo que falta cerrar: envíos por preparar, envíos por cobrar y apartados con saldo. Hay dos accesos y conviene conocer la diferencia.</p>
+
+            <h3>Panel rápido desde Facturar</h3>
+            <p>El botón <strong>Entregas</strong> de la barra de Facturar abre un panel con los envíos más recientes. Desde ahí podés:</p>
+            <div class="wiki-grid">
+                <div class="wiki-card"><h3>Cobrar saldo</h3><p>Para contra entrega o cuando falta el pago completo. Abre el cobro con el saldo pendiente ya calculado; elegís el método y se genera el recibo.</p></div>
+                <div class="wiki-card"><h3>Abonar</h3><p>Para pagos parciales. El saldo baja, pero el envío sigue pendiente hasta completar el pago y marcarlo entregado.</p></div>
+                <div class="wiki-card"><h3>Marcar enviado</h3><p>Registra que el pedido salió del negocio. No sustituye el cobro ni la entrega final.</p></div>
+                <div class="wiki-card"><h3>Estado del saldo</h3><p>La etiqueta <strong>Por cobrar</strong> indica que falta dinero; <strong>Pagada</strong> indica que ya se cubrió el total.</p></div>
+            </div>
+
+            <h3>Página completa de Entregas y pendientes</h3>
+            <p>Desde el menú lateral entrás a una vista con estadísticas, filtros y dos pestañas:</p>
+            <ul class="wiki-list">
+                <li><strong>Activos:</strong> envíos y apartados que todavía requieren acción.</li>
+                <li><strong>Inconclusos:</strong> pendientes que superaron el plazo configurado sin cerrarse. Se mantienen fuera de la cola diaria, pero se pueden reactivar si todavía hay que gestionarlos.</li>
+            </ul>
+            <p>Podés filtrar por situación —envíos listos, envíos por cobrar o solo apartados— y por tipo de factura. Las acciones cambian según el caso:</p>
+            <table class="wiki-table">
+                <thead><tr><th>Acción</th><th>Cuándo aparece</th><th>Qué hace</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Abonar</strong></td><td>En un apartado abierto, con caja abierta.</td><td>Registra un pago parcial o total y genera un recibo.</td></tr>
+                    <tr><td><strong>Entregar</strong></td><td>En un envío pagado, con estado Listo para entregar.</td><td>Cierra la factura como entregada y la saca de la cola activa.</td></tr>
+                    <tr><td><strong>Reactivar</strong></td><td>En un pendiente marcado Inconcluso.</td><td>Lo vuelve a incluir en la cola activa para gestionarlo.</td></tr>
+                    <tr><td><strong>Cancelar</strong></td><td>En un envío impago, antes de entregar.</td><td>Cancela el pendiente y devuelve el stock de los productos.</td></tr>
+                </tbody>
+            </table>
+
+            <h3>Orden recomendado para cerrar un envío</h3>
+            <div class="wiki-steps">
+                <div class="wiki-step"><span class="wiki-step-num">1</span><div><h3>Facturar</h3><p>Cargá los datos y elegí la condición: contado, contra entrega o abono inicial.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">2</span><div><h3>Preparar</h3><p>Armá el pedido y usá <strong>Marcar enviado</strong> cuando salga del negocio.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">3</span><div><h3>Cobrar el saldo</h3><p>Si falta dinero, usá <strong>Cobrar saldo</strong> para el total pendiente o <strong>Abonar</strong> para una parte.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">4</span><div><h3>Entregar</h3><p>Cuando no quede saldo, marcá <strong>Entregar</strong> para cerrar la factura como entregada.</p></div></div>
+            </div>
+            <div class="wiki-callout"><i class="bi bi-info-circle"></i><div>Una factura contra entrega no se puede marcar entregada mientras tenga saldo. Primero se cobra, después se entrega. Si el cobro se hace con tarjeta o transferencia, el comprobante queda asociado al recibo del abono.</div></div>
+        </section>
+
+<section class="wiki-section" id="devoluciones">
+            <span id="cambios" aria-hidden="true"></span>
+            <h2><i class="bi bi-arrow-counterclockwise"></i> Devoluciones y saldo a favor</h2>
+            <p>Una devolución no devuelve efectivo automáticamente: devuelve el producto al stock y deja un <strong>saldo a favor</strong> para el mismo cliente. Ese saldo se puede usar en una compra posterior, siempre que esté vigente. El botón <strong>Cambio o devoluciones</strong> de Facturar reúne la búsqueda, el uso del saldo y el registro de la devolución.</p>
+
+            <h3>1. Cómo hacer una devolución</h3>
+            <div class="wiki-steps">
+                <div class="wiki-step"><span class="wiki-step-num">1</span><div><h3>Abrí Cambio o devoluciones</h3><p>En Facturar presioná el botón <strong>Cambio o devoluciones</strong>. Se abre el buscador de clientes y facturas.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">2</span><div><h3>Buscá al cliente o la factura</h3><p>Escribí el nombre, la cédula o el número de factura. El sistema muestra al cliente, sus facturas recientes y el saldo a favor disponible en cada una.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">3</span><div><h3>Registrá la devolución</h3><p>Presioná <strong>Registrar devolución</strong>, buscá la factura original y marcá los productos y cantidades que vuelven. El sistema calcula el monto a partir del detalle real de la factura, no del total que se escriba a mano.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">4</span><div><h3>Confirmá</h3><p>Al confirmar se actualiza el stock, se registra la devolución, se genera automáticamente la <strong>nota de crédito</strong> y el saldo queda disponible para el cliente.</p></div></div>
+            </div>
+
+            <h3>2. Reglas de la devolución</h3>
+            <table class="wiki-table">
+                <thead><tr><th>Tema</th><th>Cómo funciona</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Plazo</strong></td><td>La factura se puede devolver dentro de los días configurados en Administración. Por defecto son 15 días. Si el plazo venció, el sistema no acepta la devolución.</td></tr>
+                    <tr><td><strong>Productos</strong></td><td>Solo se pueden devolver productos que pertenecen a la factura. No se puede devolver una cantidad mayor a la facturada ni repetir unidades que ya fueron devueltas.</td></tr>
+                    <tr><td><strong>Devoluciones parciales</strong></td><td>Podés devolver solo algunos productos o algunas unidades. El stock vuelve por la cantidad devuelta y el saldo se calcula proporcionalmente.</td></tr>
+                    <tr><td><strong>Dinero</strong></td><td>La devolución no genera un reembolso en efectivo automático. Genera un saldo a favor del mismo cliente.</td></tr>
+                    <tr><td><strong>Nota</strong></td><td>Se crea una nota de crédito como respaldo. Podés consultarla y reimprimirla desde <strong>Notas</strong>.</td></tr>
+                    <tr><td><strong>Permisos</strong></td><td>El registro de devoluciones requiere permisos de Apartados/Cancelación. Si el botón no aparece o el sistema rechaza la operación, revisá el rol del usuario.</td></tr>
+                </tbody>
+            </table>
+            <div class="wiki-callout"><i class="bi bi-exclamation-triangle"></i><div>La devolución afecta el stock y el saldo. Antes de confirmar, revisá la factura, los productos y las cantidades. Una devolución no se puede usar para cambiar el titular del saldo: el crédito queda para el cliente de la factura original.</div></div>
+
+            <h3>3. Cómo usar el saldo a favor</h3>
+            <p>El saldo a favor se aplica al facturar una nueva venta del mismo cliente. No se descuenta automáticamente: hay que seleccionar la factura de origen.</p>
+            <div class="wiki-steps">
+                <div class="wiki-step"><span class="wiki-step-num">1</span><div><h3>Iniciá la nueva venta</h3><p>Cargá el cliente, los productos y los datos de la venta. El cliente debe ser el mismo al que pertenece el saldo.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">2</span><div><h3>Abrí Cambio o devoluciones</h3><p>Buscá al cliente y elegí la factura que tiene el saldo disponible. Vas a ver el monto, la fecha de vencimiento y el estado.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">3</span><div><h3>Usar saldo</h3><p>Presioná <strong>Usar saldo</strong>. El total a cobrar baja automáticamente. Si el saldo cubre una parte, pagás la diferencia; si cubre todo, no se cobra nada más.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">4</span><div><h3>Confirmar y revisar</h3><p>La revisión muestra el saldo aplicado y el saldo que queda. Si el saldo era mayor que la compra, el sobrante sigue disponible en la factura de origen.</p></div></div>
+            </div>
+            <div class="wiki-grid">
+                <div class="wiki-card"><h3>Saldo parcial</h3><p>Si el saldo es menor que la compra, se aplica completo y el cliente paga la diferencia con cualquier método.</p></div>
+                <div class="wiki-card"><h3>Saldo mayor</h3><p>Si el saldo supera la compra, se usa solo lo necesario y el resto queda como saldo pendiente en la misma factura de origen.</p></div>
+                <div class="wiki-card"><h3>Cliente distinto</h3><p>No se puede aplicar el saldo de otra persona. El sistema valida que la factura de origen y la nueva venta sean del mismo cliente.</p></div>
+                <div class="wiki-card"><h3>Saldo vencido</h3><p>Un saldo con fecha límite pasada aparece como vencido y ya no se puede usar. El sistema conserva el registro para consulta.</p></div>
+            </div>
+
+            <h3>4. Consultar saldos a favor</h3>
+            <p>El menú <strong>Saldos a favor</strong> muestra el resumen general y permite filtrar por cliente, estado y cantidad por página.</p>
+            <table class="wiki-table">
+                <thead><tr><th>Indicador</th><th>Qué muestra</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Clientes con saldo</strong></td><td>Cantidad de clientes que tienen al menos un saldo registrado.</td></tr>
+                    <tr><td><strong>Saldos vigentes</strong></td><td>Saldos que todavía se pueden usar hoy.</td></tr>
+                    <tr><td><strong>Monto vigente</strong></td><td>Suma del dinero disponible para aplicar.</td></tr>
+                    <tr><td><strong>Saldos vencidos</strong></td><td>Saldos que ya pasaron su fecha límite y no se pueden reclamar.</td></tr>
+                </tbody>
+            </table>
+            <p>La tabla muestra cliente, factura de origen, devolución, fecha de vencimiento, estado y saldo. Desde la cuenta del cliente también podés consultar sus devoluciones y saldos disponibles.</p>
+
+            <h3>5. Devolución, nota y saldo: no son lo mismo</h3>
+            <table class="wiki-table">
+                <thead><tr><th>Concepto</th><th>Qué es</th><th>Dónde se ve</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Devolución</strong></td><td>El registro de los productos y cantidades que volvieron, con su monto calculado.</td><td>Cambio o devoluciones y cuenta del cliente.</td></tr>
+                    <tr><td><strong>Nota de crédito</strong></td><td>Documento de respaldo de la devolución. Tiene numeración propia y comprobante.</td><td>Notas.</td></tr>
+                    <tr><td><strong>Saldo a favor</strong></td><td>Crédito disponible del cliente para una compra futura, con vencimiento.</td><td>Saldos a favor, cuenta del cliente y revisión de pago.</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+<section class="wiki-section" id="cajas">
                 <h2><i class="bi bi-cash-stack"></i> Cajas</h2>
                 <p>La sección de Cajas también cambió. Ahora concentra la apertura, el cierre, los movimientos y el historial de cortes con una lectura más clara de los montos.</p>
                 <div class="wiki-grid">
@@ -156,17 +315,6 @@
                     <div class="wiki-card"><h3>Datos generales</h3><p>Información de contacto, moneda, numeración y preferencias de impresión.</p></div>
                 </div>
                 <div class="wiki-callout"><i class="bi bi-shield-check"></i><div>Los cambios de configuración impactan en todo el sistema. Verificá el rol y el alcance antes de guardar.</div></div>
-            </section>
-
-            <section class="wiki-section" id="cambios">
-                <h2><i class="bi bi-arrow-left-right"></i> Cambios, devoluciones y saldo</h2>
-                <p>El botón <strong>Cambio o devoluciones</strong> abre un solo lugar para buscar al cliente o la factura y ver sus saldos disponibles.</p>
-                <div class="wiki-steps">
-                    <div class="wiki-step"><span class="wiki-step-num">1</span><div><h3>Buscá cliente o factura</h3><p>Escribí el nombre, la cédula o el número de factura. El resultado muestra las facturas del cliente y si tienen saldo a favor.</p></div></div>
-                    <div class="wiki-step"><span class="wiki-step-num">2</span><div><h3>Usá el saldo</h3><p>Si la factura tiene saldo disponible, presioná <strong>Usar saldo</strong>. El total pendiente se ajusta antes de cobrar.</p></div></div>
-                    <div class="wiki-step"><span class="wiki-step-num">3</span><div><h3>Registrá una devolución</h3><p>El botón <strong>Registrar devolución</strong> abre la factura para seleccionar los productos que vuelven y aplicar el ajuste.</p></div></div>
-                    <div class="wiki-step"><span class="wiki-step-num">4</span><div><h3>Nota automática</h3><p>La devolución genera la nota de crédito y el saldo a favor queda disponible para la próxima venta.</p></div></div>
-                </div>
             </section>
 
             <section class="wiki-section" id="notas">
