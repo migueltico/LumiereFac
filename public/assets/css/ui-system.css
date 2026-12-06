@@ -4785,3 +4785,75 @@ small { font-size: 12px; }
     .config-system-head, .config-system-actions { flex-direction: column; align-items: stretch; }
     .config-system-grid { grid-template-columns: 1fr; }
 }
+
+/* ------------------------------ Consulta de cuenta ------------------------------ */
+.consulta-cuenta-subtitle { color: #7b8fa1; font-size: .78rem; }
+.consulta-cuenta-form { display: flex; align-items: flex-end; gap: .55rem; flex-wrap: wrap; padding: .75rem; border: 1px solid #e4edf4; border-radius: 9px; background: #fbfdff; margin-bottom: .9rem; }
+.consulta-cuenta-campo { display: flex; flex-direction: column; gap: .25rem; margin: 0; min-width: 135px; }
+.consulta-cuenta-campo > span { color: #527187; font-size: .68rem; font-weight: 700; }
+.consulta-cuenta-buscar { flex: 1 1 280px; min-width: 220px; }
+.consulta-cuenta-form .btn { min-height: 31px; }
+.consulta-cuenta-resultado { min-height: 150px; }
+.consulta-cuenta-inicial { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-height: 150px; padding: 1.2rem; color: #8a9bab; text-align: center; border: 1px dashed #dbe7ef; border-radius: 10px; background: #fcfdff; }
+.consulta-cuenta-inicial i { font-size: 1.45rem; color: #a8bfce; }
+.consulta-cuenta-inicial strong { color: #527187; font-size: .86rem; }
+.consulta-cuenta-inicial span { font-size: .75rem; }
+.consulta-cuenta-error { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; padding: 1.2rem; text-align: center; color: #8a9bab; border: 1px dashed #efd9d9; border-radius: 10px; background: #fffafa; }
+.consulta-cuenta-error i { font-size: 1.4rem; color: #c46a6a; }
+.consulta-cuenta-error strong { color: #8e4f4f; font-size: .86rem; }
+.consulta-cuenta-error span { font-size: .75rem; }
+.consulta-cuenta-opciones > p { color: #527187; font-size: .78rem; }
+.consulta-cuenta-cliente { width: 100%; display: flex; align-items: center; gap: .6rem; margin-bottom: .4rem; padding: .55rem .65rem; border: 1px solid #e3edf5; border-radius: 8px; background: #fff; color: #355066; text-align: left; transition: border-color .15s ease, background .15s ease; }
+.consulta-cuenta-cliente:hover { border-color: #b9d8ea; background: #f8fcfe; }
+.consulta-cuenta-cliente > span:nth-child(2) { flex: 1; min-width: 0; }
+.consulta-cuenta-cliente strong { display: block; font-size: .8rem; }
+.consulta-cuenta-cliente small { display: block; color: #8a9bab; font-size: .68rem; margin-top: .08rem; }
+.consulta-cuenta-cliente > i { color: #a8b9c6; }
+.consulta-cuenta-avatar { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; background: #eaf6fd; color: #1f83c4; font-weight: 800; font-size: .78rem; }
+.consulta-cuenta-avatar-lg { width: 44px; height: 44px; flex-basis: 44px; font-size: 1rem; }
+.consulta-cuenta-cliente-head { display: flex; align-items: center; gap: .65rem; padding-bottom: .8rem; margin-bottom: .7rem; border-bottom: 1px solid #eef4f8; }
+.consulta-cuenta-cliente-head h5 { margin: 0 0 .12rem; color: #23445e; font-size: .98rem; }
+.consulta-cuenta-cliente-head span { color: #7b8fa1; font-size: .72rem; }
+.consulta-cuenta-resumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-bottom: .8rem; }
+.consulta-cuenta-resumen > div { padding: .55rem .65rem; border: 1px solid #e4edf4; border-radius: 8px; background: #fbfdff; }
+.consulta-cuenta-resumen span { display: block; color: #7b8fa1; font-size: .64rem; font-weight: 700; text-transform: uppercase; letter-spacing: .035em; }
+.consulta-cuenta-resumen strong { display: block; color: #173f5f; font-size: .85rem; margin-top: .15rem; }
+.consulta-cuenta-resumen-saldo { background: #fffdf8 !important; }
+.consulta-cuenta-resumen-saldo strong { color: #8a5c13; }
+.consulta-cuenta-bloque { margin-top: .8rem; }
+.consulta-cuenta-bloque > h6 { color: #355066; font-size: .78rem; font-weight: 750; margin-bottom: .4rem; }
+.consulta-cuenta-bloque > h6 i { color: #1f83c4; margin-right: .2rem; }
+.consulta-cuenta-tabla { margin-bottom: 0; font-size: .76rem; }
+.consulta-cuenta-tabla thead th { color: #7b8fa1; font-size: .64rem; text-transform: uppercase; letter-spacing: .035em; background: #f7fafc; border-top: 0; border-bottom: 1px solid #e3edf4; white-space: nowrap; }
+.consulta-cuenta-tabla tbody td { color: #355066; vertical-align: middle; border-color: #eef4f8; }
+.consulta-cuenta-facturas { display: flex; flex-direction: column; gap: .4rem; }
+.consulta-cuenta-factura { border: 1px solid #e3edf5; border-radius: 9px; background: #fff; overflow: hidden; }
+.consulta-cuenta-factura.is-destacada { border-color: #9fcde5; background: #fbfeff; }
+.consulta-cuenta-factura > summary { display: flex; align-items: center; gap: .6rem; padding: .55rem .65rem; cursor: pointer; list-style: none; }
+.consulta-cuenta-factura > summary::-webkit-details-marker { display: none; }
+.consulta-factura-numero { color: #1f83c4; font-weight: 800; font-size: .78rem; white-space: nowrap; }
+.consulta-factura-datos { min-width: 90px; }
+.consulta-factura-datos strong { display: block; color: #355066; font-size: .75rem; }
+.consulta-factura-datos small { display: block; color: #8a9bab; font-size: .65rem; }
+.consulta-factura-total { margin-left: auto; color: #23445e; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.consulta-factura-abonado { color: #7b8fa1; font-size: .68rem; white-space: nowrap; }
+.consulta-estado { display: inline-flex; align-items: center; padding: .16rem .42rem; border-radius: 999px; font-size: .63rem; font-weight: 800; white-space: nowrap; }
+.consulta-estado-pagada { background: #eaf8f2; color: #14765a; }
+.consulta-estado-saldo { background: #fff4e3; color: #96630c; }
+.consulta-factura-chevron { color: #a8b9c6; font-size: .7rem; }
+.consulta-cuenta-factura[open] .consulta-factura-chevron { transform: rotate(180deg); }
+.consulta-factura-detalle { padding: .2rem .7rem .65rem; border-top: 1px solid #eef4f8; background: #fcfdff; }
+.consulta-factura-linea { display: flex; justify-content: space-between; gap: 1rem; padding: .22rem 0; color: #7b8fa1; font-size: .72rem; }
+.consulta-factura-linea strong { color: #355066; }
+.consulta-factura-saldo { border-top: 1px dashed #e4edf4; margin-top: .2rem; padding-top: .35rem; }
+.consulta-factura-saldo strong { color: #8a5c13; }
+.consulta-abonos { margin-top: .45rem; }
+.consulta-abonos h6 { color: #527187; font-size: .7rem; font-weight: 750; margin-bottom: .25rem; }
+.consulta-sin-abonos { color: #9aa9b5; font-size: .7rem; padding: .3rem 0; }
+.consulta-cuenta-vacio { padding: .9rem; border: 1px dashed #dbe7ef; border-radius: 8px; color: #8a9bab; font-size: .75rem; text-align: center; background: #fcfdff; }
+@media (max-width: 767.98px) {
+    .consulta-cuenta-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .consulta-cuenta-factura > summary { flex-wrap: wrap; }
+    .consulta-factura-total { margin-left: 0; }
+    .consulta-factura-abonado { width: 100%; }
+}

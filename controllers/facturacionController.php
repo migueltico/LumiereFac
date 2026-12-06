@@ -576,6 +576,45 @@ class facturacionController extends view
         $data["facturas"] =  $result;
         echo view::renderElement('facturacion/facturaReporte', $data);
     }
+    public function consultaCuenta()
+    {
+        if (!$this->puedeFacturacion('fac_modulo')) {
+            $this->denegarFacturacion();
+            return;
+        }
+        $tipo = (string) ($_POST['tipo'] ?? 'cliente');
+        $busqueda = trim((string) ($_POST['busqueda'] ?? ''));
+        $idcliente = (int) ($_POST['idcliente'] ?? 0);
+        $fac = (int) ($_POST['fac'] ?? 0);
+        $data = array('cuenta' => null, 'clientes' => array(), 'error' => '', 'busqueda' => $busqueda, 'tipo' => $tipo);
+
+        if ($tipo === 'factura') {
+            if ($busqueda !== '' && $fac <= 0) $fac = (int) preg_replace('/\D+/', '', $busqueda);
+            $factura = $fac > 0 ? fac::buscarFacturaConsulta($fac) : null;
+            if (!$factura) {
+                $data['error'] = $fac > 0 ? 'No se encontró la factura #' . $fac . '.' : 'Ingresá un número de factura.';
+            } else {
+                $data['cuenta'] = fac::getCuentaClienteConsulta((int) $factura['idcliente'], (int) $factura['consecutivo']);
+            }
+        } else {
+            if ($idcliente > 0) {
+                $data['cuenta'] = fac::getCuentaClienteConsulta($idcliente);
+                if (!$data['cuenta']) $data['error'] = 'El cliente no existe o está inactivo.';
+            } elseif ($busqueda !== '') {
+                $clientes = fac::buscarClientesConsulta($busqueda);
+                if (count($clientes) === 1) {
+                    $data['cuenta'] = fac::getCuentaClienteConsulta((int) $clientes[0]['idcliente']);
+                } elseif (count($clientes) > 1) {
+                    $data['clientes'] = $clientes;
+                } else {
+                    $data['error'] = 'No se encontraron clientes con ese nombre, cédula, teléfono o correo.';
+                }
+            }
+        }
+        header('Content-Type: text/html; charset=utf-8');
+        echo view::renderElement('facturacion/consultaCuentaResultado', $data);
+    }
+
     private function usuarioAlcanceApartados()
     {
         return strpos(strtoupper((string) ($_SESSION['rolname'] ?? '')), 'ADMIN') !== false

@@ -1246,6 +1246,119 @@ class facturacionModel
      * Historial de cajas cerradas en un rango de fechas (inclusive).
      */
     /**
+     * Consulta de cuenta: clientes, facturas, abonos y saldos.
+     */
+    public static function buscarClientesConsulta($busqueda, $limite = 12)
+    {
+        $con = new conexion();
+        $busqueda = trim((string) $busqueda);
+        if ($busqueda === '') return array();
+        $q = '%' . $busqueda . '%';
+        $res = $con->SQND_PARAMS(
+            "SELECT idcliente, nombre, cedula, telefono, email
+             FROM cliente
+             WHERE estado = 1
+               AND (nombre LIKE :q OR cedula LIKE :q OR telefono LIKE :q OR email LIKE :q)
+             ORDER BY CASE WHEN cedula = :exacto THEN 0 WHEN nombre = :exactoNombre THEN 0 ELSE 1 END, nombre ASC
+             LIMIT " . (int) max(1, min(30, $limite)),
+            array(':q' => $q, ':exacto' => $busqueda, ':exactoNombre' => $busqueda)
+        );
+        return $res['data'] ?? array();
+    }
+
+    public static function buscarFacturaConsulta($fac)
+    {
+        $con = new conexion();
+        $res = $con->SQR_ONEROW_PARAMS(
+            "SELECT f.consecutivo, f.idcliente, c.nombre AS cliente, c.cedula, c.telefono, c.email
+             FROM facturas f
+             INNER JOIN cliente c ON c.idcliente = f.idcliente
+             WHERE f.consecutivo = :fac LIMIT 1",
+            array(':fac' => (int) $fac)
+        );
+        return ($res['rows'] ?? 0) > 0 ? $res['data'] : null;
+    }
+
+    public static function getCuentaClienteConsulta($idcliente, $facDestacada = 0)
+    {
+        $con = new conexion();
+        $idcliente = (int) $idcliente;
+        $clienteRes = $con->SQR_ONEROW_PARAMS(
+            "SELECT idcliente, nombre, cedula, telefono, email, direccion
+             FROM cliente WHERE idcliente = :id LIMIT 1",
+            array(':id' => $idcliente)
+        );
+        if ((int) ($clienteRes['rows'] ?? 0) !== 1) return null;
+        $cliente = $clienteRes['data'];
+        $facturasRes = $con->SQND_PARAMS(
+            "SELECT f.consecutivo, f.fecha, f.tipo, f.estado, f.total,
+                    COALESCE(SUM(r.abono), 0) AS abonado,
+                    (f.total - COALESCE(SUM(r.abono), 0)) AS saldo
+             FROM facturas f
+             LEFT JOIN recibos r ON r.idfactura = f.consecutivo
+             WHERE f.idcliente = :id
+               AND f.estado <> 2
+             GROUP BY f.consecutivo
+             ORDER BY f.consecutivo DESC
+             LIMIT 80",
+            array(':id' => $idcliente)
+        );
+        $facturas = $facturasRes['data'] ?? array();
+        $ids = array();
+        foreach ($facturas as $f) $ids[] = (int) $f['consecutivo'];
+        $recibosPorFac = array();
+        if ($ids) {
+            $recibos = $con->SQND_PARAMS(
+                "SELECT r.idfactura, r.abono, DATE_FORMAT(r.fecha, '%d-%m-%Y %h:%i %p') AS fecha_format,
+                        r.efectivo, r.tarjeta, r.transferencia, r.sinpe,
+                        r.monto_efectivo, r.monto_tarjeta, r.monto_transferencia, r.monto_sinpe,
+                        r.referencia_sinpe, r.referencia_transferencia, r.banco_transferencia,
+                        COALESCE(u.nombre, u.usuario, 'Sistema') AS usuario
+                 FROM recibos r
+                 LEFT JOIN usuario u ON u.idusuario = r.idusuario
+                 WHERE r.idfactura IN (" . implode(',', array_map('intval', $ids)) . ")
+                 ORDER BY r.idrecibo ASC",
+                array()
+            );
+            foreach (($recibos['data'] ?? array()) as $r) {
+                $recibosPorFac[(int) $r['idfactura']][] = $r;
+            }
+        }
+        foreach ($facturas as &$f) {
+            $f['recibos'] = $recibosPorFac[(int) $f['consecutivo']] ?? array();
+            $f['destacada'] = $facDestacada > 0 && (int) $f['consecutivo'] === (int) $facDestacada;
+        }
+        unset($f);
+        $devolucionesRes = $con->SQND_PARAMS(
+            "SELECT d.idDevolucion, d.fac, d.fechaDevolucion, d.fechaMaxReclamo, d.total, d.Saldo
+             FROM devoluciones d
+             INNER JOIN facturas f ON f.consecutivo = d.fac
+             WHERE f.idcliente = :id AND d.Saldo > 0
+             ORDER BY d.fechaMaxReclamo ASC",
+            array(':id' => $idcliente)
+        );
+        $totalFacturado = 0.0;
+        $totalAbonado = 0.0;
+        $saldoPendiente = 0.0;
+        foreach ($facturas as $f) {
+            $totalFacturado += (float) $f['total'];
+            $totalAbonado += (float) $f['abonado'];
+            $saldoPendiente += max(0, (float) $f['saldo']);
+        }
+        return array(
+            'cliente' => $cliente,
+            'facturas' => $facturas,
+            'devoluciones' => $devolucionesRes['data'] ?? array(),
+            'resumen' => array(
+                'facturas' => count($facturas),
+                'total' => $totalFacturado,
+                'abonado' => $totalAbonado,
+                'saldo' => $saldoPendiente,
+            ),
+        );
+    }
+
+    /**
      * Saldos a favor (devoluciones con saldo pendiente), con búsqueda por
      * cliente/cédula/factura y filtro por vigencia.
      */

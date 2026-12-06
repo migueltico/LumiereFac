@@ -140,6 +140,7 @@ route::post('/saldos-favor/buscar', 'facturacionController@saldosFavorBuscar');
         route::post('/reprintFact', 'facturacionController@reprintFact');
         route::post('/searchFacByNumber', 'facturacionController@searchFacByNumber');
         route::post('/searchFacByNumberGeneral', 'facturacionController@searchFacByNumberGeneral');
+route::post('/consulta-cuenta', 'facturacionController@consultaCuenta');
     });
     //+++++++++++ NOTAS DE CREDITO / DEBITO +++++++++++//
     route::post('/notas', 'notasController@index');

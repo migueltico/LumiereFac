@@ -165,6 +165,7 @@
 
                     <div class="acciones-factura col-lg-6 col-md-6 col-sm-4">
                         <button type="button" class="btn btn-info" id="PrintFactBtn">FACTURAR</button>
+                        <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#consultaCuentaModal" id="btnConsultaCuenta"><i class="bi bi-person-lines-fill"></i> Consulta</button>
                         <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#reimprimirModal" id="rePrintFactBtn"><?=$icons['print'] ?> Reimprimir Fac</button>
                     </div>
                 </div>
@@ -250,5 +251,6 @@
     <?php include_once(self::modal('modalAbonarApartado')) ?>
     <?php include_once(self::modal('modalReprintFac')) ?>
     <?php include_once(self::modal('modalDetalleFactura')) ?>
+    <?php include_once(self::modal('modalConsultaCuenta')) ?>
 </div>
 <div class="" id="printContainer"></div>
