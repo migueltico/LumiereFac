@@ -4,7 +4,7 @@
             <div class="modal-header">
                 <div>
                     <h5 class="modal-title" id="facturaTitleAbono">Abonar apartado</h5>
-                    <p class="modal-flow-subtitle">Registrá el monto del nuevo abono y el método de pago utilizado.</p>
+                    <p class="modal-flow-subtitle" id="abonoModalSubtitulo">Registrá el monto del nuevo abono y el método de pago utilizado.</p>
                 </div>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
                     <span aria-hidden="true">&times;</span>
@@ -100,7 +100,7 @@
                 </section>
             </div>
             <div class="modal-footer">
-                <span class="abono-nota mr-auto">El abono se descuenta del saldo pendiente del apartado.</span>
+                <span class="abono-nota mr-auto" id="abonoNotaPie">El abono se descuenta del saldo pendiente del apartado.</span>
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
                 <button type="button" id="btnAbonarPrint" class="btn btn-primary">
                     <i class="bi bi-check2"></i> Registrar abono

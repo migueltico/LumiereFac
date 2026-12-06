@@ -58,11 +58,11 @@
 
             <section class="wiki-section" id="pagos">
                 <h2><i class="bi bi-credit-card"></i> Formas de pago</h2>
-                <p>El modal de pago permite combinar métodos y ahora también distingue la modalidad del envío.</p>
+                <p>El cobro abre con <strong>Efectivo</strong> seleccionado. Si el pago se reparte, agregá otro método; solo se muestran los métodos activos. Cada método tiene su propio monto y también podés cambiar o quitar el método actual antes de revisar la venta.</p>
                 <div class="wiki-badges">
                     <span class="wiki-badge blue"><i class="bi bi-cash"></i> Efectivo</span>
                     <span class="wiki-badge blue"><i class="bi bi-credit-card-2-front"></i> Tarjeta</span>
-                    <span class="wiki-badge blue"><i class="bi bi-bank"></i> Transferencia</span>
+                    <span class="wiki-badge blue"><i class="bi bi-building"></i> Transferencia</span>
                     <span class="wiki-badge blue"><i class="bi bi-phone"></i> SINPE Móvil</span>
                 </div>
                 <table class="wiki-table">
@@ -74,10 +74,13 @@
                     </tbody>
                 </table>
                 <div class="wiki-grid">
-                    <div class="wiki-card"><h3>Paga con y vuelto</h3><p>En efectivo podés indicar cuánto entrega el cliente. El sistema calcula el vuelto y lo muestra antes de confirmar la factura.</p></div>
+                    <div class="wiki-card"><h3>Agregar métodos</h3><p>Usá <strong>Agregar otro método de pago</strong> para sumar tarjeta, transferencia o SINPE. El método nuevo inicia en cero para que repartas el total.</p></div>
+                    <div class="wiki-card"><h3>Cambiar o quitar</h3><p>Cada método activo tiene <strong>Cambiar</strong> para reemplazarlo y <strong>Quitar</strong> cuando hay más de uno. Si queda uno solo, el cobro vuelve al modo simple.</p></div>
+                    <div class="wiki-card"><h3>Paga con y vuelto</h3><p>En efectivo indicás cuánto entrega el cliente. El sistema calcula el vuelto y lo muestra antes de confirmar la factura.</p></div>
                     <div class="wiki-card"><h3>Redondeo de pagos</h3><p>En Administración → Configuración del sistema se puede activar el redondeo de “Paga con” y definir el múltiplo.</p></div>
+                    <div class="wiki-card"><h3>Varias tarjetas</h3><p>Dentro de Tarjeta, <strong>Agregar otra tarjeta</strong> permite dividir el monto entre varios plásticos.</p></div>
                 </div>
-                <div class="wiki-callout"><i class="bi bi-info-circle"></i><div>En contra entrega el campo de pago se deshabilita para evitar mezclar cobros. Si el cliente adelanta dinero, elegí <strong>Abono inicial</strong>.</div></div>
+                <div class="wiki-callout"><i class="bi bi-info-circle"></i><div>En contra entrega el campo de pago se deshabilita para evitar mezclar cobros. Si el cliente adelanta dinero, elegí <strong>Abono inicial</strong>; si el abono cubre todo el total, usá <strong>Contado</strong>.</div></div>
             </section>
 
             <section class="wiki-section" id="envio">
@@ -87,7 +90,7 @@
                     <div class="wiki-card"><h3>Datos del envío</h3><p>Persona que recibe, teléfono, dirección, referencia, observaciones y costo de envío.</p></div>
                     <div class="wiki-card"><h3>En la factura</h3><p>Los datos salen al final, después del total y de los métodos de pago, tanto en la factura normal como en la copia.</p></div>
                     <div class="wiki-card"><h3>Editar después</h3><p>Antes de facturar podés abrir el resumen del envío y corregir los datos con el botón Editar.</p></div>
-                    <div class="wiki-card"><h3>Entrega</h3><p>En el panel de Entregas aparece el saldo y podés marcar enviado o registrar un abono.</p></div>
+                    <div class="wiki-card"><h3>Entrega</h3><p>En el panel de Entregas aparece el saldo y podés marcar enviado, cobrar el saldo completo o registrar un abono parcial.</p></div>
                 </div>
             </section>
 
@@ -107,7 +110,8 @@
                 <p>Desde el botón <strong>Entregas</strong> de la barra superior de Facturar se abre el panel paginado con los envíos más recientes primero.</p>
                 <div class="wiki-grid">
                     <div class="wiki-card"><h3>Marcar enviado</h3><p>Indica que el pedido salió. La factura puede seguir pendiente de cobro si es contra entrega o tiene saldo.</p></div>
-                    <div class="wiki-card"><h3>Abonar</h3><p>Registra un pago parcial o total del envío. El saldo se actualiza y queda el recibo.</p></div>
+                    <div class="wiki-card"><h3>Cobrar saldo</h3><p>Para un envío contra entrega, usá <strong>Cobrar saldo</strong>, elegí el método de pago y registrá el cobro. Si el saldo es parcial, seguí usando <strong>Abonar</strong>.</p></div>
+                <div class="wiki-card"><h3>Contra entrega</h3><p>La factura se crea sin pago. Cuando el cliente paga al recibir, el cobro se registra desde Entregas pendientes con <strong>Cobrar saldo</strong>.</p></div>
                     <div class="wiki-card"><h3>Estado del saldo</h3><p>El panel muestra <strong>Por cobrar</strong> cuando todavía hay saldo o <strong>Pagada</strong> cuando está completo.</p></div>
                     <div class="wiki-card"><h3>Sin salir de Facturar</h3><p>No hace falta abrir la cuenta del cliente para marcar una entrega o cobrar un abono.</p></div>
                 </div>

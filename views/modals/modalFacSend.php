@@ -1,4 +1,4 @@
-<div class="modal fade" id="FacSendModal">
+<div class="modal fade modo-local" id="FacSendModal">
     <div class="modal-dialog 1modal-dialog-centered modal-lg fac-pago-dialog">
         <div class="modal-content">
             <div class="modal-header">
@@ -10,6 +10,7 @@
                 </button>
             </div>
             <div class="modal-body">
+                <div class="fac-pago-layout">
                 <div class="fac-pago-config">
                     <div class="fac-pago-config-head">
                         <div class="fac-pago-config-title">
@@ -22,59 +23,50 @@
                     </div>
                     <div class="fac-pago-config-body">
                         <section class="fac-envio-pago-card" id="pagoContraEntregaContainer" style="display: none;">
-                            <div class="fac-envio-pago-label">
-                                <span class="fac-envio-pago-label-icon"><i class="bi bi-truck"></i></span>
-                                <div>
-                                    <strong>Forma de pago del envío</strong>
-                                    <small>Elegí cuándo paga el cliente</small>
-                                </div>
-                            </div>
-                            <div class="fac-forma-pago-opciones" role="radiogroup" aria-label="Forma de pago del envío">
-                                <button type="button" class="fac-forma-pago-opcion is-active" data-forma-pago="contado" role="radio" aria-checked="true">
-                                    <span class="fac-forma-pago-icon"><i class="bi bi-cash"></i></span>
-                                    <span class="fac-forma-pago-texto"><strong>Contado</strong><small>Paga ahora</small></span>
-                                <span class="fac-opcion-indicador" aria-hidden="true"></span></button>
-                                <button type="button" class="fac-forma-pago-opcion" data-forma-pago="contra_entrega" role="radio" aria-checked="false">
-                                    <span class="fac-forma-pago-icon"><i class="bi bi-truck"></i></span>
-                                    <span class="fac-forma-pago-texto"><strong>Contra entrega</strong><small>Paga al recibir</small></span>
-                                <span class="fac-opcion-indicador" aria-hidden="true"></span></button>
-                                <button type="button" class="fac-forma-pago-opcion" data-forma-pago="abono" role="radio" aria-checked="false">
-                                    <span class="fac-forma-pago-icon"><i class="bi bi-credit-card"></i></span>
-                                    <span class="fac-forma-pago-texto"><strong>Abono inicial</strong><small>Deja saldo pendiente</small></span>
-                                <span class="fac-opcion-indicador" aria-hidden="true"></span></button>
-                            </div>
-                            <small id="formaPagoEnvioHelp">Se cobra el total al generar la factura.</small>
-                            <select id="formaPagoEnvio" class="d-none" aria-hidden="true" tabindex="-1">
-                                <option value="contado" selected>Contado · paga ahora</option>
-                                <option value="contra_entrega">Contra entrega · paga al recibir</option>
-                                <option value="abono">Abono inicial · deja saldo pendiente</option>
-                            </select>
-                            <input type="checkbox" class="d-none" id="pagoContraEntrega">
-                        </section>
-                        <section class="fac-metodos-pago-card">
-                            <div class="fac-metodos-pago-label">
-                                <span class="fac-metodos-pago-icon"><i class="bi bi-wallet2"></i></span>
-                                <div>
-                                    <strong>Métodos de pago</strong>
-                                    <small>Elegí cómo se reparte el cobro</small>
-                                </div>
-                            </div>
-                            <div class="fac-metodos-opciones" role="radiogroup" aria-label="Cantidad de métodos de pago">
-                                <button type="button" class="fac-metodo-opcion is-active" data-multipago="0" role="radio" aria-checked="true">
-                                    <span class="fac-metodo-icon"><i class="bi bi-cash-stack"></i></span>
-                                    <span class="fac-metodo-texto"><strong>Un solo método</strong><small>Efectivo, tarjeta, transferencia o SINPE</small></span>
-                                <span class="fac-opcion-indicador" aria-hidden="true"></span></button>
-                                <button type="button" class="fac-metodo-opcion" data-multipago="1" role="radio" aria-checked="false">
-                                    <span class="fac-metodo-icon"><i class="bi bi-grid-1x2"></i></span>
-                                    <span class="fac-metodo-texto"><strong>Varios métodos</strong><small>Combiná efectivo + tarjeta, por ejemplo</small></span>
-                                <span class="fac-opcion-indicador" aria-hidden="true"></span></button>
-                            </div>
-                            <small id="facMetodosHelp">El cobro se registra con un único método.</small>
-                            <input type="checkbox" class="d-none" id="MultiTipoPagoFact">
-                        </section>
+                    <div class="fac-envio-pago-label">
+                        <span class="fac-envio-pago-label-icon"><i class="bi bi-truck"></i></span>
+                        <div>
+                            <strong>Condición del envío</strong>
+                            <small>Cuándo se cobra</small>
+                        </div>
+                    </div>
+                    <div class="fac-forma-pago-opciones" role="radiogroup" aria-label="Condición del envío">
+                        <button type="button" class="fac-forma-pago-opcion is-active" data-forma-pago="contado" role="radio" aria-checked="true">
+                            <span class="fac-forma-pago-icon"><i class="bi bi-cash"></i></span>
+                            <span class="fac-forma-pago-texto"><strong>Contado</strong><small>Paga ahora</small></span>
+                            <span class="fac-opcion-indicador" aria-hidden="true"></span>
+                        </button>
+                        <button type="button" class="fac-forma-pago-opcion" data-forma-pago="contra_entrega" role="radio" aria-checked="false">
+                            <span class="fac-forma-pago-icon"><i class="bi bi-truck"></i></span>
+                            <span class="fac-forma-pago-texto"><strong>Contra entrega</strong><small>Paga al recibir</small></span>
+                            <span class="fac-opcion-indicador" aria-hidden="true"></span>
+                        </button>
+                        <button type="button" class="fac-forma-pago-opcion" data-forma-pago="abono" role="radio" aria-checked="false">
+                            <span class="fac-forma-pago-icon"><i class="bi bi-credit-card"></i></span>
+                            <span class="fac-forma-pago-texto"><strong>Abono inicial</strong><small>Deja saldo pendiente</small></span>
+                            <span class="fac-opcion-indicador" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                    <select id="formaPagoEnvio" class="d-none" aria-hidden="true" tabindex="-1">
+                        <option value="contado" selected>Contado · paga ahora</option>
+                        <option value="contra_entrega">Contra entrega · paga al recibir</option>
+                        <option value="abono">Abono inicial · deja saldo pendiente</option>
+                    </select>
+                    <input type="checkbox" class="d-none" id="pagoContraEntrega">
+                </section>
+                        <input type="checkbox" class="d-none" id="MultiTipoPagoFact">
+
                     </div>
                 </div>
-                <div class="card">
+                <div class="fac-pagos-panel">
+                    <div class="fac-pagos-panel-head">
+                        <div class="fac-pagos-panel-title">
+                            <span>Métodos de pago</span>
+                            <small>Efectivo por defecto</small>
+                        </div>
+                    </div>
+                <div class="fac-pagos-grid">
+                <div class="card pago-metodo-activo" data-metodo-pago="efectivo">
                     <div class="cardHeaderSwitch selectedMethodPay">
                         <span class="fac-pago-metodo-icon"><i class="bi bi-cash"></i></span>
                         <h5 class="">Efectivo</h5>
@@ -87,12 +79,10 @@
                         </div>
                     </div>
                     <div class="card-body">
-                        <div class="row">
-                            <div class="input-group mb-3 mt-3 col-lg-6 col-md-6 col-sm-12">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text">Monto</span>
-                                </div>
-                                <input type="text" class="form-control lbMontoToPay efectivoInputs_monto" value="0.00">
+                        <div class="fac-field-grid fac-field-grid-cash">
+                            <div class="fac-field">
+                                <label class="fac-field-label" for="efectivoMonto">Monto</label>
+                                <input type="text" id="efectivoMonto" class="form-control fac-field-input lbMontoToPay efectivoInputs_monto" value="0.00">
                             </div>
                         </div>
                         <div class="fac-paga-con-row">
@@ -113,7 +103,7 @@
                         <small class="fac-paga-con-hint" id="facPagaConHint"></small>
                     </div>
                 </div>
-                <div class="card">
+                <div class="card" data-metodo-pago="tarjeta">
                     <div class="cardHeaderSwitch">
                         <span class="fac-pago-metodo-icon"><i class="bi bi-credit-card"></i></span>
                         <h5 class="">Tarjeta </h5>
@@ -126,30 +116,27 @@
                         </div>
                     </div>
                     <div class="card-body">
-                        <label for="addNewTarjeta">Añadir más tarjetas</label>
-                        <button class="btn btn-warning btn-sm ml-2" id="addNewTarjeta"><?= $icons['plus'] ?></button>
-                        <div class="row">
-                            <div class="input-group mb-3 mt-3  col-lg-5 col-md-5 col-sm-11">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text"># Tarjeta</span>
-                                </div>
-                                <input type="text" class="form-control tarjertaInputs_tarjeta" maxlength="4" placeholder="Últimos 4 dígitos">
+                        <div class="fac-field-grid fac-field-grid-card">
+                            <div class="fac-field">
+                                <label class="fac-field-label" for="tarjetaUltimos">Tarjeta</label>
+                                <input type="text" id="tarjetaUltimos" class="form-control fac-field-input tarjertaInputs_tarjeta" maxlength="4" placeholder="Últimos 4 dígitos">
                             </div>
-                            <div class="input-group mb-3 mt-3 col-lg-6 col-md-6 col-sm-12">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text">Monto</span>
-                                </div>
-                                <input type="text" id="montoTarjetaId" class="form-control lbMontoToPay tarjertaInputs_monto" value="0.00">
+                            <div class="fac-field">
+                                <label class="fac-field-label" for="montoTarjetaId">Monto</label>
+                                <input type="text" id="montoTarjetaId" class="form-control fac-field-input lbMontoToPay tarjertaInputs_monto" value="0.00">
                             </div>
                         </div>
-                        <div id="addrowtarjeta">
-
+                        <div id="addrowtarjeta"></div>
+                        <div class="fac-tarjeta-add-row">
+                            <button type="button" class="fac-add-card-btn" id="addNewTarjeta">
+                                <i class="bi bi-plus-lg"></i> Agregar otra tarjeta
+                            </button>
                         </div>
                     </div>
                 </div>
-                <div class="card">
+                <div class="card" data-metodo-pago="transferencia">
                     <div class="cardHeaderSwitch">
-                        <span class="fac-pago-metodo-icon"><i class="bi bi-bank"></i></span>
+                        <span class="fac-pago-metodo-icon"><i class="bi bi-building"></i></span>
                         <h5 class="">Transferencia bancaria</h5>
                         <div class="inputGroupFact">
                             <input class="fact_rbRadiosBtns" type="radio" name="tipoVenta" data-inputval="transferenciaInputs" id="fact_rbRadioTransferencia">
@@ -160,34 +147,28 @@
                         </div>
                     </div>
                     <div class="card-body">
-                        <div class="row">
-                            <div class="input-group mb-3 mt-3 col-lg-3 col-md-6 col-sm-12">
-                                <div class="input-group-prepend">
-                                    <label class="input-group-text" for="inputGroupSelect01">Banco</label>
-                                </div>
-                                <select class="custom-select transferenciaInputs_banco" id="inputGroupSelect01">
-                                    <option selected value="">Seleccione</option>
+                        <div class="fac-field-grid fac-field-grid-transfer">
+                            <div class="fac-field">
+                                <label class="fac-field-label" for="inputGroupSelect01">Banco</label>
+                                <select class="form-control custom-select fac-field-input transferenciaInputs_banco" id="inputGroupSelect01">
+                                    <option selected value="">Seleccione banco</option>
                                     <option value="BCR">BCR</option>
                                     <option value="BNCR">BNCR</option>
                                     <option value="BAC">BAC</option>
                                 </select>
                             </div>
-                            <div class="input-group mb-3 mt-3 col-lg-5 col-md-6 col-sm-12">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text"># Referencia</span>
-                                </div>
-                                <input type="text" class="form-control transferenciaInputs_referencia" placeholder="Comprobante de transferencia">
+                            <div class="fac-field">
+                                <label class="fac-field-label" for="transferenciaReferencia">Referencia</label>
+                                <input type="text" id="transferenciaReferencia" class="form-control fac-field-input transferenciaInputs_referencia" placeholder="N.º de comprobante">
                             </div>
-                            <div class="input-group mb-3 mt-3 col-lg-3 col-md-6 col-sm-12">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text">Monto</span>
-                                </div>
-                                <input type="text" class="form-control lbMontoToPay transferenciaInputs_monto" value="0.00">
+                            <div class="fac-field">
+                                <label class="fac-field-label" for="transferenciaMonto">Monto</label>
+                                <input type="text" id="transferenciaMonto" class="form-control fac-field-input lbMontoToPay transferenciaInputs_monto" value="0.00">
                             </div>
                         </div>
                     </div>
                 </div>
-                <div class="card">
+                <div class="card" data-metodo-pago="sinpe">
                     <div class="cardHeaderSwitch">
                         <span class="fac-pago-metodo-icon"><i class="bi bi-phone"></i></span>
                         <h5 class="">SINPE</h5>
@@ -200,28 +181,37 @@
                         </div>
                     </div>
                     <div class="card-body">
-                        <div class="row">
-                            <div class="input-group mb-3 mt-3 col-lg-7 col-md-8 col-sm-12">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text"># Referencia SINPE</span>
-                                </div>
-                                <input type="text" class="form-control sinpeInputs_referencia" placeholder="Comprobante, teléfono o referencia">
+                        <div class="fac-field-grid fac-field-grid-sinpe">
+                            <div class="fac-field">
+                                <label class="fac-field-label" for="sinpeReferencia">Referencia</label>
+                                <input type="text" id="sinpeReferencia" class="form-control fac-field-input sinpeInputs_referencia" placeholder="N.º de comprobante">
                             </div>
-                            <div class="input-group mb-3 mt-3 col-lg-4 col-md-4 col-sm-12">
-                                <div class="input-group-prepend">
-                                    <span class="input-group-text">Monto</span>
-                                </div>
-                                <input type="text" class="form-control lbMontoToPay sinpeInputs_monto" value="0.00">
+                            <div class="fac-field">
+                                <label class="fac-field-label" for="sinpeMonto">Monto</label>
+                                <input type="text" id="sinpeMonto" class="form-control fac-field-input lbMontoToPay sinpeInputs_monto" value="0.00">
                             </div>
                         </div>
-                        <div class="custom-control custom-checkbox mt-1">
+                        <div class="custom-control custom-checkbox mt-2">
                             <input type="checkbox" class="custom-control-input" id="sinpeReferenciaPendiente">
                             <label class="custom-control-label" for="sinpeReferenciaPendiente">
-                                Referencia pendiente: la factura se registra como pagada y la referencia se agrega después.
+                                Referencia pendiente: queda pagada y se agrega después.
                             </label>
                         </div>
                     </div>
                 </div>
+                </div><!-- /fac-pagos-grid -->
+                    <button type="button" class="fac-agregar-metodo" id="facAgregarMetodoPago">
+                        <i class="bi bi-plus-circle-fill"></i> Agregar otro método de pago
+                    </button>
+                    <div class="fac-metodo-picker" id="facMetodoPicker" hidden>
+                        <div class="fac-metodo-picker-head">Elegí un método</div>
+                        <button type="button" data-metodo-opcion="efectivo"><i class="bi bi-cash"></i><span>Efectivo</span></button>
+                        <button type="button" data-metodo-opcion="tarjeta"><i class="bi bi-credit-card"></i><span>Tarjeta</span></button>
+                        <button type="button" data-metodo-opcion="transferencia"><i class="bi bi-building"></i><span>Transferencia</span></button>
+                        <button type="button" data-metodo-opcion="sinpe"><i class="bi bi-phone"></i><span>SINPE</span></button>
+                    </div>
+                </div><!-- /fac-pagos-panel -->
+                </div><!-- /fac-pago-layout -->
             </div>
             <div class="modal-footer">
                 <div class="custom-control custom-switch">

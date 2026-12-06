@@ -180,6 +180,19 @@
 			return ["contado", "contra_entrega", "abono"].indexOf(valor) !== -1 ? valor : "contado";
 		};
 
+		function actualizarMetodosPagoActivos() {
+			const multi = document.getElementById("MultiTipoPagoFact");
+			const esMultiple = !!(multi && multi.checked);
+			document.querySelectorAll("#FacSendModal .fac-pagos-grid > .card").forEach(function (card) {
+				const radio = card.querySelector(".fact_rbRadiosBtns");
+				const toggle = card.querySelector(".switchGroupAmount");
+				const activo = esMultiple
+					? !!(toggle && toggle.checked)
+					: !!(radio && radio.checked);
+				card.classList.toggle("pago-metodo-activo", activo);
+			});
+		}
+
 		function pintarEstilosPagoMultiple() {
 			const check = document.getElementById("MultiTipoPagoFact");
 			if (!check || !check.checked) return;
@@ -207,6 +220,7 @@
 					: "El cobro se registra con un único método.";
 			}
 			pintarEstilosPagoMultiple();
+			actualizarMetodosPagoActivos();
 		}
 
 		$(document).on("click", ".fac-metodo-opcion", function () {
@@ -219,10 +233,19 @@
 
 		$(document).on("change", "#MultiTipoPagoFact", pintarMetodosPago);
 		$(document).on("change", "#FacSendModal .switchGroupAmount", function () {
-			window.setTimeout(pintarEstilosPagoMultiple, 20);
+			window.setTimeout(function () {
+				pintarEstilosPagoMultiple();
+				actualizarMetodosPagoActivos();
+			}, 20);
+		});
+		$(document).on("change", "#FacSendModal .fact_rbRadiosBtns", function () {
+			window.setTimeout(actualizarMetodosPagoActivos, 20);
 		});
 		$(document).on("shown.bs.modal", "#FacSendModal", function () {
-			window.setTimeout(pintarEstilosPagoMultiple, 80);
+			window.setTimeout(function () {
+				pintarEstilosPagoMultiple();
+				actualizarMetodosPagoActivos();
+			}, 80);
 		});
 
 		function pagaConNumero(valor) {
@@ -358,6 +381,179 @@
 			window.setTimeout(function () { actualizarVuelto(true); }, 40);
 		});
 
+		function tarjetaMetodoPago(clave) {
+			return document.querySelector('#FacSendModal .fac-pagos-grid > .card[data-metodo-pago="' + clave + '"]');
+		}
+
+		function metodosPagoActivos() {
+			return Array.prototype.slice.call(document.querySelectorAll("#FacSendModal .fac-pagos-grid > .card.pago-metodo-activo"));
+		}
+
+		function prepararAccionesMetodos() {
+			document.querySelectorAll("#FacSendModal .fac-pagos-grid > .card").forEach(function (card) {
+				if (card.querySelector(".fac-metodo-acciones")) return;
+				const acciones = document.createElement("div");
+				acciones.className = "fac-metodo-acciones";
+				acciones.innerHTML = '<button type="button" class="fac-accion-cambiar" data-accion="cambiar"><i class="bi bi-arrow-left-right"></i> Cambiar método</button>' +
+					'<button type="button" class="fac-accion-quitar" data-accion="quitar">Quitar</button>';
+				const header = card.querySelector(".cardHeaderSwitch");
+				if (header) header.appendChild(acciones);
+			});
+		}
+
+		function actualizarAccionesMetodos() {
+			const activos = metodosPagoActivos().length;
+			document.querySelectorAll("#FacSendModal .fac-pagos-grid > .card").forEach(function (card) {
+				const quitar = card.querySelector(".fac-accion-quitar");
+				if (quitar) quitar.hidden = activos <= 1;
+			});
+			const agregar = document.getElementById("facAgregarMetodoPago");
+			if (agregar) agregar.disabled = activos >= 4;
+		}
+
+		function sincronizarMetodosPago() {
+			let activos = metodosPagoActivos();
+			if (activos.length === 0) {
+				const efectivo = tarjetaMetodoPago("efectivo");
+				if (efectivo) {
+					efectivo.classList.add("pago-metodo-activo");
+					activos = [efectivo];
+				}
+			}
+			const modalidadActualPago = typeof window.modalidadPagoEnvioActual === "function"
+				? window.modalidadPagoEnvioActual()
+				: "contado";
+			if (activos.length === 1 && modalidadActualPago !== "abono" && modalidadActualPago !== "contra_entrega") {
+				const unico = activos[0].querySelector(".lbMontoToPay");
+				if (unico && !unico.disabled && pagaConNumero(unico.value) <= 0) {
+					const totalFactura = pagaConNumero(document.getElementById("totalFactAmount")?.dataset.amount || 0);
+					if (totalFactura > 0) unico.value = totalFactura.toFixed(2);
+				}
+			}
+			const multi = activos.length > 1;
+			const check = document.getElementById("MultiTipoPagoFact");
+			if (check) check.checked = multi;
+			document.querySelectorAll("#FacSendModal .fac-pagos-grid > .card").forEach(function (card) {
+				const activo = card.classList.contains("pago-metodo-activo");
+				const radio = card.querySelector(".fact_rbRadiosBtns");
+				const toggle = card.querySelector(".switchGroupAmount");
+				if (toggle) toggle.checked = activo && multi;
+				if (radio && !multi) radio.checked = activo;
+			});
+			if (!multi && activos[0]) {
+				const radio = activos[0].querySelector(".fact_rbRadiosBtns");
+				if (radio) radio.checked = true;
+			}
+			actualizarMetodosPagoActivos();
+			pintarEstilosPagoMultiple();
+			actualizarAccionesMetodos();
+			window.setTimeout(function () { actualizarVuelto(false); }, 20);
+		}
+
+		function cerrarPickerMetodo() {
+			const picker = document.getElementById("facMetodoPicker");
+			if (picker) picker.hidden = true;
+		}
+
+		function abrirPickerMetodo(modo, card) {
+			const picker = document.getElementById("facMetodoPicker");
+			if (!picker) return;
+			picker.dataset.modo = modo;
+			picker.dataset.target = card ? (card.dataset.metodoPago || "") : "";
+			const title = picker.querySelector(".fac-metodo-picker-head");
+			if (title) title.textContent = modo === "cambiar" ? "Cambiar método" : "Agregar método";
+			picker.querySelectorAll("[data-metodo-opcion]").forEach(function (boton) {
+				const otro = tarjetaMetodoPago(boton.dataset.metodoOpcion);
+				const activo = !!(otro && otro.classList.contains("pago-metodo-activo"));
+				boton.hidden = activo;
+			});
+			picker.hidden = false;
+		}
+
+		function activarMetodoPago(clave, reemplazar) {
+			const nuevo = tarjetaMetodoPago(clave);
+			if (!nuevo) return;
+			if (reemplazar && reemplazar !== nuevo) {
+				const monto = reemplazar.querySelector(".lbMontoToPay");
+				const destino = nuevo.querySelector(".lbMontoToPay");
+				if (monto && destino && (destino.value === "" || destino.value === "0.00")) destino.value = monto.value;
+				reemplazar.classList.remove("pago-metodo-activo");
+				const toggleViejo = reemplazar.querySelector(".switchGroupAmount");
+				if (toggleViejo) toggleViejo.checked = false;
+			} else if (!reemplazar) {
+				// Un método extra empieza en cero: el cajero reparte el total
+				// entre los métodos en lugar de duplicarlo.
+				const destinoNuevo = nuevo.querySelector(".lbMontoToPay");
+				if (destinoNuevo) destinoNuevo.value = "0.00";
+			}
+			nuevo.classList.add("pago-metodo-activo");
+			sincronizarMetodosPago();
+			cerrarPickerMetodo();
+		}
+
+		$(document).on("click", "#facAgregarMetodoPago", function (evento) {
+			evento.preventDefault();
+			prepararAccionesMetodos();
+			abrirPickerMetodo("agregar", null);
+		});
+
+		$(document).on("click", "#FacSendModal .fac-accion-cambiar", function (evento) {
+			evento.preventDefault();
+			evento.stopImmediatePropagation();
+			prepararAccionesMetodos();
+			abrirPickerMetodo("cambiar", this.closest(".card"));
+		});
+
+		$(document).on("click", "#FacSendModal .fac-accion-quitar", function (evento) {
+			evento.preventDefault();
+			evento.stopImmediatePropagation();
+			const activos = metodosPagoActivos();
+			if (activos.length <= 1) return;
+			const card = this.closest(".card");
+			card.classList.remove("pago-metodo-activo");
+			const toggle = card.querySelector(".switchGroupAmount");
+			if (toggle) toggle.checked = false;
+			sincronizarMetodosPago();
+		});
+
+		$(document).on("click", "#facMetodoPicker [data-metodo-opcion]", function (evento) {
+			evento.stopPropagation();
+			const picker = document.getElementById("facMetodoPicker");
+			const modo = picker ? picker.dataset.modo : "agregar";
+			const objetivoKey = picker ? picker.dataset.target : "";
+			const objetivo = objetivoKey ? tarjetaMetodoPago(objetivoKey) : null;
+			activarMetodoPago(this.dataset.metodoOpcion, modo === "cambiar" ? objetivo : null);
+		});
+
+		$(document).on("click", function (evento) {
+			if (!$(evento.target).closest("#facMetodoPicker, #facAgregarMetodoPago, .fac-accion-cambiar").length) {
+				cerrarPickerMetodo();
+			}
+		});
+
+		function actualizarModoConfigPago() {
+			const esEnvio = $("#btnTypeEnvio").hasClass("active");
+			const modal = document.getElementById("FacSendModal");
+			if (modal) {
+				modal.classList.toggle("modo-envio", esEnvio);
+				modal.classList.toggle("modo-local", !esEnvio);
+			}
+			const config = document.querySelector("#FacSendModal .fac-pago-config");
+			if (config) config.style.display = esEnvio ? "" : "none";
+		}
+
+		$(document).on("shown.bs.modal", "#FacSendModal", function () {
+			prepararAccionesMetodos();
+			sincronizarMetodosPago();
+			actualizarModoConfigPago();
+		});
+		$(document).on("change", "#FacSendModal .fact_rbRadiosBtns", function () {
+			window.setTimeout(sincronizarMetodosPago, 10);
+		});
+		$(document).on("change", "#FacSendModal .switchGroupAmount", function () {
+			window.setTimeout(sincronizarMetodosPago, 10);
+		});
+
 		function pintarFormaPagoEnvio() {
 			const select = document.getElementById("formaPagoEnvio");
 			const valor = select ? String(select.value || "contado") : "contado";
@@ -390,20 +586,29 @@
 			const contra = modalidad === "contra_entrega";
 			const checkContra = document.getElementById("pagoContraEntrega");
 			if (checkContra) checkContra.checked = contra;
+			const panelMetodos = document.querySelector("#FacSendModal .fac-pagos-panel");
+			if (panelMetodos) panelMetodos.style.display = contra ? "none" : "";
 			$(".lbMontoToPay").prop("disabled", contra);
 			if (contra) {
 				$(".switchGroupAmount").prop("checked", false);
 				$(".lbMontoToPay").val("0.00");
+			} else {
+				// Al volver de Contra entrega, el panel debe recuperar su método
+				// activo aunque los switches se hayan apagado.
+				window.setTimeout(function () {
+					if (typeof sincronizarMetodosPago === "function") sincronizarMetodosPago();
+				}, 25);
 			}
 			if (ayuda) {
 				ayuda.textContent = contra
-					? "El cliente paga el total al recibir el envío."
+					? "El cliente paga al recibir el envío. El cobro se registra desde Entregas pendientes."
 					: (modalidad === "abono"
-						? "Registrá una parte ahora; el saldo queda pendiente."
+						? "Registrá una parte menor al total; si cubre todo, usá Contado."
 						: "Se cobra el total al generar la factura.");
 			}
 			pintarFormaPagoEnvio();
 			pintarMetodosPago();
+			actualizarModoConfigPago();
 			window.setTimeout(function () { actualizarVuelto(false); }, 30);
 		}
 

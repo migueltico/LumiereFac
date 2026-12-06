@@ -33,16 +33,16 @@
             modal: "#FacSendModal",
             target: ".fac-forma-pago-opciones",
             setup: "pago",
-            icon: "bi-credit-card",
-            title: "Contra entrega y abono inicial",
-            html: "Dentro del cobro de un envío ahora elegís la forma de pago. <strong>Contra entrega</strong> no cobra ahora y <strong>abono inicial</strong> permite pagar una parte y dejar saldo.",
+            icon: "bi-truck",
+            title: "Condición del envío",
+            html: "Elegí cuándo se cobra: <strong>contado</strong>, <strong>contra entrega</strong> o <strong>abono inicial</strong>. Si es contra entrega, el cobro se registra después desde Entregas pendientes.",
         },
         {
             modal: "#FacSendModal",
-            target: ".fac-metodos-pago-card",
-            icon: "bi-grid-1x2",
-            title: "Un método o varios",
-            html: "Ahora elegís si el cobro va con <strong>un solo método</strong> o con <strong>varios métodos</strong>. Podés combinar efectivo, tarjeta, transferencia y SINPE en la misma factura.",
+            target: "#facAgregarMetodoPago",
+            icon: "bi-plus-circle",
+            title: "Agregar otro método",
+            html: "Efectivo queda seleccionado por defecto. Si el cliente paga una parte con tarjeta, transferencia o SINPE, agregá el método y repartí el monto.",
         },
         {
             modal: "#FacSendModal",
@@ -65,7 +65,7 @@
             setup: "entregas",
             icon: "bi-box-seam",
             title: "Entregas pendientes",
-            html: "Este panel es nuevo. Muestra los envíos más recientes y permite <strong>marcar enviado</strong> o <strong>abonar</strong> sin abrir la cuenta del cliente.",
+            html: "Este panel muestra los envíos recientes. Podés <strong>marcar enviado</strong>, <strong>cobrar el saldo</strong> de un contra entrega o registrar un abono, sin abrir la cuenta del cliente.",
         },
         {
             target: "#btnGuiaFacturacion",
@@ -270,8 +270,13 @@
             if (botonContado) botonContado.click();
             var contenedor = document.getElementById("pagoContraEntregaContainer");
             if (contenedor) contenedor.style.display = "block";
-            var ayuda = document.getElementById("formaPagoEnvioHelp");
-            if (ayuda) ayuda.textContent = "Se cobra el total al generar la factura.";
+            var config = document.querySelector("#FacSendModal .fac-pago-config");
+            if (config) config.style.display = "block";
+            var modal = document.getElementById("FacSendModal");
+            if (modal) {
+                modal.classList.add("modo-envio");
+                modal.classList.remove("modo-local");
+            }
         };
         var finalize = function () {
             if (finalized) return;
@@ -401,30 +406,51 @@
         spot.style.width = spotWidth + "px";
         spot.style.height = spotHeight + "px";
 
-        if (modalTarget) {
-            var dialog = target.closest(".modal-dialog") || target;
-            var dialogRect = dialog.getBoundingClientRect();
-            var margin = 10;
-            var cardTop = Math.max(12, Math.min(dialogRect.top, vh - ch - 12));
-            if (dialogRect.right + cw + margin <= vw) {
-                card.style.left = (dialogRect.right + margin) + "px";
-                card.style.top = cardTop + "px";
-            } else if (dialogRect.left - cw - margin >= 0) {
-                card.style.left = (dialogRect.left - cw - margin) + "px";
-                card.style.top = cardTop + "px";
-            } else {
-                card.style.left = Math.max(12, (vw - cw) / 2) + "px";
-                card.style.top = Math.max(12, vh - ch - 16) + "px";
-            }
-            return;
+        // Colocar la tarjeta lo más cerca posible del elemento señalado.
+        // Se prueban posiciones alrededor del recuadro y se elige la más
+        // cercana que no tape el objetivo ni se salga del viewport.
+        var margin = 12;
+        var candidates = [
+            { left: rect.right + margin, top: rect.top },
+            { left: rect.left, top: rect.bottom + margin },
+            { left: rect.left - cw - margin, top: rect.top },
+            { left: rect.right - cw, top: rect.top - ch - margin },
+            { left: rect.left + rect.width / 2 - cw / 2, top: rect.bottom + margin },
+            { left: rect.left + rect.width / 2 - cw / 2, top: rect.top - ch - margin }
+        ];
+        function cardOverlapsTarget(left, top) {
+            return !(
+                left + cw < rect.left - 6 ||
+                left > rect.right + 6 ||
+                top + ch < rect.top - 6 ||
+                top > rect.bottom + 6
+            );
         }
-
-        var cardTop = Math.max(4, top) + height + 14;
-        if (cardTop + ch > vh - 10) cardTop = Math.max(10, Math.max(4, top) - ch - 14);
-        if (cardTop < 10) cardTop = Math.max(10, (vh - ch) / 2);
-        var cardLeft = Math.max(10, Math.min(rect.left, vw - cw - 10));
-        card.style.left = cardLeft + "px";
-        card.style.top = cardTop + "px";
+        var centerX = rect.left + rect.width / 2;
+        var centerY = rect.top + rect.height / 2;
+        var chosen = null;
+        var bestScore = Infinity;
+        candidates.forEach(function (candidate) {
+            var left = Math.max(8, Math.min(vw - cw - 8, candidate.left));
+            var top = Math.max(8, Math.min(vh - ch - 8, candidate.top));
+            var cardCenterX = left + cw / 2;
+            var cardCenterY = top + ch / 2;
+            var distance = Math.sqrt(
+                Math.pow(cardCenterX - centerX, 2) +
+                Math.pow(cardCenterY - centerY, 2)
+            );
+            var score = distance;
+            if (cardOverlapsTarget(left, top)) score += 10000;
+            score += Math.abs(left - candidate.left) + Math.abs(top - candidate.top);
+            if (score < bestScore) {
+                bestScore = score;
+                chosen = { left: left, top: top };
+            }
+        });
+        if (chosen) {
+            card.style.left = chosen.left + "px";
+            card.style.top = chosen.top + "px";
+        }
     }
 
     function render() {

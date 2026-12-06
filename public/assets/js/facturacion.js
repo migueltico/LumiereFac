@@ -697,96 +697,20 @@ $("#bodyContent").on("click", "#addNewTarjeta", function (e) {
 	let allMonto = document.getElementsByClassName("tarjertaInputs_monto")[0];
 	let cb = document.getElementById("MultiTipoPagoFact");
 	let d = new Date();
-	let n = d.getSeconds();
-	let letras = ["a", "b", "c", "d"];
-	let randID =
-		letras[Math.floor(Math.random() * 4)] +
-		Math.floor(Math.random() * 100) +
-		n;
+	let randID = "tarjeta_" + d.getTime() + "_" + Math.floor(Math.random() * 1000);
 	let mainRow = document.createElement("div");
-	let inputGroup1 = document.createElement("div");
-	let inputGroup2 = document.createElement("div");
-	let inputGroup3 = document.createElement("div");
-	let prepend1 = document.createElement("div");
-	let prepend2 = document.createElement("div");
-	let input1 = document.createElement("input");
-	let input2 = document.createElement("input");
-	let span1 = document.createElement("span");
-	let span2 = document.createElement("span");
-	let button = document.createElement("button");
-	let = document.createElement("div");
-	mainRow.classList.add("row", "rowtarjetas");
+	mainRow.classList.add("rowtarjetas", "fac-tarjeta-extra-row");
 	mainRow.id = randID;
-
-	// *****GROUP 1*****/
-	inputGroup1.classList.add(
-		"input-group",
-		"mb-3",
-		"mt-3",
-		"col-lg-5",
-		"col-md-5",
-		"col-sm-11"
-	);
-	prepend1.classList.add("input-group-prepend");
-	input1.classList.add(
-		"form-control",
-		"tarjertaInputs_tarjeta",
-		"inputRowsTarjeta"
-	);
-	input1.type = "text";
-	input1.maxLength = 4;
-	input1.placeholder = "Ultimos 4 Digitos";
-	input1.dataset.id = randID;
-	span1.classList.add("input-group-text");
-
-	span1.textContent = "# Tarjeta";
-	prepend1.appendChild(span1);
-	inputGroup1.appendChild(prepend1);
-	inputGroup1.appendChild(input1);
-	// *****GROUP 2*****/
-	inputGroup2.classList.add(
-		"input-group",
-		"mb-3",
-		"mt-3",
-		"col-lg-6",
-		"col-md-6",
-		"col-sm-12"
-	);
-	prepend2.classList.add("input-group-prepend");
-	input2.classList.add(
-		"form-control",
-		"tarjertaInputs_monto",
-		"inputRowsTarjetaMonto",
-		"lbMontoToPay"
-	);
-	input2.value = "0.00";
-	input2.id = "tarjetaMonto_" + randID;
-	input2.type = "text";
-	input2.placeholder = "Ultimos 4 Digitos";
-	span2.classList.add("input-group-text");
-
-	span2.textContent = "Monto";
-	prepend2.appendChild(span2);
-	inputGroup2.appendChild(prepend2);
-	inputGroup2.appendChild(input2);
-
-	// *****BTN*****/
-	inputGroup3.classList.add(
-		"input-group",
-		"mb-3",
-		"mt-3",
-		"col-lg-1",
-		"col-md-1",
-		"col-sm-1"
-	);
-	button.textContent = "X";
-	button.dataset.id = randID;
-	button.classList.add("btn", "btn-danger", "btnDeleteRowTarjeta");
-
-	inputGroup3.appendChild(button);
-	mainRow.appendChild(inputGroup1);
-	mainRow.appendChild(inputGroup2);
-	mainRow.appendChild(inputGroup3);
+	mainRow.innerHTML =
+		'<div class="fac-field">' +
+			'<label class="fac-field-label">Tarjeta</label>' +
+			'<input type="text" class="form-control fac-field-input tarjertaInputs_tarjeta inputRowsTarjeta" maxlength="4" placeholder="Últimos 4 dígitos" data-id="' + randID + '">' +
+		'</div>' +
+		'<div class="fac-field">' +
+			'<label class="fac-field-label">Monto</label>' +
+			'<input type="text" class="form-control fac-field-input lbMontoToPay tarjertaInputs_monto inputRowsTarjetaMonto" id="tarjetaMonto_' + randID + '" value="0.00">' +
+		'</div>' +
+		'<button type="button" class="btn btnDeleteRowTarjeta" data-id="' + randID + '" aria-label="Quitar tarjeta">×</button>';
 	let addrowtarjeta = document.getElementById("addrowtarjeta");
 	let pagoContraEntrega = document.getElementById("pagoContraEntrega");
 	if (!pagoContraEntrega.checked) {
@@ -1126,6 +1050,25 @@ $("#bodyContent").on("click", "#group_type_fac .tipo-opcion", function (e) {
 	}
 });
 
+function parseMontoFac(valor) {
+	let texto = String(valor == null ? 0 : valor).trim().replace(/\s/g, "").replace(/[^0-9.,-]/g, "");
+	if (texto === "") return 0;
+	const ultimaComa = texto.lastIndexOf(",");
+	const ultimoPunto = texto.lastIndexOf(".");
+	if (ultimaComa >= 0 && ultimoPunto >= 0) {
+		texto = ultimaComa > ultimoPunto
+			? texto.replace(/\./g, "").replace(",", ".")
+			: texto.replace(/,/g, "");
+	} else if (ultimaComa >= 0) {
+		const partes = texto.split(",");
+		texto = partes.length === 2 && partes[1].length === 2
+			? partes[0] + "." + partes[1]
+			: texto.replace(/,/g, "");
+	}
+	const numero = parseFloat(texto);
+	return Number.isFinite(numero) ? numero : 0;
+}
+
 function resetFactScreen() {
 	if (typeof window.facBorradorLimpiar === "function") window.facBorradorLimpiar();
 	localStorage.removeItem("saldo");
@@ -1163,6 +1106,34 @@ $("#bodyContent").on("click", "#btnMakeFact", function (e) {
 	const modalidadActual = typeof window.modalidadPagoEnvioActual === "function" ? window.modalidadPagoEnvioActual() : "contado";
 	if (typeof window.validarPagaConEfectivo === "function" && !window.validarPagaConEfectivo()) {
 		return;
+	}
+	if (modalidadActual === "abono") {
+		const totalAbono = parseMontoFac(document.getElementById("totalFactAmount")?.dataset.amount || 0);
+		let pagadoAbono = 0;
+		if (cb.checked) {
+			document.querySelectorAll("#FacSendModal .switchGroupAmount").forEach(function (sw) {
+				if (!sw.checked) return;
+				const input = document.querySelector("#FacSendModal ." + sw.dataset.inputval + "_monto");
+				pagadoAbono += parseMontoFac(input ? input.value : 0);
+			});
+		} else {
+			const radio = document.querySelector("#FacSendModal .fact_rbRadiosBtns:checked");
+			if (radio) {
+				const input = document.querySelector("#FacSendModal ." + radio.dataset.inputval + "_monto");
+				pagadoAbono = parseMontoFac(input ? input.value : 0);
+			}
+		}
+		if (totalAbono > 0 && Math.abs(pagadoAbono - totalAbono) <= 0.01) {
+			Swal.fire({
+				position: "top",
+				title: "El abono cubre todo el total",
+				text: "Para cobrar el total ahora, cambiá la forma de pago del envío a Contado.",
+				icon: "warning",
+				confirmButtonText: "Entendido",
+			});
+			resetFactBlockeo();
+			return;
+		}
 	}
 	if (modalidadActual === "contra_entrega" && !isApartado) {
 		// Contra entrega no lleva métodos ni monto inicial.
@@ -1569,6 +1540,17 @@ function PagoMultipleFac(hasPagoNormal, isApartado) {
 		}
 		if (totalPagado > totalFactura + 0.01) {
 			Swal.fire({ position: "top", title: "El abono supera el total", text: "Revisá el monto ingresado.", icon: "error", confirmButtonText: "OK" });
+			resetFactBlockeo();
+			return methodsArray;
+		}
+		if (Math.abs(totalPagado - totalFactura) <= 0.01) {
+			Swal.fire({
+				position: "top",
+				title: "El abono cubre todo el total",
+				text: "Para cobrar el total ahora, cambiá la forma de pago del envío a Contado.",
+				icon: "warning",
+				confirmButtonText: "Entendido",
+			});
 			resetFactBlockeo();
 			return methodsArray;
 		}
@@ -2011,6 +1993,8 @@ $("#bodyContent").on("change", ".fact_rbRadiosBtns", function (e) {
 });
 
 $("#bodyContent").on("click", ".cardHeaderSwitch", function (e) {
+	// En el flujo nuevo, las tarjetas se cambian desde sus botones.
+	if (document.querySelector("#FacSendModal .fac-pagos-panel")) return;
 	const cb = document.getElementById("MultiTipoPagoFact");
 	if (!cb.checked) {
 		$(".cardHeaderSwitch").removeClass("selectedMethodPay");
@@ -2073,6 +2057,7 @@ $(document).on("change", ".fact_switchBtns input[type='checkbox']", function () 
 	$(card).toggleClass("pago-card-seleccionado", this.checked);
 });
 $(document).on("click", "#FacSendModal .cardHeaderSwitch", function () {
+	if (document.querySelector("#FacSendModal .fac-pagos-panel")) return;
 	if ($("#MultiTipoPagoFact").prop("checked")) return;
 	marcarTarjetaPagoSeleccionada(this.closest(".card"));
 });

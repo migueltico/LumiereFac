@@ -42,15 +42,27 @@
 			cargar(this.dataset.page);
 		});
 
-		$(document).on("click", ".abonarEnvioPendiente", function () {
-			const fac = String(this.dataset.fac || "").trim();
+		function abrirCobroEnvio(boton, cobrarTodo) {
+			const fac = String(boton.dataset.fac || "").trim();
 			if (!fac) return;
-			const total = Number(this.dataset.total || 0);
-			const abonado = Number(this.dataset.abonado || 0);
-			const saldo = Number(this.dataset.saldo || 0);
+			const total = Number(boton.dataset.total || 0);
+			const abonado = Number(boton.dataset.abonado || 0);
+			const saldo = Number(boton.dataset.saldo || 0);
 			const fmt = (n) => Number(n || 0).toLocaleString("es-CR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 			const titulo = document.getElementById("facturaTitleAbono");
-			if (titulo) titulo.textContent = "Registrar abono · Factura #" + fac;
+			if (titulo) titulo.textContent = (cobrarTodo ? "Cobrar envío · Factura #" : "Registrar abono · Factura #") + fac;
+			const subtitulo = document.getElementById("abonoModalSubtitulo");
+			if (subtitulo) subtitulo.textContent = cobrarTodo
+				? "Registrá el cobro total del saldo pendiente y el método de pago."
+				: "Registrá el monto del nuevo abono y el método de pago utilizado.";
+			const nota = document.getElementById("abonoNotaPie");
+			if (nota) nota.textContent = cobrarTodo
+				? "Al registrar el cobro, el saldo del envío queda en cero."
+				: "El abono se descuenta del saldo pendiente del apartado.";
+			const botonRegistrar = document.getElementById("btnAbonarPrint");
+			if (botonRegistrar) botonRegistrar.innerHTML = cobrarTodo
+				? '<i class="bi bi-check2"></i> Registrar cobro'
+				: '<i class="bi bi-check2"></i> Registrar abono';
 			const input = document.getElementById("idfactura");
 			if (input) input.value = fac;
 			const resumen = document.getElementById("abonoSaldoData");
@@ -58,8 +70,19 @@
 				resumen.innerHTML = '<div class="abono-resumen-item"><span>Total factura</span><strong class="money-value">₡' + fmt(total) + '</strong></div><div class="abono-resumen-item"><span>Total abonado</span><strong class="money-value">₡' + fmt(abonado) + '</strong></div><div class="abono-resumen-item saldo"><span>Saldo pendiente</span><strong class="money-value">₡' + fmt(saldo) + '</strong></div>';
 			}
 			$(".abonoMontosModal").val("0.00");
+			if (cobrarTodo) {
+				const efectivo = document.getElementById("efectivoMontoAbono");
+				if (efectivo) efectivo.value = Number(saldo).toFixed(2);
+			}
 			$("#apartados_abonar").modal("show");
 			if (typeof getProductFacAbono === "function") getProductFacAbono(fac);
+		}
+
+		$(document).on("click", ".abonarEnvioPendiente", function () {
+			abrirCobroEnvio(this, false);
+		});
+		$(document).on("click", ".cobrarEnvioPendiente", function () {
+			abrirCobroEnvio(this, true);
 		});
 
 		$(document).on("click", ".marcarEnvioRealizado", function () {

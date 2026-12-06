@@ -44,12 +44,19 @@ $hasta = min($total, $pagina * $porPagina);
                         <?= $pagada ? 'Pagada' : 'Por cobrar' ?>
                     </span>
                     <?php if ($saldo > 0.005 && !empty($_SESSION['permisos']['Apartados_modulo'])) : ?>
+                        <button type="button" class="btn btn-primary btn-sm cobrarEnvioPendiente"
+                                data-fac="<?= (int) $entrega['consecutivo'] ?>"
+                                data-total="<?= (float) $entrega['total'] ?>"
+                                data-abonado="<?= (float) ($entrega['pagado'] ?? 0) ?>"
+                                data-saldo="<?= $saldo ?>">
+                            <i class="bi bi-cash-coin"></i> Cobrar saldo
+                        </button>
                         <button type="button" class="btn btn-outline-primary btn-sm abonarEnvioPendiente"
                                 data-fac="<?= (int) $entrega['consecutivo'] ?>"
                                 data-total="<?= (float) $entrega['total'] ?>"
                                 data-abonado="<?= (float) ($entrega['pagado'] ?? 0) ?>"
                                 data-saldo="<?= $saldo ?>">
-                            <i class="bi bi-cash-coin"></i> Abonar
+                            <i class="bi bi-piggy-bank"></i> Abonar
                         </button>
                     <?php endif; ?>
                     <button type="button" class="btn btn-success btn-sm marcarEnvioRealizado" data-fac="<?= (int) $entrega['consecutivo'] ?>">

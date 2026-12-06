@@ -5859,3 +5859,997 @@ small { font-size: 12px; }
     #FacSendModal .fac-paga-con-field { flex-basis: 100%; }
     #FacSendModal .fac-vuelto-box { width: 100%; }
 }
+
+/* Layout ancho del cobro: métodos a la izquierda, configuración a la derecha */
+#FacSendModal .fac-pago-dialog {
+    max-width: 1320px;
+    width: calc(100% - 24px);
+}
+#FacSendModal .modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 24px);
+    overflow: hidden;
+    border-radius: 16px;
+}
+#FacSendModal .modal-header {
+    flex: 0 0 auto;
+    padding: .8rem 1.05rem;
+}
+#FacSendModal .modal-body {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: .8rem .95rem;
+    overflow: hidden;
+}
+#FacSendModal .modal-footer {
+    flex: 0 0 auto;
+    padding: .6rem .95rem;
+}
+#FacSendModal .modal-footer .btn {
+    padding: .5rem .9rem;
+    font-size: .84rem;
+}
+#FacSendModal .fac-pago-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 365px;
+    gap: .85rem;
+    width: 100%;
+    min-height: 0;
+}
+#FacSendModal .fac-pago-config {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    padding: .7rem .75rem;
+    min-height: 0;
+    overflow: visible;
+    overscroll-behavior: contain;
+}
+#FacSendModal .fac-pago-config-head {
+    margin-bottom: .1rem;
+}
+#FacSendModal .fac-pago-config .fac-pago-config-body {
+    grid-template-columns: 1fr;
+    gap: .55rem;
+    margin-top: .55rem;
+}
+#FacSendModal .fac-pago-config .fac-envio-pago-card,
+#FacSendModal .fac-pago-config .fac-metodos-pago-card {
+    padding: .55rem .6rem;
+}
+#FacSendModal .fac-pago-config .fac-forma-pago-opciones {
+    grid-template-columns: 1fr;
+    gap: .36rem;
+}
+#FacSendModal .fac-pago-config .fac-metodos-opciones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .35rem;
+}
+#FacSendModal .fac-pago-config .fac-metodo-opcion {
+    min-height: 76px;
+    padding: .48rem .52rem;
+}
+#FacSendModal .fac-pago-config .fac-forma-pago-opcion {
+    padding: .45rem .5rem;
+}
+#FacSendModal .fac-pago-config .fac-forma-pago-texto strong,
+#FacSendModal .fac-pago-config .fac-metodo-texto strong { font-size: .72rem; }
+#FacSendModal .fac-pago-config .fac-forma-pago-texto small,
+#FacSendModal .fac-pago-config .fac-metodo-texto small { font-size: .62rem; }
+#FacSendModal .fac-pago-config .fac-envio-pago-label,
+#FacSendModal .fac-pago-config .fac-metodos-pago-label { margin-bottom: .4rem; }
+#FacSendModal .fac-pago-config #formaPagoEnvioHelp,
+#FacSendModal .fac-pago-config #facMetodosHelp {
+    margin-top: .3rem;
+    font-size: .66rem;
+}
+#FacSendModal .fac-pagos-grid {
+    grid-column: 1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .55rem;
+    align-content: start;
+    min-height: 0;
+    overflow: hidden;
+}
+#FacSendModal .fac-pagos-grid > .card {
+    margin: 0;
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+}
+#FacSendModal .fac-pagos-grid > .card.pago-metodo-activo {
+    border-color: #1f83c4;
+    box-shadow: 0 0 0 2px rgba(31, 131, 196, .08);
+}
+#FacSendModal .fac-pagos-grid .cardHeaderSwitch {
+    padding: .52rem .65rem;
+    min-height: 42px;
+}
+#FacSendModal .fac-pagos-grid .card-header h5,
+#FacSendModal .fac-pagos-grid .cardHeaderSwitch h5 {
+    font-size: .85rem;
+    font-weight: 800;
+}
+#FacSendModal .fac-pagos-grid .fac-pago-metodo-icon {
+    width: 25px;
+    height: 25px;
+    flex-basis: 25px;
+}
+#FacSendModal .fac-pagos-grid > .card > .card-body { display: none; }
+#FacSendModal .fac-pagos-grid > .card.pago-metodo-activo > .card-body { display: block; }
+#FacSendModal .fac-pagos-grid .card-body {
+    padding: .5rem .65rem .55rem;
+}
+#FacSendModal .fac-pagos-grid .card-body .row {
+    margin-left: -.18rem;
+    margin-right: -.18rem;
+}
+#FacSendModal .fac-pagos-grid .card-body .row > [class*="col-"] {
+    padding-left: .18rem;
+    padding-right: .18rem;
+}
+#FacSendModal .fac-pagos-grid .card-body .input-group {
+    margin-top: 0 !important;
+    margin-bottom: .3rem !important;
+}
+#FacSendModal .fac-pagos-grid .card-body .input-group-text {
+    padding: .25rem .45rem;
+    font-size: .73rem;
+}
+#FacSendModal .fac-pagos-grid .card-body .form-control {
+    height: 30px;
+    font-size: .76rem;
+}
+#FacSendModal .fac-pagos-grid .card-body .custom-control-label { font-size: .68rem; }
+#FacSendModal .fac-pagos-grid .fac-paga-con-row {
+    gap: .4rem;
+    margin-top: 0;
+}
+#FacSendModal .fac-pagos-grid .fac-paga-con-field {
+    flex: 1 1 150px;
+    min-width: 0;
+}
+#FacSendModal .fac-pagos-grid .fac-paga-con-field > label {
+    margin-bottom: .2rem;
+    font-size: .7rem;
+}
+#FacSendModal .fac-pagos-grid .fac-vuelto-box {
+    min-width: 120px;
+    padding: .3rem .45rem;
+}
+#FacSendModal .fac-pagos-grid .fac-vuelto-box strong { font-size: .82rem; }
+#FacSendModal .fac-pagos-grid .fac-paga-con-hint { margin-top: .15rem; font-size: .64rem; }
+#FacSendModal .fac-pagos-grid .row.mb-3 { margin-bottom: .25rem !important; }
+#FacSendModal .fac-pagos-grid .mt-3 { margin-top: .25rem !important; }
+@media (max-width: 1100px) {
+    #FacSendModal .fac-pago-layout {
+        grid-template-columns: minmax(0, 1fr) 330px;
+        gap: .65rem;
+    }
+    #FacSendModal .fac-pagos-grid > .card .cardHeaderSwitch { padding: .48rem .55rem; }
+}
+@media (max-width: 900px) {
+    #FacSendModal .modal-body { overflow-y: auto; }
+    #FacSendModal .fac-pago-layout {
+        grid-template-columns: 1fr;
+        grid-auto-rows: min-content;
+    }
+    #FacSendModal .fac-pagos-grid {
+        grid-column: 1;
+        grid-row: 1;
+        order: 1;
+    }
+    #FacSendModal .fac-pago-config {
+        grid-column: 1;
+        grid-row: 2;
+        order: 2;
+        overflow: visible;
+    }
+    #FacSendModal .fac-pago-config .fac-pago-config-body { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+    #FacSendModal .fac-pagos-grid { grid-template-columns: 1fr; }
+    #FacSendModal .fac-pago-config .fac-metodos-opciones { grid-template-columns: 1fr; }
+}
+
+/* Flujo compacto: métodos activos + agregar otro método */
+#FacSendModal .fac-pagos-panel {
+    grid-column: 1;
+    grid-row: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .55rem;
+    min-height: 0;
+}
+#FacSendModal .fac-pagos-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    flex-wrap: wrap;
+}
+#FacSendModal .fac-pagos-panel-title {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+#FacSendModal .fac-pagos-panel-title span {
+    color: #173f57;
+    font-size: .86rem;
+    font-weight: 800;
+}
+#FacSendModal .fac-pagos-panel-title small {
+    color: #8a9eab;
+    font-size: .67rem;
+}
+#FacSendModal .fac-agregar-metodo {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .45rem .65rem;
+    border: 1px dashed #9dc9de;
+    border-radius: 8px;
+    background: #f5fbff;
+    color: #147aa8;
+    font-size: .73rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+#FacSendModal .fac-agregar-metodo:hover { background: #eaf7fd; border-style: solid; }
+#FacSendModal .fac-agregar-metodo:disabled { opacity: .45; cursor: default; }
+#FacSendModal .fac-pagos-grid {
+    grid-column: auto;
+    grid-row: auto;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    min-height: 0;
+    overflow: visible;
+}
+#FacSendModal .fac-pagos-grid > .card {
+    display: none;
+    margin: 0;
+    width: 100%;
+    border-radius: 11px;
+    background: #fff;
+    overflow: hidden;
+}
+#FacSendModal .fac-pagos-grid > .card.pago-metodo-activo { display: block; }
+#FacSendModal .fac-pagos-grid > .card.pago-metodo-activo {
+    border-color: #1f83c4;
+}
+#FacSendModal .fac-pagos-grid .inputGroupFact { display: none; }
+#FacSendModal .fac-pagos-grid .cardHeaderSwitch {
+    padding: .5rem .7rem;
+    min-height: 40px;
+}
+#FacSendModal .fac-metodo-acciones {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+}
+#FacSendModal .fac-metodo-acciones button {
+    border: 0;
+    border-radius: 6px;
+    padding: .22rem .42rem;
+    font-size: .63rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+#FacSendModal .fac-metodo-acciones .fac-accion-cambiar {
+    color: #297999;
+    background: #edf7fb;
+}
+#FacSendModal .fac-metodo-acciones .fac-accion-quitar {
+    color: #a55a5a;
+    background: #fdf1f1;
+}
+#FacSendModal .fac-metodo-acciones button:hover { filter: brightness(.96); }
+#FacSendModal .fac-metodo-picker {
+    position: absolute;
+    top: 44px;
+    right: 0;
+    z-index: 30;
+    width: 220px;
+    padding: .4rem;
+    border: 1px solid #cfe1ea;
+    border-radius: 11px;
+    background: #fff;
+    box-shadow: 0 12px 30px rgba(7, 42, 61, .16);
+}
+#FacSendModal .fac-metodo-picker-head {
+    padding: .25rem .45rem .4rem;
+    color: #7c93a1;
+    font-size: .65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+}
+#FacSendModal .fac-metodo-picker button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: .5rem;
+    padding: .48rem .55rem;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #31576c;
+    font-size: .76rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+#FacSendModal .fac-metodo-picker button:hover { background: #f0f8fc; }
+#FacSendModal .fac-metodo-picker button i { color: #5c8ca3; font-size: .86rem; }
+#FacSendModal .fac-metodo-picker button[hidden] { display: none; }
+#FacSendModal .fac-pago-config { grid-column: 2; }
+#FacSendModal.modo-local .fac-pago-layout { grid-template-columns: 1fr; }
+#FacSendModal.modo-local .fac-pago-config { display: none; }
+#FacSendModal.modo-local .fac-pago-dialog { max-width: 900px; }
+#FacSendModal.modo-envio .fac-pago-dialog { max-width: 1320px; }
+@media (max-width: 900px) {
+    #FacSendModal .fac-pagos-panel { grid-column: 1; grid-row: 1; }
+    #FacSendModal .fac-pago-config { grid-column: 1; grid-row: 2; }
+    #FacSendModal.modo-envio .fac-pago-dialog { max-width: calc(100% - 20px); }
+    #FacSendModal.modo-local .fac-pago-dialog { max-width: calc(100% - 20px); }
+}
+
+/* Botón principal para agregar métodos y montos protagonistas */
+#FacSendModal .fac-pagos-panel-head {
+    align-items: flex-start;
+}
+#FacSendModal .fac-agregar-metodo {
+    width: 100%;
+    justify-content: center;
+    gap: .5rem;
+    padding: .68rem .8rem;
+    border: 0;
+    border-radius: 10px;
+    background: #1f83c4;
+    color: #fff;
+    box-shadow: 0 5px 14px rgba(31, 131, 196, .24);
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: .01em;
+}
+#FacSendModal .fac-agregar-metodo i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .2);
+    font-size: .78rem;
+}
+#FacSendModal .fac-agregar-metodo:hover { background: #176f9d; }
+#FacSendModal .fac-agregar-metodo:disabled { opacity: .45; box-shadow: none; }
+#FacSendModal .fac-pagos-grid .fac-monto-group {
+    flex: 1 1 190px;
+    max-width: 100%;
+}
+#FacSendModal .fac-pagos-grid .fac-monto-group .input-group-text {
+    font-size: .76rem;
+    font-weight: 800;
+}
+#FacSendModal .fac-pagos-grid .fac-monto-group .form-control,
+#FacSendModal .fac-pagos-grid .lbMontoToPay {
+    height: 50px;
+    font-size: 1.28rem;
+    font-weight: 800;
+    color: #173f57;
+    text-align: right;
+}
+#FacSendModal .fac-pagos-grid .lbMontoToPay:focus {
+    box-shadow: 0 0 0 3px rgba(31, 131, 196, .15);
+    border-color: #1f83c4;
+}
+#FacSendModal .fac-paga-con-row {
+    display: flex;
+    align-items: stretch;
+    gap: .55rem;
+    margin-top: .45rem;
+}
+#FacSendModal .fac-paga-con-field {
+    flex: 1 1 55%;
+}
+#FacSendModal .fac-paga-con-field > label {
+    display: block;
+    margin-bottom: .28rem;
+    color: #31576c;
+    font-size: .74rem;
+    font-weight: 800;
+}
+#FacSendModal .fac-paga-con-field .form-control {
+    height: 50px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    text-align: right;
+    color: #173f57;
+}
+#FacSendModal .fac-paga-con-field .input-group-text {
+    font-size: .9rem;
+    font-weight: 800;
+}
+#FacSendModal .fac-vuelto-box {
+    flex: 1 1 45%;
+    min-width: 135px;
+    justify-content: center;
+    border-radius: 10px;
+    padding: .42rem .6rem;
+}
+#FacSendModal .fac-vuelto-box span {
+    font-size: .64rem;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+#FacSendModal .fac-vuelto-box strong {
+    font-size: 1.35rem;
+    line-height: 1.05;
+    font-weight: 900;
+}
+#FacSendModal .fac-tarjeta-add-row {
+    margin-bottom: .4rem;
+}
+#FacSendModal .fac-add-card-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .38rem;
+    padding: .38rem .62rem;
+    border: 1px dashed #7db6d0;
+    border-radius: 8px;
+    background: #f4fbff;
+    color: #1279a7;
+    font-size: .72rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+#FacSendModal .fac-add-card-btn:hover {
+    border-style: solid;
+    background: #e9f7fe;
+}
+#FacSendModal .fac-add-card-btn i { font-size: .82rem; }
+#FacSendModal .fac-pagos-grid .rowtarjetas {
+    margin-left: -.18rem;
+    margin-right: -.18rem;
+}
+#FacSendModal .fac-pagos-grid .rowtarjetas > [class*="col-"] {
+    padding-left: .18rem;
+    padding-right: .18rem;
+}
+#FacSendModal .fac-pagos-grid .btnDeleteRowTarjeta {
+    width: 100%;
+    height: 50px;
+    padding: 0;
+    border-radius: 8px;
+    font-weight: 800;
+}
+#FacSendModal.modo-local .fac-pago-dialog { max-width: 720px; }
+#FacSendModal.modo-envio .fac-pago-dialog { max-width: 920px; }
+@media (max-width: 900px) {
+    #FacSendModal.modo-local .fac-pago-dialog,
+    #FacSendModal.modo-envio .fac-pago-dialog { max-width: calc(100% - 20px); }
+    #FacSendModal .fac-pagos-grid .lbMontoToPay { height: 46px; font-size: 1.15rem; }
+    #FacSendModal .fac-vuelto-box strong { font-size: 1.18rem; }
+}
+
+/* Tipografía de montos: ~18-20px, sin exagerar */
+#FacSendModal .fac-pagos-grid .fac-monto-group .form-control,
+#FacSendModal .fac-pagos-grid .lbMontoToPay {
+    font-size: 1.35rem !important;
+}
+#FacSendModal .fac-pagos-grid .fac-paga-con-field .form-control {
+    height: 50px !important;
+    font-size: 1.32rem !important;
+    font-weight: 800;
+    text-align: right;
+    color: #173f57;
+}
+#FacSendModal .fac-pagos-grid .fac-paga-con-field > label {
+    font-size: .8rem;
+    color: #31576c;
+}
+#FacSendModal .fac-pagos-grid .fac-vuelto-box span {
+    font-size: .68rem;
+}
+#FacSendModal .fac-pagos-grid .fac-vuelto-box strong {
+    font-size: 1.4rem !important;
+    line-height: 1.08;
+    font-weight: 900;
+}
+#FacSendModal .fac-pagos-grid .fac-vuelto-box {
+    min-width: 145px;
+    padding: .42rem .6rem;
+}
+@media (max-width: 900px) {
+    #FacSendModal .fac-pagos-grid .fac-monto-group .form-control,
+    #FacSendModal .fac-pagos-grid .lbMontoToPay { font-size: 1.2rem !important; }
+    #FacSendModal .fac-pagos-grid .fac-paga-con-field .form-control { font-size: 1.18rem !important; }
+    #FacSendModal .fac-pagos-grid .fac-vuelto-box strong { font-size: 1.22rem !important; }
+}
+
+/* Paga con y vuelto del mismo alto */
+#FacSendModal .fac-pagos-grid .fac-paga-con-row {
+    align-items: flex-end;
+}
+#FacSendModal .fac-pagos-grid .fac-vuelto-box {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 50px;
+    min-height: 50px;
+    flex: 0 1 42%;
+}
+/* Cambiar método debe parecer botón */
+#FacSendModal .fac-metodo-acciones .fac-accion-cambiar {
+    display: inline-flex;
+    align-items: center;
+    gap: .28rem;
+    padding: .34rem .55rem;
+    border: 1px solid #9ac8dd;
+    border-radius: 6px;
+    background: #eaf7fd;
+    color: #126f99;
+    font-size: .65rem;
+    font-weight: 800;
+    box-shadow: 0 1px 0 rgba(18, 111, 153, .08);
+}
+#FacSendModal .fac-metodo-acciones .fac-accion-cambiar:hover {
+    background: #dff2fb;
+    border-color: #5ba8c9;
+}
+#FacSendModal .fac-metodo-acciones .fac-accion-quitar {
+    padding: .34rem .48rem;
+    font-size: .65rem;
+}
+#FacSendModal .fac-add-card-btn {
+    padding: .42rem .68rem;
+    font-size: .76rem;
+    background: #eaf7fd;
+    border-style: solid;
+    border-color: #b9dbea;
+}
+@media (max-width: 900px) {
+    #FacSendModal .fac-pagos-grid .fac-vuelto-box { height: 50px; min-height: 50px; }
+}
+
+/* Unificación de campos del cobro */
+#FacSendModal .fac-pagos-grid .card-body {
+    padding: .55rem .7rem .6rem;
+}
+#FacSendModal .fac-pagos-grid .card-body .row {
+    align-items: flex-end;
+}
+#FacSendModal .fac-pagos-grid .card-body .input-group {
+    height: 50px;
+    align-items: stretch;
+    margin-top: 0 !important;
+    margin-bottom: .35rem !important;
+}
+#FacSendModal .fac-pagos-grid .card-body .input-group .input-group-text,
+#FacSendModal .fac-pagos-grid .card-body .input-group .form-control,
+#FacSendModal .fac-pagos-grid .card-body .input-group .custom-select {
+    height: 50px !important;
+    min-height: 50px;
+}
+#FacSendModal .fac-pagos-grid .card-body .input-group .input-group-text {
+    display: flex;
+    align-items: center;
+    border-color: #d7e6ee;
+    background: #f4fafc;
+    color: #31576c;
+    font-size: .76rem;
+    font-weight: 800;
+}
+#FacSendModal .fac-pagos-grid .card-body .input-group .form-control,
+#FacSendModal .fac-pagos-grid .card-body .input-group .custom-select {
+    border-color: #d7e6ee;
+    font-size: .88rem;
+}
+#FacSendModal .fac-pagos-grid .fac-monto-group .form-control {
+    font-size: 1.35rem !important;
+    font-weight: 800;
+}
+#FacSendModal .fac-pagos-grid .fac-paga-con-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
+    align-items: end;
+    gap: .55rem;
+    margin-top: .1rem;
+}
+#FacSendModal .fac-pagos-grid .fac-paga-con-field {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    min-width: 0;
+}
+#FacSendModal .fac-pagos-grid .fac-paga-con-field > label {
+    display: block;
+    margin: 0 0 .3rem;
+    color: #31576c;
+    font-size: .8rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+#FacSendModal .fac-pagos-grid .fac-paga-con-field .input-group {
+    height: 50px;
+    margin: 0 !important;
+}
+#FacSendModal .fac-pagos-grid .fac-vuelto-box {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+#FacSendModal .fac-pagos-grid .fac-vuelto-box span {
+    display: block;
+    margin: 0 0 .3rem;
+    color: #31576c;
+    font-size: .8rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-transform: none;
+}
+#FacSendModal .fac-pagos-grid .fac-vuelto-box strong {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 50px;
+    margin: 0;
+    padding: .25rem .75rem;
+    border: 1px solid #cfe1ec;
+    border-radius: 8px;
+    background: #f7fbfd;
+    color: #31576c;
+    font-size: 1.4rem !important;
+    line-height: 1;
+    font-weight: 900;
+}
+#FacSendModal .fac-pagos-grid .fac-vuelto-box.is-positive strong {
+    border-color: #b8dfc9;
+    background: #f2fbf5;
+    color: #28784d;
+}
+#FacSendModal .fac-pagos-grid .fac-vuelto-box.is-negative strong {
+    border-color: #f0c4c4;
+    background: #fff7f7;
+    color: #a63f3f;
+}
+#FacSendModal .fac-pagos-grid .fac-vuelto-box.is-exact strong {
+    border-color: #cfe1ec;
+    background: #f7fbfd;
+}
+#FacSendModal .fac-pagos-grid .fac-cobro-row {
+    margin-left: -.18rem;
+    margin-right: -.18rem;
+}
+#FacSendModal .fac-pagos-grid .fac-cobro-row > [class*="col-"] {
+    padding-left: .18rem;
+    padding-right: .18rem;
+}
+#FacSendModal .fac-pagos-grid .rowtarjetas {
+    align-items: flex-end;
+    margin-bottom: .25rem;
+}
+#FacSendModal .fac-pagos-grid .rowtarjetas .input-group {
+    height: 50px;
+}
+#FacSendModal .fac-pagos-grid .btnDeleteRowTarjeta {
+    width: 100%;
+    height: 50px;
+    padding: 0;
+    border: 1px solid #efcaca;
+    border-radius: 8px;
+    background: #fff5f5;
+    color: #a63f3f;
+    font-weight: 900;
+}
+#FacSendModal .fac-pagos-grid .fac-tarjeta-add-row {
+    margin-top: .15rem;
+    margin-bottom: .15rem;
+}
+#FacSendModal .fac-pagos-grid .fac-add-card-btn {
+    width: 100%;
+    justify-content: center;
+    height: 38px;
+    border: 1px solid #c8e1ed;
+    border-radius: 8px;
+    background: #f4fbfe;
+    color: #126f99;
+    font-size: .72rem;
+    font-weight: 800;
+}
+#FacSendModal .fac-pagos-grid .fac-add-card-btn:hover {
+    background: #e7f6fd;
+    border-color: #8fc4db;
+}
+@media (max-width: 900px) {
+    #FacSendModal .fac-pagos-grid .fac-paga-con-row {
+        grid-template-columns: 1fr;
+        gap: .45rem;
+    }
+    #FacSendModal .fac-pagos-grid .fac-vuelto-box strong { height: 46px; font-size: 1.2rem !important; }
+    #FacSendModal .fac-pagos-grid .fac-paga-con-field .input-group,
+    #FacSendModal .fac-pagos-grid .card-body .input-group { height: 46px; }
+    #FacSendModal .fac-pagos-grid .card-body .input-group .input-group-text,
+    #FacSendModal .fac-pagos-grid .card-body .input-group .form-control,
+    #FacSendModal .fac-pagos-grid .card-body .input-group .custom-select { height: 46px !important; min-height: 46px; }
+}
+
+/* Ajuste final: fuente 16px y alturas compactas parejas */
+#FacSendModal .fac-pagos-grid .card-body .input-group,
+#FacSendModal .fac-pagos-grid .fac-paga-con-field .input-group {
+    height: 44px !important;
+}
+#FacSendModal .fac-pagos-grid .card-body .input-group .input-group-text,
+#FacSendModal .fac-pagos-grid .card-body .input-group .form-control,
+#FacSendModal .fac-pagos-grid .card-body .input-group .custom-select,
+#FacSendModal .fac-pagos-grid .fac-paga-con-field .form-control {
+    height: 44px !important;
+    min-height: 44px !important;
+    font-size: 16px !important;
+}
+#FacSendModal .fac-pagos-grid .fac-monto-group .form-control,
+#FacSendModal .fac-pagos-grid .lbMontoToPay {
+    font-size: 16px !important;
+    font-weight: 800;
+}
+#FacSendModal .fac-pagos-grid .fac-paga-con-field .form-control {
+    font-size: 16px !important;
+    font-weight: 800;
+}
+#FacSendModal .fac-pagos-grid .fac-vuelto-box strong {
+    height: 44px !important;
+    min-height: 44px !important;
+    font-size: 16px !important;
+    font-weight: 800;
+}
+#FacSendModal .fac-pagos-grid .btnDeleteRowTarjeta {
+    height: 44px !important;
+}
+#FacSendModal .fac-pagos-grid .rowtarjetas .input-group {
+    height: 44px !important;
+}
+#FacSendModal .fac-pagos-grid .rowtarjetas .input-group .form-control,
+#FacSendModal .fac-pagos-grid .rowtarjetas .input-group .input-group-text {
+    height: 44px !important;
+}
+@media (max-width: 900px) {
+    #FacSendModal .fac-pagos-grid .card-body .input-group,
+    #FacSendModal .fac-pagos-grid .fac-paga-con-field .input-group { height: 44px !important; }
+    #FacSendModal .fac-pagos-grid .fac-vuelto-box strong { height: 44px !important; font-size: 16px !important; }
+    #FacSendModal .fac-pagos-grid .fac-monto-group .form-control,
+    #FacSendModal .fac-pagos-grid .lbMontoToPay,
+    #FacSendModal .fac-pagos-grid .fac-paga-con-field .form-control { font-size: 16px !important; }
+}
+
+#FacSendModal .fac-metodo-picker button i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 27px;
+    height: 27px;
+    border-radius: 7px;
+    background: #edf7fb;
+    color: #287e9f;
+    font-size: .92rem;
+    flex: 0 0 27px;
+}
+#FacSendModal .fac-pagos-grid .btnDeleteRowTarjeta {
+    width: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    border: 1px solid #efcaca !important;
+    border-radius: 8px !important;
+    background: #fff7f7 !important;
+    color: #a63f3f !important;
+    font-size: .85rem !important;
+    font-weight: 900 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+#FacSendModal .fac-pagos-grid .btnDeleteRowTarjeta:hover {
+    background: #fdeaea !important;
+}
+
+#FacSendModal .fac-pagos-grid .fac-transfer-row {
+    display: grid;
+    grid-template-columns: 1.1fr 1.4fr .9fr;
+    gap: .35rem;
+    margin-left: 0;
+    margin-right: 0;
+    align-items: end;
+}
+#FacSendModal .fac-pagos-grid .fac-transfer-row > [class*="col-"] {
+    width: auto !important;
+    max-width: none;
+    flex: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+#FacSendModal .fac-pagos-grid .fac-sinpe-row {
+    display: grid;
+    grid-template-columns: 1.6fr .9fr;
+    gap: .35rem;
+    margin-left: 0;
+    margin-right: 0;
+    align-items: end;
+}
+#FacSendModal .fac-pagos-grid .fac-sinpe-row > [class*="col-"] {
+    width: auto !important;
+    max-width: none;
+    flex: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+#FacSendModal .fac-pagos-grid .fac-transfer-row .custom-select,
+#FacSendModal .fac-pagos-grid .fac-transfer-row .form-control,
+#FacSendModal .fac-pagos-grid .fac-sinpe-row .form-control {
+    min-width: 0;
+}
+#FacSendModal .fac-pagos-grid .btnDeleteRowTarjeta {
+    width: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    font-size: 22px !important;
+    line-height: 1 !important;
+    color: #a63f3f !important;
+}
+#FacSendModal .fac-pagos-grid .rowtarjetas {
+    display: grid;
+    grid-template-columns: 1.1fr 1.4fr 44px;
+    gap: .35rem;
+    align-items: end;
+    margin-left: 0;
+    margin-right: 0;
+}
+#FacSendModal .fac-pagos-grid .rowtarjetas > [class*="col-"] {
+    width: auto !important;
+    max-width: none;
+    flex: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+@media (max-width: 900px) {
+    #FacSendModal .fac-pagos-grid .fac-transfer-row { grid-template-columns: 1fr 1fr; }
+    #FacSendModal .fac-pagos-grid .fac-transfer-row .fac-monto-group { grid-column: 1 / -1; }
+    #FacSendModal .fac-pagos-grid .fac-sinpe-row { grid-template-columns: 1fr; }
+    #FacSendModal .fac-pagos-grid .rowtarjetas { grid-template-columns: 1.1fr 1.4fr 44px; }
+}
+
+/* Solo montos en 16px; campos normales en 14px */
+#FacSendModal .fac-pagos-grid .card-body .input-group .form-control,
+#FacSendModal .fac-pagos-grid .card-body .input-group .custom-select,
+#FacSendModal .fac-pagos-grid .rowtarjetas .input-group .form-control {
+    font-size: 14px !important;
+}
+#FacSendModal .fac-pagos-grid .card-body .input-group .input-group-text {
+    font-size: .82rem;
+    font-weight: 700;
+}
+#FacSendModal .fac-pagos-grid .fac-monto-group .form-control,
+#FacSendModal .fac-pagos-grid .lbMontoToPay,
+#FacSendModal .fac-pagos-grid .fac-paga-con-field .form-control,
+#FacSendModal .fac-pagos-grid .fac-vuelto-box strong {
+    font-size: 16px !important;
+}
+#FacSendModal .fac-pagos-grid .fac-paga-con-field > label,
+#FacSendModal .fac-pagos-grid .fac-vuelto-box span {
+    font-size: .78rem;
+}
+
+/* Campos uniformes con etiqueta arriba */
+#FacSendModal .fac-pagos-grid .fac-field-grid {
+    display: grid;
+    gap: .55rem;
+    align-items: end;
+    margin-bottom: .4rem;
+}
+#FacSendModal .fac-pagos-grid .fac-field-grid-cash { grid-template-columns: 1fr; }
+#FacSendModal .fac-pagos-grid .fac-field-grid-card { grid-template-columns: 1.15fr 1.4fr; }
+#FacSendModal .fac-pagos-grid .fac-field-grid-transfer { grid-template-columns: 1.1fr 1.5fr .95fr; }
+#FacSendModal .fac-pagos-grid .fac-field-grid-sinpe { grid-template-columns: 1.7fr .9fr; }
+#FacSendModal .fac-pagos-grid .fac-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+#FacSendModal .fac-pagos-grid .fac-field-label {
+    display: block;
+    margin: 0 0 .28rem;
+    color: #31576c;
+    font-size: .78rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+#FacSendModal .fac-pagos-grid .fac-field-input {
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    border: 1px solid #d7e6ee;
+    border-radius: 7px;
+    background: #fff;
+    color: #25495d;
+    font-size: 14px !important;
+    padding: .4rem .65rem;
+}
+#FacSendModal .fac-pagos-grid select.fac-field-input {
+    padding-right: 2rem;
+    background-color: #fff;
+}
+#FacSendModal .fac-pagos-grid .fac-field-input.lbMontoToPay {
+    font-size: 16px !important;
+    font-weight: 800;
+    text-align: right;
+    color: #173f57;
+}
+#FacSendModal .fac-pagos-grid .fac-tarjeta-extra-row {
+    display: grid;
+    grid-template-columns: 1.15fr 1.4fr 44px;
+    gap: .35rem;
+    align-items: end;
+    margin: 0 0 .4rem;
+}
+#FacSendModal .fac-pagos-grid .fac-tarjeta-extra-row .fac-field { min-width: 0; }
+#FacSendModal .fac-pagos-grid .fac-tarjeta-extra-row .btnDeleteRowTarjeta {
+    width: 44px;
+    height: 44px;
+    margin-top: 1.1rem;
+}
+#FacSendModal .fac-pagos-grid .fac-add-card-btn {
+    height: 38px;
+    margin-top: .1rem;
+}
+@media (max-width: 620px) {
+    #FacSendModal .fac-pagos-grid .fac-field-grid-transfer { grid-template-columns: 1fr; }
+    #FacSendModal .fac-pagos-grid .fac-field-grid-sinpe { grid-template-columns: 1fr; }
+    #FacSendModal .fac-pagos-grid .fac-field-grid-card { grid-template-columns: 1fr; }
+    #FacSendModal .fac-pagos-grid .fac-tarjeta-extra-row { grid-template-columns: 1fr 1fr 44px; }
+    #FacSendModal .fac-pagos-grid .fac-tarjeta-extra-row .fac-field:first-child { grid-column: 1 / -1; }
+}
+
+#FacSendModal .fac-pagos-grid .card-body .fac-paga-con-field .form-control {
+    font-size: 16px !important;
+}
+#FacSendModal .fac-pagos-grid .card-body .fac-paga-con-field .input-group-text {
+    font-size: .9rem;
+}
+
+#FacSendModal .fac-envio-select {
+    height: 44px;
+    border: 1px solid #cfe1ea;
+    border-radius: 8px;
+    background: #fff;
+    color: #25495d;
+    font-size: 14px;
+    font-weight: 700;
+    padding: .4rem .65rem;
+}
+#FacSendModal .fac-envio-select:focus {
+    border-color: #1f83c4;
+    box-shadow: 0 0 0 3px rgba(31, 131, 196, .12);
+}
+#FacSendModal .fac-envio-pago-card {
+    border-color: #d6e6ef;
+    background: #f7fbfd;
+}
+#FacSendModal .fac-envio-pago-card .fac-envio-pago-label {
+    margin-bottom: .5rem;
+}
