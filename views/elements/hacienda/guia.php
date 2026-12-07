@@ -64,7 +64,8 @@
     </div></div>
 
     <div class="card mb-3"><div class="card-header"><strong>6. Errores frecuentes</strong></div><div class="card-body">
-        <table class="table table-sm mb-0">
+        <div class="table-responsive">
+<table class="table table-sm mb-0">
             <thead><tr><th>Error</th><th>Qué revisar</th></tr></thead>
             <tbody>
                 <tr><td>Cédula del emisor</td><td>Que coincida con el certificado y el padrón.</td></tr>
@@ -76,6 +77,7 @@
                 <tr><td>Correo</td><td>Test exitoso, remitente verificado y puerto/TLS correctos.</td></tr>
             </tbody>
         </table>
+</div>
     </div></div>
 
     <div class="card"><div class="card-header"><strong>7. Reglas de oro</strong></div><div class="card-body">

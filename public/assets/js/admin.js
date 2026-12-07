@@ -151,11 +151,11 @@ $('#bodyContent').on("click", "#addNewLineCategoriaPrecio", function (e) {
 })
 $('#bodyContent').on("click", ".EditCategoriaPreciosBtn", function (e) {
 	e.preventDefault();
-	LoadEditCategoriaPrecio(e)
+	LoadEditCategoriaPrecio(this)
 })
 $('#bodyContent').on("click", ".DeleteCategoriaPreciosBtn", function (e) {
 	e.preventDefault();
-	let id = e.target.dataset.id;
+	let id = this.dataset.id;
 	DeleteCategoriaPrecio(id)
 })
 $('#bodyContent').on("click", "#editCategoriaPrecio_save", function (e) {
@@ -258,15 +258,15 @@ function DeleteCategoriaPrecio(id) {
 		})
 }
 
-function LoadEditCategoriaPrecio(e) {
+function LoadEditCategoriaPrecio(boton) {
 	let descripcionLabel = document.getElementById("editCategoriaPrecio_descripcion_label")
 	let descripcion = document.getElementById("editCategoriaPrecio_descripcion")
 	let factor = document.getElementById("editCategoriaPrecio_factor")
 	let id = document.getElementById("editCategoriaPrecio_id")
-	descripcion.value = e.target.dataset.descripcion
-	descripcionLabel.innerText = `Editar Categoria de precio #${e.target.dataset.id}`
-	factor.value = e.target.dataset.factor
-	id.value = e.target.dataset.id
+	descripcion.value = boton.dataset.descripcion
+	descripcionLabel.innerText = `Editar Categoria de precio #${boton.dataset.id}`
+	factor.value = boton.dataset.factor
+	id.value = boton.dataset.id
 }
 
 function SaveEditLineCategoriaPrecio(e) {
@@ -337,8 +337,8 @@ $('#bodyContent').on("click", "#editTallasModal_save", function (e) {
 })
 $('#bodyContent').on("click", ".EditCategoriaBtn", function (e) {
 	e.preventDefault();
-	let id = e.target.dataset.id
-	let descripcion = e.target.dataset.descripcion
+	let id = this.dataset.id
+	let descripcion = this.dataset.descripcion
 	let inputId = document.getElementById('editCategoriasModal_id')
 	let inputCategoria = document.getElementById('editCategoriasModal_descripcion')
 	inputId.value = id
@@ -346,9 +346,9 @@ $('#bodyContent').on("click", ".EditCategoriaBtn", function (e) {
 })
 $('#bodyContent').on("click", ".EditTallasBtn", function (e) {
 	e.preventDefault();
-	let id = e.target.dataset.id
-	let descripcion = e.target.dataset.descripcion
-	let talla = e.target.dataset.talla
+	let id = this.dataset.id
+	let descripcion = this.dataset.descripcion
+	let talla = this.dataset.talla
 	let inputId = document.getElementById('editTallasModal_id')
 	let inputDescripcion = document.getElementById('editTallasModal_descripcion')
 	let inputTalla = document.getElementById('editTallasModal_talla')

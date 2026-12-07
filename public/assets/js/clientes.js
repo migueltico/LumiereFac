@@ -85,9 +85,9 @@ $("#bodyContent").on("click", "#clientes_add_btnAddCliente", function (e) {
 })
 
 //CARGA LOS DATOS AL MODAL DE EDIT DE UN CLIENTE
-$("#bodyContent").on("click", ".clientes_EditBtn", function (e) {
+$("#bodyContent").on("click", ".clientes_EditBtn", function () {
     document.getElementById("clientes_EditClienteForm").reset();
-    let id = e.target.dataset.id
+    let id = this.dataset.id
     let formData = new FormData()
     formData.append("id", id)
     fetch("clientes/getClienteById", {

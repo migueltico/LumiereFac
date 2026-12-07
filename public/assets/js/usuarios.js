@@ -41,12 +41,13 @@ $("#bodyContent").on("click", "#usuarios_add_btnAddUsuarios", function (e) {
 			}
 		});
 });
-$("#bodyContent").on("click", ".btnEditUserId", function (e) {
-	loadDataEditModelUsers(e, "#usuarios_editUsuario");
+$("#bodyContent").on("click", ".btnEditUserId", function () {
+	loadDataEditModelUsers(this, "#usuarios_editUsuario");
 });
-$("#bodyContent").on("click", ".btnDisableUser", function (e) {
+$("#bodyContent").on("click", ".btnDisableUser", function () {
+	const boton = this;
 	//get data-id from button
-	let id = e.target.dataset.id;
+	let id = boton.dataset.id;
 	let formData = new FormData();
 	formData.append("id", id);
 	fetch("/usuarios/disableUser", {
@@ -65,7 +66,7 @@ $("#bodyContent").on("click", ".btnDisableUser", function (e) {
 					timer: 2500,
 				});
                 // remove row from table
-                $(e.target).closest("tr").remove();
+                $(boton).closest("tr").remove();
 
 			} else {
 				Swal.fire({
@@ -84,7 +85,7 @@ $("#menuContainerId").on("click", "#change_user_pass", function (e) {
 });
 //CARGA DATOS DEL USUARIO A EDITAR
 function loadDataEditModelUsers(el, formId) {
-	let id = el.target.dataset.id;
+	let id = el.dataset.id;
 	document.getElementById("usuarios_editUsuariosForm").reset();
 	let formData = new FormData();
 	formData.append("id", id);

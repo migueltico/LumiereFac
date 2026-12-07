@@ -963,6 +963,7 @@ hr {
         overflow: hidden;
         max-height: 42vh;
         overflow-y: auto;
+        overflow-x: auto;
     }
     .dev-table-wrap .table {
         margin-bottom: 0;
@@ -7374,4 +7375,118 @@ small { font-size: 12px; }
     .stock-table th:nth-child(2),
     .stock-table th:nth-child(3),
     .stock-table th:nth-child(4) { width: auto; }
+}
+
+/* Objetivos tactiles minimos en pantallas chicas (celular) */
+@media (max-width: 768px) {
+    /* Controles de la tabla de stock */
+    .stock-icon-action,
+    .stock-inline-action,
+    .stock-advanced-btn,
+    .stock-save-btn,
+    .stock-revert-btn {
+        width: 40px;
+        height: 40px;
+        font-size: 15px;
+    }
+    .stock-inline-main { gap: .5rem; }
+    .stock-min-row { gap: .45rem; }
+    .stock-product-thumb {
+        width: 40px;
+        height: 40px;
+        flex-basis: 40px;
+    }
+
+    /* Botones dentro de tablas y listados */
+    .table td .btn,
+    .table td button,
+    .table td a.btn,
+    .sec-tabla td .btn,
+    .btn-group > .btn {
+        min-height: 40px;
+        min-width: 40px;
+    }
+
+    /* Accesos de factura y copiado */
+    .factura-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+    }
+    .copiar-factura {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+    }
+
+    /* Paginacion, pestanas y barras */
+    .page-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 40px;
+        min-height: 40px;
+    }
+    .pending-tab,
+    .ff-tab,
+    .notas-preset,
+    .stock-table-actions select,
+    .porPaginaInventario {
+        min-height: 40px;
+    }
+    .topbar-action {
+        min-width: 40px;
+        min-height: 40px;
+    }
+}
+
+/* Cierre de objetivos tactiles: filtros, tarjetas y botones pequenos */
+@media (max-width: 768px) {
+    .product-stock-filter button { min-height: 40px; }
+    .btn-sm,
+    .btn-group-sm > .btn { min-height: 40px; }
+    .factura-resumen-acciones .btn,
+    .factura-resumen-acciones button,
+    .factura-resumen-acciones a.btn {
+        min-height: 40px;
+        min-width: 40px;
+    }
+    .sec-acciones .btn,
+    .sec-toolbar .btn,
+    .filtro-campo .form-control-sm {
+        min-height: 40px;
+    }
+}
+
+/* Ultimos controles por debajo del minimo tactil */
+@media (max-width: 768px) {
+    .input-group-append > .btn,
+    .input-group-prepend > .btn { min-height: 40px; }
+    .ff-mes-control .btn { min-width: 40px; }
+    .notas-head .btn,
+    .compras-head .btn,
+    .roles-hero-actions .btn,
+    .compras-preset { min-height: 40px; }
+}
+
+/* Grupos de acciones y celdas con varios botones en movil */
+@media (max-width: 768px) {
+    .btn-group {
+        flex-wrap: wrap;
+        gap: .25rem;
+    }
+    .btn-group > .btn + .btn {
+        margin-left: 0;
+    }
+    .table td .text-nowrap,
+    .table td.text-nowrap {
+        white-space: normal !important;
+    }
+}
+
+/* Presets de fecha del historial */
+@media (max-width: 768px) {
+    .historial-preset { min-height: 40px; }
 }

@@ -1,3 +1,4 @@
+<div class="table-responsive">
 <table class="tableeMain table sortable edition_table" id="sortable">
   <thead>
     <tr>
@@ -32,5 +33,6 @@
     <?php endforeach; ?>
   </tbody>
 </table>
+</div>
 <?php include_once(self::modal('modalAddSucursal')) ?>
 <?php include_once(self::modal('modalEditSucursal')) ?>

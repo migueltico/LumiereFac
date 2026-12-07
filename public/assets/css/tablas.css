@@ -24,6 +24,22 @@
     cursor: pointer;
 }
 
+/* En tactil no existe :hover: los botones de accion deben estar siempre
+   visibles y recibir el primer toque. */
+@media (hover: none), (pointer: coarse) {
+    .Editbuttons {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+/* Respaldo por ancho: pantallas chicas son casi siempre tactiles. */
+@media (max-width: 900px) {
+    .Editbuttons {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
 .table thead th {
     cursor: default;
 }
@@ -31,6 +47,12 @@
 .codebarsHtml > div{
     max-width: 150px !important;
     width: 140px !important;
+}
+@media (max-width: 767.98px) {
+    .codebarsHtml > div{
+        max-width: 92px !important;
+        width: 92px !important;
+    }
 }
 .icon_table svg{
     color: #ccc;
@@ -49,6 +71,9 @@
     cursor: pointer;
     user-select: none;
     white-space: nowrap;
+}
+@media (max-width: 767.98px) {
+    .table.sort thead th { white-space: normal; }
 }
 .table.sort thead th.sorted-asc::after {
     content: " ↑";

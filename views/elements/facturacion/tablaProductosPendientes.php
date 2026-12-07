@@ -1,3 +1,4 @@
+<div class="table-responsive">
 <table class="table sort" id="sortable">
     <thead>
         <tr>
@@ -35,3 +36,4 @@
         <?php endforeach; ?>
     </tbody>
 </table>
+</div>

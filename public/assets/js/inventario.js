@@ -10,8 +10,8 @@ $('#bodyContent').on("click", "#addProduct #addProduct_generarCodigo", function 
 })
 
 //DB SELECTED
-$('#bodyContent').on("click", ".db_selected", function (e) {
-    let db = e.target.dataset.db
+$('#bodyContent').on("click", ".db_selected", function () {
+    let db = this.dataset.db
     let element = `.${db}_selectCombo`
     if ($(element).css('display') == 'none') {
         $(element).css('display', 'block')
@@ -46,9 +46,9 @@ $('#bodyContent').on("keypress", "#searchProductTrasladoAdd", function (e) {
         }
     }
 })
-$('#bodyContent').on("click", ".seeTrasladoDetalle", async function ({ target }) {
+$('#bodyContent').on("click", ".seeTrasladoDetalle", async function () {
     let formData = new FormData()
-    let id = target.dataset.id
+    let id = this.dataset.id
     formData.append("id", id)
     let request = await fetch("/inventario/getTrasladobyId", { method: "POST", body: formData })
     let response = await request.text()
@@ -179,11 +179,11 @@ $('#bodyContent').on("click", "#btnCrearTraslado", async function (e) {
 
 
 })
-$('#bodyContent').on("click", ".acceptTrasladoOrDevolution", async function (e) {
-    console.log(e)
-    let dbOrigen = e.target.dataset.dborigen
-    let dbTraslado = e.target.dataset.dbtraslado
-    let id = e.target.dataset.id
+$('#bodyContent').on("click", ".acceptTrasladoOrDevolution", async function () {
+    const boton = this;
+    let dbOrigen = boton.dataset.dborigen
+    let dbTraslado = boton.dataset.dbtraslado
+    let id = boton.dataset.id
     let codigos = document.getElementById(`id_traslado_items${id}`).value
     let formData = new FormData()
 
@@ -197,11 +197,11 @@ $('#bodyContent').on("click", ".acceptTrasladoOrDevolution", async function (e) 
     console.log(response)
 
 })
-$('#bodyContent').on("click", ".cancelarTrasladoBtn", async function (e) {
-    console.log(e)
-    let dbOrigen = e.target.dataset.dborigen
-    let dbTraslado = e.target.dataset.dbtraslado
-    let id = e.target.dataset.id
+$('#bodyContent').on("click", ".cancelarTrasladoBtn", async function () {
+    const boton = this;
+    let dbOrigen = boton.dataset.dborigen
+    let dbTraslado = boton.dataset.dbtraslado
+    let id = boton.dataset.id
     let codigos = document.getElementById(`id_traslado_items${id}`).value
     let formData = new FormData()
 
@@ -215,11 +215,11 @@ $('#bodyContent').on("click", ".cancelarTrasladoBtn", async function (e) {
     console.log(response)
 
 })
-$('#bodyContent').on("click", ".devolucionTrasladoBtn", async function (e) {
-    console.log(e)
-    let dbOrigen = e.target.dataset.dborigen
-    let dbTraslado = e.target.dataset.dbtraslado
-    let id = e.target.dataset.id
+$('#bodyContent').on("click", ".devolucionTrasladoBtn", async function () {
+    const boton = this;
+    let dbOrigen = boton.dataset.dborigen
+    let dbTraslado = boton.dataset.dbtraslado
+    let id = boton.dataset.id
     let codigos = document.getElementById(`id_traslado_items${id}`).value
     let formData = new FormData()
 
@@ -413,13 +413,11 @@ $('#bodyContent').on("keydown", ".SeeImgProduct", function (e) {
 $("#bodyContent").on('click', '.btnSaveProductPrice', function () {
     saveProductPrice(this)
 })
-$("#bodyContent").on('click', '.addStockBtn', function (e) {
-    let id = e.target.dataset.id
-    addStock(id)
+$("#bodyContent").on('click', '.addStockBtn', function () {
+    addStock(this.dataset.id)
 })
-$("#bodyContent").on('click', '.addMinStockBtn', function (e) {
-    let id = e.target.dataset.id
-    addMinStock(id)
+$("#bodyContent").on('click', '.addMinStockBtn', function () {
+    addMinStock(this.dataset.id)
 })
 
 function refreshStock() {
@@ -638,6 +636,7 @@ function saveProductPrice(button) {
 }
 
 function addStock(id) {
+    if (!id) return;
     Swal.fire({
         title: 'Ingrese la cantidad para Agregar al stock actual',
         input: 'number',
@@ -657,10 +656,12 @@ function addStock(id) {
             })
                 .then(resp => resp.json()).then(resp => {
                     if (resp.error === '00000') {
-                        let stock = document.getElementById(`StockInner_${id}`)
-                        let now = parseInt(stock.innerText, 10) || 0
-                        stock.innerText = (parseInt(data, 10) || 0) + now
-                        actualizarEstadoFilaStock(id)
+                        const stock = document.getElementById(`StockInner_${id}`);
+                        if (stock) {
+                            const now = parseInt(stock.textContent, 10) || 0;
+                            stock.textContent = (parseInt(data, 10) || 0) + now;
+                        }
+                        actualizarEstadoFilaStock(id);
                     }
                     return resp
                 })
@@ -696,6 +697,7 @@ function addStock(id) {
 }
 
 function addMinStock(id) {
+    if (!id) return;
     Swal.fire({
         title: 'Ingrese la cantidad minima del stock de este producto',
         input: 'number',
@@ -715,8 +717,8 @@ function addMinStock(id) {
             })
                 .then(resp => resp.json()).then(resp => {
                     if (resp.error === '00000') {
-                        let MinStock = document.getElementById(`MinStockInner_${id}`)
-                        MinStock.innerText = (parseInt(data, 10) || 0)
+                        const minimo = document.getElementById(`MinStockInner_${id}`);
+                        if (minimo) minimo.textContent = (parseInt(data, 10) || 0);
                     }
                     return resp
                 })
@@ -1185,7 +1187,7 @@ function DeleteTransferItem(modalId) {
 }
 
 function loadDataEditModal(e, modalId) {
-    let id = $(e.target).data('idproductedit')
+    let id = $(e.currentTarget || e.target).data('idproductedit')
 
     ////console.log(e.target.dataset.idproductedit);
     let formDatas = new FormData()
@@ -1417,12 +1419,13 @@ function GetFilename(url) {
     }
     return "nothing";
 }
-$("#bodyContent").on("click", '.printToast', function (e) {
-    let codigo = e.target.dataset.idproduct
-    let producto = e.target.dataset.name
-    let estilo = e.target.dataset.estilo
-    let talla = e.target.dataset.talla
-    let precio = e.target.dataset.precio
+$("#bodyContent").on("click", '.printToast', function () {
+    const boton = this;
+    let codigo = boton.dataset.idproduct
+    let producto = boton.dataset.name
+    let estilo = boton.dataset.estilo
+    let talla = boton.dataset.talla
+    let precio = boton.dataset.precio
     let toPrint = localStorage.getItem("toPrint")
     let newJson = {
         codigo,
@@ -1561,7 +1564,7 @@ $("#bodyContent").on("click", '#loadDataProduct', function (e) {
 })
 $("#bodyContent").on("click", '.disableProduct', function (e) {
     e.preventDefault()
-    let disableProductEl = e.target
+    let disableProductEl = this
     let id = disableProductEl.dataset.enable
     let estado = parseInt(disableProductEl.dataset.estado)
     disableProduct(id, estado, e)

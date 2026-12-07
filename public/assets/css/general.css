@@ -150,6 +150,7 @@ html {
         overflow-y: scroll;
         padding: 0rem;
         height: calc(100vh - var(--TopBarHeight));
+        height: calc(100dvh - var(--TopBarHeight));
         position: relative;
     }
 
