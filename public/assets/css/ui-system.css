@@ -7609,3 +7609,65 @@ small { font-size: 12px; }
     .stock-advanced-btn { width: 34px; height: 34px; }
     .stock-actions { justify-content: center; }
 }
+
+/* Aire lateral: reportes de dashboard, configuracion y tarjetas de admin */
+@media (max-width: 768px) {
+    .dashboard-report,
+    .config-system,
+    .configuracion-hub {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    /* Vistas de admin que arrancan con una tarjeta suelta pegada al borde */
+    .bodyContent > .card,
+    .bodyContent > .col-xl-7,
+    .bodyContent > .col-xl-12,
+    .bodyContent > .col-lg-12,
+    .bodyContent > .col-md-12,
+    .bodyContent > .col-12 {
+        margin-left: 12px;
+        margin-right: 12px;
+        max-width: calc(100% - 24px);
+    }
+}
+
+/* Aire lateral universal en movil: cubre cualquier seccion, incluidas las
+   que se agreguen despues. Solo afecta al contenido, no a la barra ni al menu. */
+@media (max-width: 768px) {
+    #bodyContent {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    /* Filas de Bootstrap: se anulan los margenes negativos para que no se
+       salgan del area con aire. */
+    #bodyContent > .row,
+    #bodyContent .row {
+        margin-left: 0;
+        margin-right: 0;
+    }
+    #bodyContent > .row > [class*="col-"],
+    #bodyContent > .row > .col {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
+/* Botones de accion de admin que quedaban bajo el minimo tactil */
+@media (max-width: 768px) {
+    .config-system-actions .btn,
+    #bodyContent .input-group > .btn,
+    #bodyContent .input-group-append > .btn,
+    #bodyContent .input-group-prepend > .btn {
+        min-height: 40px;
+    }
+}
+
+/* Cierre: cualquier boton suelto de una columna en movil */
+@media (max-width: 768px) {
+    #bodyContent [class*="col-"] > .btn,
+    #bodyContent [class*="col-"] > .btn-group > .btn {
+        min-height: 40px;
+    }
+}
