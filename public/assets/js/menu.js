@@ -89,7 +89,6 @@ const LUMIERE_ALIAS_RUTAS = {
     "/permisos": "/roles",
     "/roles": "/roles",
     "/reportes": "/reportes",
-    "/gastos": "/admin/gastos",
     "/descuentos": "/admin/descuentos",
     "/ofertas": "/admin/ofertas",
     "/general": "/admin/general",

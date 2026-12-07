@@ -14,6 +14,14 @@ class adminModel
      * @param string $pass
      * @return void
      */
+    /**
+     * Lee la hoja de gastos administrativos.
+     *
+     * La seccion de Gastos quedo oculta y sin ruta: estaba abandonada desde
+     * 2020 y sin datos utiles. Se conserva solo porque el calculo del precio
+     * sugerido usa el total de gastos para el porcentaje administrativo. Con
+     * el total en cero ese porcentaje es 0, igual que hoy.
+     */
     public static function getGastos()
     {
         $con = new conexion();
@@ -29,6 +37,12 @@ class adminModel
         return $con->SQR_ONEROW('SELECT * FROM generalinfo WHERE idgeneral = 1');
     }
 
+    /**
+     * Guarda la hoja de gastos administrativos.
+     *
+     * Sin seccion visible ni ruta que la invoque: se conservan la tabla y el
+     * procedimiento para poder reactivar el modulo si vuelve a hacer falta.
+     */
     public static function setGastos($datos)
     {
         $con = new conexion();

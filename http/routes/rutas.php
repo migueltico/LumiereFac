@@ -34,8 +34,6 @@ route::middleware(['loginMiddleware@updateSession', 'permissionMiddleware@sectio
     route::post('/sucursal/deleteSucursal', 'sucursalController@deleteSucursal');
     //+++++++++++ ADMIN +++++++++++//
     route::group('admin', function () {
-        route::post('/gastos', 'adminController@indexGastos');
-        route::post('/gastos/saveGastos', 'adminController@saveGastos');
         route::post('/general', 'adminController@general');
 route::post('/configuracion', 'adminController@configuracionSistema');
 route::post('/configuracion/guardar', 'adminController@guardarConfiguracionSistema');

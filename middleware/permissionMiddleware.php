@@ -88,7 +88,6 @@ class permissionMiddleware
         if (strpos($path, '/admin/categoriaprecios') === 0) return array('catpre_modulo');
         if (strpos($path, '/admin/categoriastallas') === 0) return array('cattalla_modulo');
         if (strpos($path, '/admin/ofertas') === 0) return array('ofertas_modulo');
-        if (strpos($path, '/admin/gastos') === 0) return array('gastos_modulo');
         if (strpos($path, '/admin/general') === 0) return array('general_modulo');
         if (strpos($path, '/admin/configuracion') === 0) return 'admin';
         if (strpos($path, '/admin') === 0) return 'admin';

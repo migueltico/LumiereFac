@@ -49,7 +49,7 @@ $puedeAlgunoMenu = function (array $permisos) use ($esAdminMenu) {
                 <li data-functionName="0" data-linkto="/dashboard/mensuales" class="dataLink"><span class="spanStyleMenu"></span><span>Mensuales</span><span></span></li>
             </ul>
         </li>
-        <?php if ($esAdminMenu || $puedeAlgunoMenu(array('general_modulo','gastos_modulo','catpre_modulo','cattalla_modulo','descuento_modulo','descuento_lote_modulo','ofertas_modulo'))) : ?>
+        <?php if ($esAdminMenu || $puedeAlgunoMenu(array('general_modulo','catpre_modulo','cattalla_modulo','descuento_modulo','descuento_lote_modulo','ofertas_modulo'))) : ?>
         <li>
             <a class="btnSlideDown" href="/dashboard"><span><?= $icons['gear'] ?></span><span>Admin</span><span class="menu_down"><?= $icons['arrow_down'] ?></span></a>
             <ul class="listitems">
@@ -58,9 +58,6 @@ $puedeAlgunoMenu = function (array $permisos) use ($esAdminMenu) {
                 <?php endif; ?>
                 <?php if ($esAdminMenu) :  ?>
                     <li data-functionName="0" data-linkto="/admin/configuracion" class="dataLink"><span class="spanStyleMenu"></span><span>Configuración del sistema</span><span></span></li>
-                <?php endif; ?>
-                <?php if ($puedeMenu('gastos_modulo')) :  ?>
-                    <li data-functionName="0" data-linkto="/admin/gastos" class="dataLink"><span class="spanStyleMenu"></span><span>Gastos</span><span></span></li>
                 <?php endif; ?>
                 <?php if ($puedeMenu('catpre_modulo')) :  ?>
                     <li data-functionName="0" data-linkto="/admin/categoriaprecios" class="dataLink"><span class="spanStyleMenu"></span><span>Categorias de precios</span><span></span></li>

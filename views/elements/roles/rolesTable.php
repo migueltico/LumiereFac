@@ -11,12 +11,6 @@
                             <label class="text-primary" for="general_guardar"><input type="checkbox" class="mr-2" name="general_guardar" id="general_guardar">Guardar cambios</label>
                         </div>
                     </label>
-                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Gastos</strong>
-                        <div class="card p-3 textcolorhover">
-                            <label class="text-success" for="gastos_modulo"><input type="checkbox" class="mr-2" name="gastos_modulo" id="gastos_modulo">Ver modulo</label>
-                            <label class="text-primary" for="gastos_guardar"><input type="checkbox" class="mr-2" name="gastos_guardar" id="gastos_guardar">Guardar cambios</label>
-                        </div>
-                    </label>
                     <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Categorias de precios</strong>
                         <div class="card p-3 textcolorhover">
                             <label class="text-success" for="catpre_modulo"><input type="checkbox" class="mr-2" name="catpre_modulo" id="catpre_modulo">Ver modulo</label>

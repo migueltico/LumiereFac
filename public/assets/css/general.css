@@ -301,12 +301,6 @@ html {
     margin: 0 auto;
 }
 
-.inputGastos {
-    text-align: right;
-    margin-right: 20px;
-
-}
-
 .strongSugerido {
     position: relative;
     padding-right: 35px !important;
@@ -355,20 +349,6 @@ html {
     display: flex;
     justify-content: center;
     align-items: center;
-}
-
-.gastosLabel {
-    min-width: 120px;
-}
-
-.inputWithStockBtn {
-    max-width: 75px !important;
-    min-width: 75px !important;
-}
-
-.inputWithStockBtn2 {
-    max-width: 35px !important;
-    min-width: 35px !important;
 }
 
 .inputWithStock {

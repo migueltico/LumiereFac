@@ -27,13 +27,6 @@ class adminController extends view
         echo json_encode(array("error" => true, "msg" => "No tenés permiso para realizar esta acción."));
     }
 
-    public function indexGastos($var)
-    {
-        if (!$this->tienePermisoAdmin('gastos_modulo')) { $this->denyAdmin(); return; }
-        $gastos = admin::getGastos();
-        $data = $gastos['data'];
-        view::renderElement('gastos/gastos', $data);
-    }
     public function indexCategoriaPrecios($var)
     {
         if (!$this->tienePermisoAdmin('catpre_modulo')) { $this->denyAdmin(); return; }
@@ -379,35 +372,6 @@ class adminController extends view
         $data['categorias'] = $getCategorias['data'];
         $data['tallas'] = $getTallas['data'];
         view::renderElement('categoriasTallas/categoriasTallas', $data);
-    }
-    public function saveGastos()
-    {
-        if (!$this->tienePermisoAdmin('gastos_guardar')) { $this->denyAdmin(); return; }
-        $gastosRaw = (string) ($_POST['gastos'] ?? '');
-        $total = 0.0;
-        foreach (explode(",", $gastosRaw) as $item) {
-            $partes = explode(":", $item);
-            if (count($partes) < 2) {
-                http_response_code(422);
-                header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(array('error' => true, 'msg' => 'Formato de gastos inválido.'));
-                return;
-            }
-            $monto = (float) $partes[1];
-            if ($monto < 0 || !is_numeric(trim($partes[1]))) {
-                http_response_code(422);
-                header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(array('error' => true, 'msg' => 'Monto de gasto inválido.'));
-                return;
-            }
-            $total += $monto;
-        }
-        $data[':gastos'] = $gastosRaw;
-        $data[':total'] = $total;
-        $data[':iduser'] = $_SESSION['id'];
-        $result = admin::setGastos($data);
-        header('Content-Type: application/json');
-        echo json_encode($result);
     }
     public function editCategorias()
     {
