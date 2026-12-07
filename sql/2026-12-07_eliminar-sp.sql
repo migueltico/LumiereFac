@@ -1,3 +1,5 @@
+USE maindb;
+
 -- Elimina los procedimientos almacenados que ya no se invocan.
 --
 -- La logica de negocio de estos SP se migro a codigo PHP en los modelos:

@@ -1,3 +1,5 @@
+USE maindb;
+
 -- Procedimientos que nunca se invocaron desde PHP ni desde ningun EVENT.
 -- Se eliminan porque son codigo muerto: no hay ninguna llamada en el codigo
 -- y sus tablas ya se actualizan con SQL directo en los modelos.
