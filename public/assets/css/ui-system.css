@@ -7671,3 +7671,76 @@ small { font-size: 12px; }
         min-height: 40px;
     }
 }
+
+/* Correccion de aire en movil: sin duplicar y con tarjetas con respiro */
+@media (max-width: 768px) {
+    /* Las secciones que ya traen su propio margen lateral no deben sumar el
+       del contenedor de contenido: queda un solo aire de 12 px. */
+    .dashboard-general,
+    .dashboard-report {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    /* La regla global de movil pisa el padding de las tarjetas con !important.
+       Se restituye el respiro interno de las tarjetas de reporte. */
+    .report-card,
+    .card.report-card {
+        padding: 14px !important;
+    }
+    .report-kpi {
+        padding: .8rem .9rem !important;
+    }
+    .report-card-head {
+        margin-bottom: .6rem;
+    }
+    .report-chart {
+        margin-top: .2rem;
+    }
+}
+
+/* Un solo aire lateral en movil: lo aporta el contenedor de contenido.
+   Se anulan los margenes que agregaban las reglas anteriores para no duplicar. */
+@media (max-width: 768px) {
+    .pending-hub,
+    .stock-hub,
+    .products-hub,
+    .saldos-favor-hub,
+    .roles-hub,
+    .notas-hub,
+    .reports-hub,
+    .compras-hub,
+    .labels-hub,
+    .historial-hub,
+    .dashboard-general,
+    .dashboard-report,
+    .config-system,
+    .configuracion-hub {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    #bodyContent > .row {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    #bodyContent > .card,
+    #bodyContent > [class*="col-"] {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        max-width: 100% !important;
+    }
+
+    /* Columnas de ancho completo: sin el padding lateral que suma aire extra */
+    #bodyContent .col-12,
+    #bodyContent .col-sm-12,
+    #bodyContent .col-md-12,
+    #bodyContent .col-lg-12,
+    #bodyContent .col-xl-12 {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+}
