@@ -56,7 +56,7 @@ foreach ($products as $productoResumen) {
             <tr>
                 <th scope="col" data-type="0">Producto</th>
                 <th scope="col" data-type="1" class="stock-col-stock">Stock</th>
-                <th scope="col" data-type="1" class="stock-col-price">Precio venta s/IVA</th>
+                <th scope="col" data-type="1" class="stock-col-price"><span class="stock-th-long">Precio venta s/IVA</span><span class="stock-th-short">Precio</span></th>
                 <th scope="col" data-type="0" data-sort="false" class="stock-col-actions">Acciones</th>
             </tr>
         </thead>
