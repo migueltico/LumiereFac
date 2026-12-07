@@ -88,7 +88,10 @@ services:
       - db_data:/var/lib/mysql
     labels:
       autoheal: "true"
-    mem_limit: 192m
+    # El pico medido con buffer pool de 24M es de 179 MiB: el techo queda
+    # 45 MiB por encima para que un pico no mate mysqld (el limite no reserva
+    # RAM, solo acota el peor caso).
+    mem_limit: 224m
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 30s
