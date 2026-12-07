@@ -150,7 +150,16 @@ class productModel
     public static function getProducts()
     {
         $con = new conexion();
-        return $con->SPCALL("CALL sp_getAllProduct()");
+        // SP sp_getAllProduct migrado a codigo PHP
+        return $con->SQND_PARAMS(
+            "SELECT p.*, c.descripcion AS categoria,p.estilo, t.talla AS talla
+             FROM producto AS p
+             INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+             LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
+             INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+             ORDER BY p.idproducto ASC",
+            array()
+        );
     }
     /**
      * Guarda los productos a trasladar
@@ -525,7 +534,12 @@ class productModel
     {
         $con = new conexion();
         $result = $con->SQND_PARAMS(
-            "CALL sp_getProductById(:id)",
+            "SELECT p.*, t.descripcion AS talla_descripcion,c.descripcion AS categoria,t.talla AS talla
+             FROM producto AS p
+             LEFT JOIN categoria AS c ON p.idcategoria = c.idcategoria
+             LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
+             LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
+             WHERE p.idproducto = :id",
             array(':id' => (int) $id)
         );
         if (($result['error'] ?? '') === '00000') {
@@ -543,7 +557,14 @@ class productModel
     {
         $con = new conexion();
         $result = $con->SQR_ONEROW_PARAMS(
-            "CALL sp_searchCodeProduct(:codigo)",
+            "SELECT p.*, c.descripcion AS categoria,p.estilo, t.talla AS talla, d.iddescuento,d.descripcion AS descuento_descripcion, d.descuento
+             FROM producto AS p
+             INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+             LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
+             INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+             LEFT OUTER JOIN descuentos AS d ON p.iddescuento = d.iddescuento
+             WHERE p.codigo = :codigo AND p.estado = 1
+             ORDER BY p.idproducto ASC",
             array(':codigo' => trim((string) $data))
         );
 
@@ -693,13 +714,32 @@ class productModel
                 "errorData" => $th->getMessage(), "msg" => "No se encontro el Producto disponible o no existe"
             );
         }
+        // SP sp_searchProductById migrado a codigo PHP
         // $con = new conexion();
         // if (strpos($data, 'id-') !== false) {
         //     $data = str_replace('id-', '', $data);
-        //     $result = $con->SPCALL("CALL sp_searchProductById('$data')");
+        //     $result = $con->SQND_PARAMS(
+        //         "SELECT p.*, c.descripcion AS categoria,p.estilo, t.talla AS talla
+        //          FROM producto AS p
+        //          INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+        //          LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
+        //          INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+        //          WHERE p.idproducto = :id
+        //          ORDER BY p.idproducto ASC",
+        //         array(':id' => (int) $data)
+        //     );
         // } else {
-
-        //     $result = $con->SPCALL("CALL sp_searchProductLike('%$data%')");
+        //     // SP sp_searchProductLike migrado a codigo PHP
+        //     $result = $con->SQND_PARAMS(
+        //         "SELECT p.*, c.descripcion AS categoria,p.estilo, t.talla AS talla
+        //          FROM producto AS p
+        //          INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+        //          LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
+        //          INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+        //          WHERE (p.descripcion LIKE :busqueda OR p.codigo LIKE :busqueda OR p.idproducto LIKE :busqueda)
+        //          ORDER BY p.idproducto ASC",
+        //         array(':busqueda' => '%' . $data . '%')
+        //     );
         // }
         // if ($result['error'] == '00000') {
         //     return array("data" =>  $result['data'], "rows" => $result['rows'], "error" => 0, "msg" => "Se encontro resultado");
@@ -720,7 +760,20 @@ class productModel
     public static function getAllProduct()
     {
         $con = new conexion();
-        $result = $con->SPCALL("CALL getAllProduct()");
+        // SP sp_getAllProduct migrado a codigo PHP.
+        // Antes este metodo invocaba un procedimiento inexistente (error 1305)
+        // y SPCALL devolvia la excepcion PDO, por lo que terminaba en error
+        // fatal. Se usa el cuerpo de sp_getAllProduct, que es el unico que
+        // lista todos los productos (sin filtro de estado).
+        $result = $con->SQND_PARAMS(
+            "SELECT p.*, c.descripcion AS categoria,p.estilo, t.talla AS talla
+             FROM producto AS p
+             INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+             LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
+             INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+             ORDER BY p.idproducto ASC",
+            array()
+        );
         if ($result['error'] == '00000') {
             return array("data" =>  $result['data'], "rows" => $result['rows'], "error" => 0, "msg" => "Registros cargados correctamente");
         } else if ($result['error'] !== '00000') {
@@ -780,8 +833,7 @@ class productModel
     public static function updateProduct($datos)
     {
         $con = new conexion();
-        $setData = ',,,,,,,,,,,,,,,';
-        // $newSql = "CALL sp_updateProduct($setData)";
+        // SP sp_updateProduct migrado a codigo PHP
 
         $sql = "UPDATE producto AS p
                 SET p.descripcion = :descripcion, p.marca = :marca, p.estilo = :estilo, p.idcategoria = :categoria, p.idtalla = :talla,
@@ -798,8 +850,13 @@ class productModel
     public static function saveProductPrice($datos)
     {
         $con = new conexion();
-        $setData = ':id,:costo,:venta,:unitario,:sugerido';
-        $sql = "CALL sp_updatePriceProduct($setData)";
+        // SP sp_updatePriceProduct migrado a codigo PHP
+        // El trigger producto_BEFORE_UPDATE sigue aplicando: es un trigger de
+        // tabla, no del procedimiento, asi que el permiso "modificar_precio"
+        // se sigue validando con SIGNAL SQLSTATE 'ER001'.
+        $sql = "UPDATE producto AS p
+                SET p.precio_costo = :costo, p.precio_venta = :venta, p.precio_unitario = :unitario, p.precio_sugerido = :sugerido
+                WHERE p.idproducto = :id";
 
         return $con->SPCALLNR($sql, $datos);
     }
@@ -843,8 +900,8 @@ class productModel
     public static function updateMinStock($datos)
     {
         $con = new conexion();
-        $setData = ':id,:MinStock';
-        $sql = "CALL sp_updateMinStockProduct($setData)";
+        // SP sp_updateMinStockProduct migrado a codigo PHP
+        $sql = "UPDATE producto AS p SET p.min_stock = :MinStock WHERE p.idproducto = :id";
         return $con->SPCALLNR($sql, $datos);
     }
     /**
@@ -855,7 +912,13 @@ class productModel
     public static function getFactorProductById($datos)
     {
         $con = new conexion();
-        $sql = "CALL sp_getFactorProduct(:id)";
+        // SP sp_getFactorProduct migrado a codigo PHP
+        $sql = "SELECT cp.factor
+                FROM categoria_precios AS cp
+                WHERE cp.idCategoriaPrecio = (
+                    SELECT categoriaPrecio
+                    FROM producto AS p
+                    WHERE p.idproducto = :id)";
         return $con->SPCALLR($sql, $datos);
     }
     /**

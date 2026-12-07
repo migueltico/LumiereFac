@@ -41,7 +41,10 @@ class clientesModel
     public static function getClienteById($id)
     {
         $con = new conexion();
-        return $con->SPCALLR("CALL sp_getClienteById(:id)", $id);
+        // SP sp_getClienteById migrado a codigo PHP
+        // SELECT * FROM cliente WHERE idcliente = param1;
+        $idCliente = is_array($id) ? (int) ($id[':id'] ?? 0) : (int) $id;
+        return $con->SRQ('SELECT * FROM cliente WHERE idcliente = :id', array(':id' => $idCliente));
     }
     /**
      * Inserta un nuevo cliente
@@ -59,7 +62,14 @@ class clientesModel
     public static function updateClienteById($datos)
     {
         $con = new conexion();
-        return $con->SPCALLNR("CALL sp_updateClienteById(:nombre, :cedula, :telefono, :direccion, :email, :id, :idcliente)", $datos);
+        // SP sp_updateClienteById migrado a codigo PHP
+        // UPDATE cliente AS c SET c.nombre = param1, c.cedula = param2, c.telefono = param3,
+        //   c.direccion = param4, c.email = param5, c.modificado_por = param6 WHERE c.idcliente = param7;
+        $sql = "UPDATE cliente AS c
+                SET c.nombre = :nombre, c.cedula = :cedula, c.telefono = :telefono,
+                    c.direccion = :direccion, c.email = :email, c.modificado_por = :id
+                WHERE c.idcliente = :idcliente";
+        return $con->SPCALLNR($sql, $datos);
     }
     /**
      * obtiene todos los productos segun el resultado
@@ -80,9 +90,17 @@ class clientesModel
         $totalRows = (int) ($total['data']['cantidad'] ?? 0);
         $paginacion = help::paginacion($totalRows, 12, (int) $nowPage);
         $init = (int) $paginacion['InitLimit'];
+        // SP sp_searchClient migrado a codigo PHP
+        // SELECT c.nombre ,c.cedula, c.email, c.idcliente, c.telefono FROM cliente AS c
+        //   WHERE (c.nombre LIKE param1 OR c.cedula LIKE param1) AND c.estado = 1
+        //   ORDER BY c.idcliente ASC LIMIT param2, param3;
+        // LIMIT no admite placeholders en MySQL 8.4: se interpola el offset ya validado como int.
         $result = $con->SQND_PARAMS(
-            "CALL sp_searchClient(:busqueda, :inicio, 12)",
-            array(':busqueda' => $busqueda, ':inicio' => $init)
+            "SELECT c.nombre ,c.cedula, c.email, c.idcliente, c.telefono
+             FROM cliente AS c
+             WHERE (c.nombre LIKE :busqueda OR c.cedula LIKE :busqueda) AND c.estado = 1
+             ORDER BY c.idcliente ASC LIMIT " . (int) $init . ", 12",
+            array(':busqueda' => $busqueda)
         );
 
         if ($result['error'] == '00000'  &&  $result['rows'] > 0) {

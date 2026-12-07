@@ -96,7 +96,12 @@ class usuariosModel
     public static function setUsers($datos)
     {
         $con = new conexion();
-        return $con->SPCALLNR("CALL sp_insertUser(:usuario,:email,:nombre,:telefono,:direccion,:estado,:rol,:identificador)", $datos);
+        // SP sp_insertUser migrado a codigo PHP
+        // INSERT INTO usuario (usuario,email,nombre,telefono,direccion,estado,rol,identificador)
+        // VALUE(_usuario,_email,_nombre,_telefono,_direccion,_estado,_rol,_identificador);
+        $sql = "INSERT INTO usuario (usuario,email,nombre,telefono,direccion,estado,rol,identificador)
+                VALUES (:usuario, :email, :nombre, :telefono, :direccion, :estado, :rol, :identificador)";
+        return $con->SPCALLNR($sql, $datos);
     }
     public static function editUser($datos)
     {

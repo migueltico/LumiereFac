@@ -102,7 +102,41 @@ class estadisticasModel
     public static function rxfacDia($init, $end)
     {
         $con = new conexion();
-        $return = $con->SPCALL("CALL sp_reporteDiario('$init', '$end')");
+        // SP sp_reporteDiario migrado a codigo PHP
+        // El SP armaba una tabla temporal con las facturas y los recibos del
+        // periodo y la agrupaba por fecha. El mismo resultado sale de un
+        // UNION ALL sobre una tabla derivada, sin crear ni borrar tablas.
+        $return = $con->SQND_PARAMS(
+            "SELECT SUM(t.efectivo) AS total_efectivo,
+                    SUM(t.tarjeta + COALESCE(t.multipago_total,0)) AS total_tarjeta,
+                    SUM(t.transferencia) AS total_transferencia,
+                    SUM(t.sinpe) AS total_sinpe,
+                    SUM(COALESCE(t.multipago_total,0)) AS total_multipago,
+                    (SUM(t.efectivo) + SUM(t.tarjeta + COALESCE(t.multipago_total,0))
+                        + SUM(t.transferencia) + SUM(t.sinpe)) AS total_diario,
+                    t.fecha, COUNT(t.fecha) AS cantidad
+             FROM (
+                 SELECT CAST(f.monto_efectivo AS DECIMAL(10,2)) AS efectivo,
+                        CAST(f.monto_tarjeta AS DECIMAL(10,2)) AS tarjeta,
+                        CAST(f.monto_transferencia AS DECIMAL(10,2)) AS transferencia,
+                        CAST(f.monto_sinpe AS DECIMAL(10,2)) AS sinpe,
+                        CAST(COALESCE(f.multipago_total,0) AS DECIMAL(10,2)) AS multipago_total,
+                        f.formatDate AS fecha
+                 FROM facturas AS f
+                 WHERE f.formatDate BETWEEN :inicio AND :fin AND f.estado <> 2
+                 UNION ALL
+                 SELECT CAST(r.monto_efectivo AS DECIMAL(10,2)),
+                        CAST(r.monto_tarjeta AS DECIMAL(10,2)),
+                        CAST(r.monto_transferencia AS DECIMAL(10,2)),
+                        CAST(r.monto_sinpe AS DECIMAL(10,2)),
+                        CAST(COALESCE(r.multipago_total,0) AS DECIMAL(10,2)), r.fechaFormat
+                 FROM recibos AS r
+                 WHERE r.fechaFormat BETWEEN :inicio AND :fin
+                   AND r.idfactura IN (SELECT continuo FROM facturas WHERE estado <> 2)
+             ) t
+             GROUP BY t.fecha",
+            array(':inicio' => (string) $init, ':fin' => (string) $end)
+        );
         return $return;
     }
 }

@@ -1,0 +1,26 @@
+# Tareas programadas de Lumiere
+#
+# Estas tareas reemplazan a los EVENT de MySQL, que nunca se ejecutaron
+# (LAST_EXECUTED IS NULL) y que ademas no se recuperan si el servidor estuvo
+# caido. El contenedor web es el que tiene el codigo PHP y la conexion a la
+# base, por eso el cron corre en el host y entra por docker exec.
+#
+# Instalar en el host con:  crontab -e   (o escribir en /etc/cron.d/lumiere)
+#
+# Zona horaria: el contenedor y el host usan America/Costa_Rica (UTC-6).
+# Los horarios de abajo son hora local de Costa Rica, como los que usaba
+# el event_scheduler de MySQL (que corria en UTC).
+#
+# ----------------------------------------------------------------------
+# Desactivar productos con meses en stock cero (antes: EVENT Disable_Products)
+#   El SP original corria a las 08:00 UTC = 02:00 hora local.
+0 2 * * * root docker exec lumiere_alajuela php /var/www/html/tools/tareas_programadas.php inactivar_productos >> /var/log/lumiere-tareas.log 2>&1
+#
+# Marcar facturas pendientes antiguas como inconclusas
+#   (antes: EVENT Mark_Pending_Inconclusos, corria 08:10 UTC = 02:10 local)
+10 2 * * * root docker exec lumiere_alajuela php /var/www/html/tools/tareas_programadas.php marcar_inconclusos >> /var/log/lumiere-tareas.log 2>&1
+#
+# Archivar el historial de log con mas de 365 dias
+#   (antes: EVENT ev_historial_retencion, mensual el dia 5)
+#   El dia 5 a las 03:00 hora local = 09:00 UTC.
+0 3 5 * * root docker exec lumiere_alajuela php /var/www/html/tools/tareas_programadas.php archivar_historial >> /var/log/lumiere-tareas.log 2>&1

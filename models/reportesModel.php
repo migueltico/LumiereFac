@@ -18,8 +18,39 @@ class reportesModel
     public static function rxfacDia($init, $end)
     {
         $con = new conexion();
+        // SP sp_reporteDiario migrado a codigo PHP
+        // Antes armaba una tabla temporal con las facturas y los recibos del
+        // periodo y la agrupaba por fecha. El mismo resultado sale de un
+        // UNION ALL sobre una tabla derivada, sin crear ni borrar tablas.
         return $con->SQND_PARAMS(
-            "CALL sp_reporteDiario(:inicio, :fin)",
+            "SELECT SUM(t.efectivo) AS total_efectivo,
+                    SUM(t.tarjeta + COALESCE(t.multipago_total,0)) AS total_tarjeta,
+                    SUM(t.transferencia) AS total_transferencia,
+                    SUM(t.sinpe) AS total_sinpe,
+                    SUM(COALESCE(t.multipago_total,0)) AS total_multipago,
+                    (SUM(t.efectivo) + SUM(t.tarjeta + COALESCE(t.multipago_total,0))
+                        + SUM(t.transferencia) + SUM(t.sinpe)) AS total_diario,
+                    t.fecha, COUNT(t.fecha) AS cantidad
+             FROM (
+                 SELECT CAST(f.monto_efectivo AS DECIMAL(10,2)) AS efectivo,
+                        CAST(f.monto_tarjeta AS DECIMAL(10,2)) AS tarjeta,
+                        CAST(f.monto_transferencia AS DECIMAL(10,2)) AS transferencia,
+                        CAST(f.monto_sinpe AS DECIMAL(10,2)) AS sinpe,
+                        CAST(COALESCE(f.multipago_total,0) AS DECIMAL(10,2)) AS multipago_total,
+                        f.formatDate AS fecha
+                 FROM facturas AS f
+                 WHERE f.formatDate BETWEEN :inicio AND :fin AND f.estado <> 2
+                 UNION ALL
+                 SELECT CAST(r.monto_efectivo AS DECIMAL(10,2)),
+                        CAST(r.monto_tarjeta AS DECIMAL(10,2)),
+                        CAST(r.monto_transferencia AS DECIMAL(10,2)),
+                        CAST(r.monto_sinpe AS DECIMAL(10,2)),
+                        CAST(COALESCE(r.multipago_total,0) AS DECIMAL(10,2)), r.fechaFormat
+                 FROM recibos AS r
+                 WHERE r.fechaFormat BETWEEN :inicio AND :fin
+                   AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)
+             ) t
+             GROUP BY t.fecha",
             array(':inicio' => (string) $init, ':fin' => (string) $end)
         );
     }
@@ -55,8 +86,51 @@ class reportesModel
     public static function rxfacDiaDetalle($init, $end)
     {
         $con = new conexion();
+        // SP sp_reporteDiarioDetallado migrado a codigo PHP
+        // Antes armaba una tabla temporal de 24 columnas con las facturas y los
+        // recibos del periodo. Aqui se arma la misma tabla como derivada.
         return $con->SQND_PARAMS(
-            "CALL sp_reporteDiarioDetallado(:inicio, :fin)",
+            "SELECT t.* FROM (
+                 SELECT f.consecutivo AS docNum, NULL AS docRef,
+                        CAST(f.monto_efectivo AS DECIMAL(10,2)) AS efectivo,
+                        CAST(f.monto_tarjeta AS DECIMAL(10,2)) AS tarjeta,
+                        CAST(f.monto_transferencia AS DECIMAL(10,2)) AS transferencia,
+                        CAST(f.monto_sinpe AS DECIMAL(10,2)) AS sinpe,
+                        CAST(COALESCE(f.multipago_total,0) AS DECIMAL(10,2)) AS multipago_total,
+                        f.referencia_transferencia AS referencia_t, f.referencia_sinpe AS referencia_s,
+                        f.banco_transferencia AS banco,
+                        CAST(f.descuento AS DECIMAL(10,2)) AS descuento,
+                        CAST(f.impuesto AS DECIMAL(10,2)) AS impuesto,
+                        CAST(f.monto_efectivo + f.monto_tarjeta + f.monto_transferencia + f.monto_sinpe AS DECIMAL(10,2)) AS total,
+                        (CASE
+                            WHEN f.tipo = 1 THEN 'Compra'
+                            WHEN f.tipo = 2 THEN 'Envio'
+                            WHEN f.tipo = 3 THEN 'Apartado'
+                         END) AS tipoDoc,
+                        'FAC' AS doc, f.efectivo AS t_efectivo, f.tarjeta AS t_tarjeta,
+                        f.transferencia AS t_transferencia, f.sinpe AS t_sinpe, f.idcaja AS caja,
+                        f.formatDate AS fecha, f.fecha AS fechaTime,
+                        f.numero_tarjeta AS n_tarjeta, f.multipago_string AS n_tarjeta_multi
+                 FROM facturas AS f
+                 WHERE f.formatDate BETWEEN :inicio AND :fin AND f.estado <> 2
+                 UNION ALL
+                 SELECT r.idrecibo, r.idfactura,
+                        CAST(r.monto_efectivo AS DECIMAL(10,2)),
+                        CAST(r.monto_tarjeta AS DECIMAL(10,2)),
+                        CAST(r.monto_transferencia AS DECIMAL(10,2)),
+                        CAST(r.monto_sinpe AS DECIMAL(10,2)),
+                        CAST(COALESCE(r.multipago_total,0) AS DECIMAL(10,2)),
+                        r.referencia_transferencia, r.referencia_sinpe, r.banco_transferencia,
+                        CAST(0 AS DECIMAL(10,2)), CAST(0 AS DECIMAL(10,2)),
+                        CAST(r.monto_efectivo + r.monto_tarjeta + r.monto_transferencia + r.monto_sinpe AS DECIMAL(10,2)),
+                        'Abono', 'RECIBO',
+                        r.efectivo, r.tarjeta, r.transferencia, r.sinpe, r.idcaja,
+                        r.fechaFormat, r.fecha, r.numero_tarjeta, r.multipago_string
+                 FROM recibos AS r
+                 WHERE r.fechaFormat BETWEEN :inicio AND :fin
+                   AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)
+             ) t
+             ORDER BY t.fechaTime DESC",
             array(':inicio' => (string) $init, ':fin' => (string) $end)
         );
     }
@@ -66,8 +140,56 @@ class reportesModel
     public static function rxfacDiaDetalleMetodoPago($init, $end, $metodo)
     {
         $con = new conexion();
+        // SP sp_reporteFacturaDetallada_por_metodo_pago migrado a codigo PHP
+        // Antes armaba una tabla temporal y luego la filtraba por metodo de pago
+        // en el propio SELECT. Aqui el filtro viaja en el WHERE de cada parte.
         return $con->SQND_PARAMS(
-            "CALL sp_reporteFacturaDetallada_por_metodo_pago(:inicio, :fin, :metodo)",
+            "SELECT t.* FROM (
+                 SELECT f.consecutivo AS docNum,
+                        CAST(f.monto_efectivo AS DECIMAL(10,2)) AS efectivo,
+                        CAST(f.monto_tarjeta + COALESCE(f.multipago_total,0) AS DECIMAL(10,2)) AS tarjeta,
+                        CAST(f.monto_transferencia AS DECIMAL(10,2)) AS transferencia,
+                        CAST(f.monto_sinpe AS DECIMAL(10,2)) AS sinpe,
+                        CAST(f.monto_efectivo + f.monto_tarjeta + COALESCE(f.multipago_total,0)
+                            + f.monto_transferencia + f.monto_sinpe AS DECIMAL(10,2)) AS total,
+                        (CASE
+                            WHEN f.tipo = 1 THEN 'Compra'
+                            WHEN f.tipo = 2 THEN 'Envio'
+                            WHEN f.tipo = 3 THEN 'Apartado'
+                         END) AS tipoDoc,
+                        'FAC' AS doc, f.efectivo AS t_efectivo, f.tarjeta AS t_tarjeta,
+                        f.transferencia AS t_transferencia, f.sinpe AS t_sinpe, f.idcaja AS caja,
+                        f.formatDate AS fecha, f.fecha AS fechaTime
+                 FROM facturas AS f
+                 WHERE f.formatDate BETWEEN :inicio AND :fin AND f.estado <> 2
+                   AND (CASE
+                        WHEN :metodo = 1 THEN f.efectivo = 1
+                        WHEN :metodo = 2 THEN f.tarjeta = 1
+                        WHEN :metodo = 3 THEN f.transferencia = 1
+                        WHEN :metodo = 4 THEN f.sinpe = 1
+                     END)
+                 UNION ALL
+                 SELECT r.idrecibo,
+                        CAST(r.monto_efectivo AS DECIMAL(10,2)),
+                        CAST(r.monto_tarjeta + COALESCE(r.multipago_total,0) AS DECIMAL(10,2)),
+                        CAST(r.monto_transferencia AS DECIMAL(10,2)),
+                        CAST(r.monto_sinpe AS DECIMAL(10,2)),
+                        CAST(r.monto_efectivo + r.monto_tarjeta + COALESCE(r.multipago_total,0)
+                            + r.monto_transferencia + r.monto_sinpe AS DECIMAL(10,2)),
+                        'Abono', 'RECIBO',
+                        r.efectivo, r.tarjeta, r.transferencia, r.sinpe, r.idcaja,
+                        r.fechaFormat, r.fecha
+                 FROM recibos AS r
+                 WHERE r.fechaFormat BETWEEN :inicio AND :fin
+                   AND r.idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)
+                   AND (CASE
+                        WHEN :metodo = 1 THEN r.efectivo = 1
+                        WHEN :metodo = 2 THEN r.tarjeta = 1
+                        WHEN :metodo = 3 THEN r.transferencia = 1
+                        WHEN :metodo = 4 THEN r.sinpe = 1
+                     END)
+             ) t
+             ORDER BY t.fecha DESC",
             array(':inicio' => (string) $init, ':fin' => (string) $end, ':metodo' => (int) $metodo)
         );
     }

@@ -33,12 +33,26 @@ class sucursalModel
     public static function setSucursal($sucursal)
     {
         $con = new conexion();
-        return $con->SPCALLR("CALL InsertSucursal(:sucursal, :ubicacion, :tel, :creado_por, :modificado_por)", $sucursal);
+        // SP InsertSucursal migrado a codigo PHP
+        // INSERT INTO sucursal (descripcion, ubicacion, telefono, creado_por, modificado_por)
+        // VALUES(param1,param2,param3,param4,param5);
+        $sql = "INSERT INTO sucursal (descripcion, ubicacion, telefono, creado_por, modificado_por)
+                VALUES (:sucursal, :ubicacion, :tel, :creado_por, :modificado_por)";
+        return $con->SPCALLR($sql, $sucursal);
     }
     public static function updateSucursal($sucursal)
     {
         $con = new conexion();
-        return $con->SPCALLR("CALL updateSucursal(:sucursal, :ubicacion, :tel, :modificado_por, :idsucursal)", $sucursal);
+        // El SP updateSucursal NO existe en la base (error 1305: PROCEDURE maindb.updateSucursal
+        // does not exist), por lo que esta ruta devolvia error 500. Se implementa aqui el
+        // UPDATE equivalente al patron de sp_updateClienteById / sp_updateCategoria:
+        // los mismos campos que inserta InsertSucursal (descripcion, ubicacion, telefono)
+        // mas modificado_por, filtrando por la clave primaria idsucursal.
+        $sql = "UPDATE sucursal AS s
+                SET s.descripcion = :sucursal, s.ubicacion = :ubicacion, s.telefono = :tel,
+                    s.modificado_por = :modificado_por
+                WHERE s.idsucursal = :idsucursal";
+        return $con->SPCALLR($sql, $sucursal);
     }
     public static function getSucursalById($id)
     {

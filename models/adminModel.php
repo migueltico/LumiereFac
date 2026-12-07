@@ -2,7 +2,6 @@
 
 namespace models;
 
-use config\helper as h;
 use config\conexion;
 
 class adminModel
@@ -46,13 +45,69 @@ class adminModel
     public static function setGastos($datos)
     {
         $con = new conexion();
-        return $con->SQ('CALL sp_addGastos(:gastos,:total,:iduser)', $datos);
+        // SP sp_addGastos migrado a codigo PHP
+        return $con->SQ(
+            "INSERT INTO gastos (idgastos, gastos, total, modificado_por) VALUES (1, :gastos, :total, :iduser)
+             ON DUPLICATE KEY UPDATE gastos = :gastos, total = :total, modificado_por = :iduser",
+            $datos
+        );
     }
+
+    /**
+     * Arma los parametros de la informacion general.
+     *
+     * El SP sp_addGeneralInfo recibia once valores por posicion (Param1..Param11)
+     * en el orden en que el formulario los envia. Aqui cada valor viaja con el
+     * nombre de su columna y, si falta la clave del formulario, se toma de la
+     * posicion equivalente para no perder ningun dato.
+     *
+     * @param array $datos
+     * @return array
+     */
+    private static function parametrosGeneralInfo($datos)
+    {
+        $columnas = array(
+            ':sucursal'          => 'nombre_local',
+            ':razon'             => 'razon_social',
+            ':juridica'          => 'cedula_juridica',
+            ':telefono'          => 'telefono',
+            ':direccion'         => 'direccion',
+            ':mail_info'         => 'correo_info',
+            ':mail_ventas'       => 'correo_venta',
+            ':msj_footer'        => 'mensaje_footer_fac',
+            ':msj_info'          => 'mensaje_restricciones',
+            ':logo'              => 'url_logo',
+            ':idclienteGenerico' => 'idclienteGenerico',
+        );
+        $posicion = array_keys($datos);
+        $params = array();
+        $indice = 0;
+        foreach ($columnas as $clave => $columna) {
+            if (array_key_exists($clave, $datos)) {
+                $params[':' . $columna] = $datos[$clave];
+            } elseif (array_key_exists($indice, $posicion)) {
+                $params[':' . $columna] = $datos[$posicion[$indice]];
+            } else {
+                $params[':' . $columna] = null;
+            }
+            $indice++;
+        }
+        return $params;
+    }
+
     public static function addGeneralInfo($datos)
     {
-        $params = h::coverToSqlparams($datos);
         $con = new conexion();
-        return $con->SQ("CALL sp_addGeneralInfo($params)", $datos);
+        // SP sp_addGeneralInfo migrado a codigo PHP
+        return $con->SQ(
+            "INSERT INTO generalinfo (idgeneral, nombre_local, razon_social, cedula_juridica, telefono, direccion, correo_info, correo_venta, mensaje_footer_fac, mensaje_restricciones, url_logo, idclienteGenerico)
+             VALUES (1, :nombre_local, :razon_social, :cedula_juridica, :telefono, :direccion, :correo_info, :correo_venta, :mensaje_footer_fac, :mensaje_restricciones, :url_logo, :idclienteGenerico)
+             ON DUPLICATE KEY UPDATE
+                nombre_local = :nombre_local, razon_social = :razon_social, cedula_juridica = :cedula_juridica, telefono = :telefono,
+                direccion = :direccion, correo_info = :correo_info, correo_venta = :correo_venta, mensaje_footer_fac = :mensaje_footer_fac,
+                mensaje_restricciones = :mensaje_restricciones, url_logo = :url_logo, idclienteGenerico = :idclienteGenerico",
+            self::parametrosGeneralInfo($datos)
+        );
     }
     public static function addnewDescuento($datos)
     {
@@ -94,7 +149,8 @@ class adminModel
     public static function getGeneralInfo()
     {
         $con = new conexion();
-        return $con->SQR_ONEROW("CALL getGeneralInfo()");
+        // SP getGeneralInfo migrado a codigo PHP
+        return $con->SQR_ONEROW('SELECT * FROM generalinfo WHERE generalinfo.idgeneral = 1');
     }
     public static function descuentos()
     {
@@ -104,8 +160,25 @@ class adminModel
     public static function getproduct($codigo)
     {
         $con = new conexion();
+        // SP sp_searchCodeProduct migrado a codigo PHP
+        // SELECT p.*, c.descripcion AS categoria, p.estilo, t.talla AS talla,
+        //        d.iddescuento, d.descripcion AS descuento_descripcion, d.descuento
+        // FROM producto AS p
+        // INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+        // LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
+        // INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+        // LEFT OUTER JOIN descuentos AS d ON p.iddescuento = d.iddescuento
+        // WHERE p.codigo = param1 AND p.estado = 1 ORDER BY p.idproducto ASC;
         $result = $con->SQR_ONEROW_PARAMS(
-            "CALL sp_searchCodeProduct(:codigo)",
+            "SELECT p.*, c.descripcion AS categoria, p.estilo, t.talla AS talla,
+                    d.iddescuento, d.descripcion AS descuento_descripcion, d.descuento
+             FROM producto AS p
+             INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+             LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
+             INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+             LEFT OUTER JOIN descuentos AS d ON p.iddescuento = d.iddescuento
+             WHERE p.codigo = :codigo AND p.estado = 1
+             ORDER BY p.idproducto ASC",
             array(':codigo' => trim((string) $codigo))
         );
 
@@ -184,12 +257,14 @@ class adminModel
         $result = [];
         if ($dbs == null) {
             $con = new conexion();
-            $result = $con->SPCALL('CALL sp_getCategoriaPrecios()');
+            // SP sp_getCategoriaPrecios migrado a codigo PHP
+            $result = $con->SPCALL('SELECT * FROM categoria_precios');
         } else {
             $cat = [];
             foreach ($dbs as $db) {
                 $con = new conexion($db);
-                $codigoResult = $con->SPCALL('CALL sp_getCategoriaPrecios()');
+                // SP sp_getCategoriaPrecios migrado a codigo PHP
+                $codigoResult = $con->SPCALL('SELECT * FROM categoria_precios');
                 $cat["$db"] = $codigoResult;
             }
             $result = $cat;
@@ -199,43 +274,51 @@ class adminModel
     public static function AddCategoriaPrecios($datos)
     {
         $con = new conexion();
-        return $con->SQ('CALL sp_addCategoriasPrecios(:descripcion,:factor,:iduser)', $datos);
+        // SP sp_addCategoriasPrecios migrado a codigo PHP
+        return $con->SQ('INSERT INTO categoria_precios (descripcion, factor, creado_por, modificado_por) VALUES (:descripcion, :factor, :iduser, :iduser)', $datos);
     }
     public static function AddCategoria($datos)
     {
         $con = new conexion();
-        return $con->SQ('CALL sp_addCategorias(:categoria)', $datos);
+        // SP sp_addCategorias migrado a codigo PHP
+        return $con->SQ('INSERT INTO categoria (descripcion) VALUE (:categoria)', $datos);
     }
     public static function AddTalla($datos)
     {
         $con = new conexion();
-        return $con->SQ('CALL sp_addTallas(:descripcion,:talla)', $datos);
+        // SP sp_addTallas migrado a codigo PHP
+        return $con->SQ('INSERT INTO tallas (descripcion, talla) VALUES (:descripcion, :talla)', $datos);
     }
     public static function getCategorias()
     {
         $con = new conexion();
-        return $con->SPCALL('CALL sp_getCategorias()');
+        // SP sp_getCategorias migrado a codigo PHP
+        return $con->SPCALL('SELECT * FROM categoria');
     }
     public static function getTallas()
     {
         $con = new conexion();
-        return $con->SPCALL('CALL sp_getTallas()');
+        // SP sp_getTallas migrado a codigo PHP
+        return $con->SPCALL('SELECT * FROM tallas');
     }
 
     public static function editTallas($datos)
     {
         $con = new conexion();
-        return $con->SQ('CALL sp_updateTalla(:descripcion,:talla,:id)', $datos);
+        // SP sp_updateTalla migrado a codigo PHP
+        return $con->SQ('UPDATE tallas SET descripcion = :descripcion, talla = :talla WHERE idtallas = :id', $datos);
     }
     public static function editCategorias($datos)
     {
         $con = new conexion();
-        return $con->SQ('CALL sp_updateCategoria(:categoria,:id)', $datos);
+        // SP sp_updateCategoria migrado a codigo PHP
+        return $con->SQ('UPDATE categoria SET categoria.descripcion = :categoria WHERE categoria.idcategoria = :id', $datos);
     }
     public static function EditCategoriaPrecios($datos)
     {
         $con = new conexion();
-        return $con->SQ('CALL sp_EditCategoriasPrecios(:descripcion,:factor,:iduser,:id)', $datos);
+        // SP sp_EditCategoriasPrecios migrado a codigo PHP
+        return $con->SQ('UPDATE categoria_precios AS cp SET cp.descripcion = :descripcion, cp.factor = :factor, cp.modificado_por = :iduser WHERE cp.idCategoriaPrecio = :id', $datos);
     }
     public static function DeleteCategoriaPrecios($datos)
     {
