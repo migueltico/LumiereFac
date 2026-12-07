@@ -7744,3 +7744,32 @@ small { font-size: 12px; }
         padding-right: 0 !important;
     }
 }
+
+/* Buscador de etiquetas: el icono se centra respecto al campo de texto.
+   El boton puede bajar a otra fila en pantallas chicas; el icono debe seguir
+   alineado con el input. */
+.labels-search-field {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.labels-search-field > i {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8a9aab;
+    font-size: 13px;
+    pointer-events: none;
+}
+.labels-search-field input {
+    width: 100%;
+    height: 38px;
+    padding-left: 34px;
+    border-color: #d7e3ec;
+    font-size: 14px;
+}
+.labels-search-box > i { display: none; }
+@media (max-width: 768px) {
+    .labels-search-field input { height: 40px; }
+}

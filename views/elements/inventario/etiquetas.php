@@ -18,8 +18,10 @@
             </div>
             <div class="labels-card-body">
                 <div class="labels-search-box">
-                    <i class="bi bi-search"></i>
-                    <input type="text" id="labelProductSearch" autocomplete="off" class="form-control" placeholder="Ej. blusa, código o marca">
+                    <div class="labels-search-field">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="labelProductSearch" autocomplete="off" class="form-control" placeholder="Ej. blusa, código o marca">
+                    </div>
                     <button type="button" class="btn btn-primary" id="labelProductSearchBtn">Buscar</button>
                 </div>
                 <div id="labelProductResults" class="labels-results">
