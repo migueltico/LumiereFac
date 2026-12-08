@@ -7,10 +7,11 @@ use config\route;
 route::middleware(['loginMiddleware@updateSession', 'permissionMiddleware@section'], function () {
     route::post('/change-password/:db/user/:user', 'loginController@changePasswordUser');
     route::post('/makeBackupDB', 'adminController@makeBackupDB');
-    route::get('/login', 'loginController@index', ['loginMiddleware@auth']);
-    // La raiz la sirve la tienda, en su propio contenedor. Si se llega al
-    // sistema de facturacion por la raiz, se va a su login.
+    // El login vive en la raiz (asi el sistema se entra por el puerto 82
+    // como siempre) y tambien en /login, que es la ruta a la que apunta
+    // Nginx cuando el sistema se pide por el puerto 80.
     route::get('/', 'loginController@index', ['loginMiddleware@auth']);
+    route::get('/login', 'loginController@index', ['loginMiddleware@auth']);
     route::post('/updateTotalFacturadoCajas', 'facturacionController@updateTotalFacturadoCajas');
     //+++++++++++ LOGIN +++++++++++//
     route::post('/validateauth', 'loginController@validar');

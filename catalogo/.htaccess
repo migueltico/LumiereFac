@@ -1,15 +1,13 @@
 # Catalogo de la tienda.
 #
-# Los assets se sirven desde public/ con las mismas rutas que usa el sistema
-# (/css, /js, /img). Todo lo demas lo resuelve el punto de entrada.
+# El catalogo se sirve bajo el prefijo /tienda: sus assets conviven con los
+# del sistema de facturacion y necesitan rutas propias.
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Assets estaticos: se sirven directo, sin pasar por PHP.
-    RewriteRule ^css/(.*)$ /public/css/$1 [L]
-    RewriteRule ^js/(.*)$ /public/js/$1 [L]
-    RewriteRule ^img/(.*)$ /public/img/$1 [L]
+    # Assets de la tienda: se sirven desde public/.
+    RewriteRule ^tienda/(css|js|img)/(.*)$ /public/$1/$2 [L]
 
     # Todo lo demas lo resuelve el punto de entrada.
     RewriteCond %{REQUEST_FILENAME} !-f
