@@ -7,6 +7,9 @@ use config\route;
 route::middleware(['loginMiddleware@updateSession', 'permissionMiddleware@section'], function () {
     route::post('/change-password/:db/user/:user', 'loginController@changePasswordUser');
     route::post('/makeBackupDB', 'adminController@makeBackupDB');
+    route::get('/login', 'loginController@index', ['loginMiddleware@auth']);
+    // La raiz la sirve la tienda, en su propio contenedor. Si se llega al
+    // sistema de facturacion por la raiz, se va a su login.
     route::get('/', 'loginController@index', ['loginMiddleware@auth']);
     route::post('/updateTotalFacturadoCajas', 'facturacionController@updateTotalFacturadoCajas');
     //+++++++++++ LOGIN +++++++++++//
@@ -252,6 +255,17 @@ route::post('/consulta-cuenta', 'facturacionController@consultaCuenta');
 //         route::get('/tienda/producto2/:id', 'indexController@index', ['login@prueba', 'login@token']);
 //     });
 // });
+//+++++++++++ TIENDA (catalogo publico) +++++++++++//
+// El catalogo lo sirve su propio contenedor: Nginx manda la raiz del dominio
+// ahi. El sistema de facturacion solo expone la API del catalogo.
+
+//+++++++++++ API DEL CATALOGO PARA LA TIENDA +++++++++++//
+// El front (contenedor de la tienda) pide el catalogo por API y lo cachea.
+route::get('/api/tienda/catalogo', 'tiendaController@catalogoApi');
+route::post('/api/tienda/catalogo', 'tiendaController@catalogoApi');
+route::post('/api/tienda/invalido', 'tiendaController@invalidarCache');
+route::post('/api/tienda/catalogo/guardar', 'tiendaController@guardarCatalogo');
+
 // route::middleware(['loginMiddleware@validate_login', 'loginMiddleware@token'], function () {
 //     route::get('/', 'indexController@index', ['loginMiddleware@prueba', 'loginMiddleware@prueba']);
 //     route::get('/contact', 'indexController@index');

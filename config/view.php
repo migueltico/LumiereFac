@@ -9,7 +9,7 @@ class view
      * sobrescriba variables internas del render (por ejemplo template_url)
      * y no extrae claves reservadas.
      */
-    private static function variablesDeVista(array $parameters = null): array
+    private static function variablesDeVista(?array $parameters = null): array
     {
         $parameters = is_array($parameters) ? $parameters : array();
         $reservadas = array('template_url', 'get', 'post', 'parameters', 'variables', 'this', 'view_name');
@@ -73,25 +73,25 @@ class view
      * @param mixed array $parameters
      * @return void
      */
-    public static function render(String $template_url, array $parameters = null)
+    public static function render(String $template_url, ?array $parameters = null)
     {
         extract(self::variablesDeVista($parameters), EXTR_SKIP);
         require_once self::resolveView('', $template_url);
     }
 
-    public static function renderError(String $template_url, array $parameters = null)
+    public static function renderError(String $template_url, ?array $parameters = null)
     {
         extract(self::variablesDeVista($parameters), EXTR_SKIP);
         require_once self::resolveView('errors', $template_url);
     }
 
-    public static function renderElement(String $template_url, array $parameters = null)
+    public static function renderElement(String $template_url, ?array $parameters = null)
     {
         extract(self::variablesDeVista($parameters), EXTR_SKIP);
         require_once self::resolveView('elements', $template_url);
     }
 
-    public static function renderElementReturn(String $template_url, array $parameters = null)
+    public static function renderElementReturn(String $template_url, ?array $parameters = null)
     {
         extract(self::variablesDeVista($parameters), EXTR_SKIP);
         ob_start();

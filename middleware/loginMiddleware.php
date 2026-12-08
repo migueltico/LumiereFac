@@ -16,12 +16,15 @@ class loginMiddleware
         if ($url === '') $url = '/';
 
         if (!isset($_SESSION['id'])) {
-            if ($url !== "/") {
-                h::redirect("/");
+            // Sin sesion solo se muestra la pantalla de login. La raiz es la
+            // tienda, que es publica y no necesita sesion.
+            if ($url !== "/login") {
+                h::redirect("/login");
             }
             return ["return" => true, "send_json_error" => false, "send_msg" => false, "msg" => ""];
         } else {
-            if ($url == "/") {
+            // Con sesion, el login ya no se muestra: se va al sistema.
+            if ($url == "/login") {
                 h::redirect("/dashboard");
             }
             return ["return" => true, "send_json_error" => false, "send_msg" => false, "msg" => ""];
@@ -33,7 +36,7 @@ class loginMiddleware
         $ruta = '/' . trim((string) $ruta, '/');
         if ($ruta === '//') $ruta = '/';
 
-        $rutasPublicas = array('/', '/validateauth', '/logout', '/setPassword', '/verIdentificador');
+        $rutasPublicas = array('/', '/login', '/tienda', '/tienda/blog', '/validateauth', '/logout', '/setPassword', '/verIdentificador');
         $esPublica = in_array($ruta, $rutasPublicas, true)
             || strpos($ruta, '/getPassword/') === 0
             || strpos($ruta, '/validateauth/') === 0;
@@ -57,7 +60,7 @@ class loginMiddleware
                 echo json_encode(array('error' => true, 'msg' => 'Sesión expirada. Iniciá sesión nuevamente.'));
                 exit;
             }
-            h::redirect('/');
+            h::redirect('/login');
             exit;
         }
 
@@ -70,7 +73,7 @@ class loginMiddleware
                 echo json_encode(array('error' => true, 'msg' => 'Base de datos de sesión inválida.'));
                 exit;
             }
-            h::redirect('/');
+            h::redirect('/login');
             exit;
         }
 
@@ -86,7 +89,7 @@ class loginMiddleware
                 echo json_encode(array('error' => true, 'msg' => 'La sesión ya no es válida. Iniciá sesión nuevamente.'));
                 exit;
             }
-            h::redirect('/');
+            h::redirect('/login');
             exit;
         }
 

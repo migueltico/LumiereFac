@@ -14,10 +14,11 @@ use Picqer\Barcode\Exceptions\InvalidLengthException;
 
 class TypeCode39 implements TypeInterface
 {
-    protected $extended = false;
-    protected $checksum = false;
+    protected bool $extended = false;
+    protected bool $checksum = false;
 
-    protected $conversionTable = [
+    /** @var array<int|string, string> */
+    protected array $conversionTable = [
         '0' => '111331311',
         '1' => '311311113',
         '2' => '113311113',
@@ -64,13 +65,11 @@ class TypeCode39 implements TypeInterface
         '*' => '131131311',
     ];
 
-    public function getBarcodeData(string $code): Barcode
+    public function getBarcode(string $code): Barcode
     {
         if (strlen(trim($code)) === 0) {
             throw new InvalidLengthException('You should provide a barcode string.');
         }
-
-        $code = strtoupper($code);
 
         if ($this->extended) {
             // extended mode
@@ -99,7 +98,7 @@ class TypeCode39 implements TypeInterface
                 } else {
                     $drawBar = false;
                 }
-                $barWidth = $this->conversionTable[$char][$j];
+                $barWidth = (int)$this->conversionTable[$char][$j];
                 $barcode->addBar(new BarcodeBar($barWidth, 1, $drawBar));
             }
 
@@ -115,10 +114,11 @@ class TypeCode39 implements TypeInterface
      * Encode a string to be used for CODE 39 Extended mode.
      *
      * @param string $code code to represent.
-     * @return bool|string encoded string.
+     * @return string encoded string.
      * @protected
+     * @throws InvalidCharacterException
      */
-    protected function encode_code39_ext($code)
+    protected function encode_code39_ext(string $code): string
     {
         $encode = [
             chr(0) => '%U',
@@ -132,7 +132,7 @@ class TypeCode39 implements TypeInterface
             chr(8) => '$H',
             chr(9) => '$I',
             chr(10) => '$J',
-            chr(11) => '£K',
+            chr(11) => '$K',
             chr(12) => '$L',
             chr(13) => '$M',
             chr(14) => '$N',
@@ -319,13 +319,13 @@ class TypeCode39 implements TypeInterface
             '%'
         ];
 
-        $sum = 0;
-        for ($i = 0; $i < strlen($code); ++$i) {
-            $k = array_keys($chars, $code[$i]);
-            $sum += $k[0];
+        $checksum = 0;
+        for ($index = 0; $index < strlen($code); ++$index) {
+            $charPosition = array_keys($chars, $code[$index]);
+            $checksum += $charPosition[0];
         }
-        $j = ($sum % 43);
+        $checksumIndex = ($checksum % 43);
 
-        return $chars[$j];
+        return $chars[$checksumIndex];
     }
 }

@@ -13,7 +13,8 @@ use Picqer\Barcode\Exceptions\InvalidCharacterException;
 
 class TypeCodabar implements TypeInterface
 {
-    protected $conversionTable = [
+    /** @var array<int|string, string> */
+    protected array $conversionTable = [
         '0' => '11111221',
         '1' => '11112211',
         '2' => '11121121',
@@ -36,7 +37,7 @@ class TypeCodabar implements TypeInterface
         'D' => '11122211'
     ];
 
-    public function getBarcodeData(string $code): Barcode
+    public function getBarcode(string $code): Barcode
     {
         $barcode = new Barcode($code);
 
@@ -54,7 +55,7 @@ class TypeCodabar implements TypeInterface
                 } else {
                     $drawBar = false;
                 }
-                $barWidth = $seq[$j];
+                $barWidth = (int)$seq[$j];
                 $barcode->addBar(new BarcodeBar($barWidth, 1, $drawBar));
             }
         }

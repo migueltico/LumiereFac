@@ -23,7 +23,8 @@ class loginController extends view
         $_SESSION = array();
         session_destroy();
         setcookie("lsd_r", "", time() - 3600, "/", "", false, true);
-        help::redirect("/");
+        // Tras cerrar sesion se vuelve al login: la raiz es la tienda.
+        help::redirect("/login");
     }
     public function getPermisos($var)
     {

@@ -34,7 +34,7 @@ use Picqer\Barcode\Exceptions\BarcodeException;
 
 class TypeIntelligentMailBarcode implements TypeInterface
 {
-    public function getBarcodeData(string $code): Barcode
+    public function getBarcode(string $code): Barcode
     {
         $asc_chr = [
             4,
@@ -314,7 +314,7 @@ class TypeIntelligentMailBarcode implements TypeInterface
         // Conversion of Routing Code
         switch (strlen($routing_code)) {
             case 0:
-                $binary_code = 0;
+                $binary_code = '0';
                 break;
 
             case 5:
@@ -333,9 +333,9 @@ class TypeIntelligentMailBarcode implements TypeInterface
                 throw new BarcodeException('Routing code unknown');
         }
 
-        $binary_code = bcmul($binary_code, 10);
+        $binary_code = bcmul($binary_code, strval(10));
         $binary_code = bcadd($binary_code, $tracking_number[0]);
-        $binary_code = bcmul($binary_code, 5);
+        $binary_code = bcmul($binary_code, strval(5));
         $binary_code = bcadd($binary_code, $tracking_number[1]);
         $binary_code .= substr($tracking_number, 2, 18);
 
@@ -354,17 +354,17 @@ class TypeIntelligentMailBarcode implements TypeInterface
         $fcs = $this->imb_crc11fcs($binary_code_arr);
 
         // exclude first 2 bits from first byte
-        $first_byte = sprintf('%2s', dechex((hexdec($binary_code_arr[0]) << 2) >> 2));
+        $first_byte = sprintf('%2s', dechex(((int)hexdec($binary_code_arr[0]) << 2) >> 2));
         $binary_code_102bit = $first_byte . substr($binary_code, 2);
 
         // convert binary data to codewords
         $codewords = [];
         $data = $this->hex_to_dec($binary_code_102bit);
-        $codewords[0] = bcmod($data, 636) * 2;
-        $data = bcdiv($data, 636);
+        $codewords[0] = bcmod($data, strval(636)) * 2;
+        $data = bcdiv($data, strval(636));
         for ($i = 1; $i < 9; ++$i) {
-            $codewords[$i] = bcmod($data, 1365);
-            $data = bcdiv($data, 1365);
+            $codewords[$i] = bcmod($data, strval(1365));
+            $data = bcdiv($data, strval(1365));
         }
         $codewords[9] = $data;
         if (($fcs >> 10) == 1) {
@@ -378,11 +378,11 @@ class TypeIntelligentMailBarcode implements TypeInterface
         // convert codewords to characters
         $characters = [];
         $bitmask = 512;
-        foreach ($codewords as $k => $val) {
+        foreach ($codewords as $val) {
             if ($val <= 1286) {
-                $chrcode = $table5of13[$val];
+                $chrcode = (int)$table5of13[$val];
             } else {
-                $chrcode = $table2of13[($val - 1287)];
+                $chrcode = (int)$table2of13[($val - 1287)];
             }
             if (($fcs & $bitmask) > 0) {
                 // bitwise invert
@@ -428,7 +428,7 @@ class TypeIntelligentMailBarcode implements TypeInterface
      * Convert large integer number to hexadecimal representation.
      * (requires PHP bcmath extension)
      *
-     * @param $number (string) number to convert specified as a string
+     * @param string $number number to convert specified as a string
      * @return string hexadecimal representation
      */
     protected function dec_to_hex($number)
@@ -440,7 +440,7 @@ class TypeIntelligentMailBarcode implements TypeInterface
         $hex = [];
 
         while ($number > 0) {
-            array_push($hex, strtoupper(dechex(bcmod($number, '16'))));
+            $hex[] = strtoupper(dechex(intval(bcmod(strval($number), '16'))));
             $number = bcdiv($number, '16', 0);
         }
         $hex = array_reverse($hex);
@@ -452,7 +452,7 @@ class TypeIntelligentMailBarcode implements TypeInterface
     /**
      * Intelligent Mail Barcode calculation of Frame Check Sequence
      *
-     * @param $code_arr (string) array of hexadecimal values (13 bytes holding 102 bits right justified).
+     * @param string[] $code_arr array of hexadecimal values (13 bytes holding 102 bits right justified).
      * @return int 11 bit Frame Check Sequence as integer (decimal base)
      * @protected
      */
@@ -492,17 +492,17 @@ class TypeIntelligentMailBarcode implements TypeInterface
      * Convert large hexadecimal number to decimal representation (string).
      * (requires PHP bcmath extension)
      *
-     * @param $hex (string) hexadecimal number to convert specified as a string
+     * @param string $hex hexadecimal number to convert specified as a string
      * @return string hexadecimal representation
      */
     protected function hex_to_dec($hex)
     {
-        $dec = 0;
-        $bitval = 1;
+        $dec = '0';
+        $bitval = '1';
         $len = strlen($hex);
         for ($pos = ($len - 1); $pos >= 0; --$pos) {
-            $dec = bcadd($dec, bcmul(hexdec($hex[$pos]), $bitval));
-            $bitval = bcmul($bitval, 16);
+            $dec = bcadd($dec, bcmul(strval(hexdec($hex[$pos])), strval($bitval)));
+            $bitval = bcmul($bitval, '16');
         }
 
         return $dec;
@@ -514,10 +514,10 @@ class TypeIntelligentMailBarcode implements TypeInterface
      *
      * @param $n (int) is the type of table: 2 for 2of13 table, 5 for 5of13table
      * @param $size (int) size of table (78 for n=2 and 1287 for n=5)
-     * @return array requested table
+     * @return array<int, int> requested table
      * @protected
      */
-    protected function imb_tables($n, $size)
+    protected function imb_tables(int $n, int $size): array
     {
         $table = [];
         $lli = 0; // LUT lower index
@@ -553,7 +553,7 @@ class TypeIntelligentMailBarcode implements TypeInterface
     /**
      * Reverse unsigned short value
      *
-     * @param $num (int) value to reversr
+     * @param int $num value to reverse
      * @return int reversed value
      * @protected
      */

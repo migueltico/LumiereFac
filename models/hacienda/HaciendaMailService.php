@@ -6,7 +6,7 @@ class HaciendaMailService
 {
     private $repo;
 
-    public function __construct(HaciendaRepository $repo = null)
+    public function __construct(?HaciendaRepository $repo = null)
     {
         $this->repo = $repo ?: new HaciendaRepository();
     }

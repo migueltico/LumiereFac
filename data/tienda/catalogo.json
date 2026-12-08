@@ -1,0 +1,177 @@
+{
+  "productos": [
+    {
+      "id": "vestido-blanco",
+      "name": "Vestido midi blanco",
+      "category": "Vestidos",
+      "price": 59,
+      "image": "vestido-blanco.jpg",
+      "width": 900,
+      "height": 1347,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ],
+      "description": "Vestido blanco de manga larga y corte midi."
+    },
+    {
+      "id": "vestido-estampado",
+      "name": "Vestido estampado",
+      "category": "Vestidos",
+      "price": 48,
+      "image": "vestido-azul.jpg",
+      "width": 900,
+      "height": 1350,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ],
+      "description": "Vestido largo con estampado en tonos azules."
+    },
+    {
+      "id": "jeans-rectos",
+      "name": "Jeans rectos",
+      "category": "Denim",
+      "price": 44,
+      "image": "jeans.jpg",
+      "width": 900,
+      "height": 1350,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ],
+      "description": "Vaqueros de corte recto para un look informal."
+    },
+    {
+      "id": "blazer-camel",
+      "name": "Blazer camel",
+      "category": "Chaquetas",
+      "price": 72,
+      "image": "blazer.jpg",
+      "width": 900,
+      "height": 1350,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ],
+      "description": "Blazer en tono camel para combinar con basicos."
+    },
+    {
+      "id": "camisa-rosa",
+      "name": "Camisa fluida rosa",
+      "category": "Tops",
+      "price": 39,
+      "image": "blusa-falda.jpg",
+      "width": 900,
+      "height": 1350,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ],
+      "description": "Camisa ligera rosa de silueta amplia."
+    },
+    {
+      "id": "bolso-beige",
+      "name": "Bolso cruzado beige",
+      "category": "Accesorios",
+      "price": 35,
+      "image": "bolso.jpg",
+      "width": 900,
+      "height": 1350,
+      "sizes": [
+        "Única"
+      ],
+      "description": "Bolso beige de hombro para looks de diario."
+    },
+    {
+      "id": "blusa-blanca",
+      "name": "Blusa manga amplia",
+      "category": "Tops",
+      "price": 42,
+      "image": "blusa-blanca.jpg",
+      "width": 900,
+      "height": 1125,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ],
+      "promotion": {
+        "enabled": true,
+        "percent": 25
+      },
+      "description": "Blusa blanca con mangas de volumen."
+    },
+    {
+      "id": "bolso-blanco",
+      "name": "Bolso de cadena",
+      "category": "Accesorios",
+      "price": 31,
+      "image": "bolso-estudio.jpg",
+      "width": 900,
+      "height": 1329,
+      "sizes": [
+        "Única"
+      ],
+      "promotion": {
+        "enabled": true,
+        "percent": 20
+      },
+      "description": "Bolso blanco pequeno con asa de cadena."
+    }
+  ],
+  "configuracion": {
+    "globalDiscount": {
+      "enabled": true,
+      "percent": 15
+    },
+    "brandCollection": {
+      "enabled": true,
+      "productIds": [
+        "blazer-camel",
+        "camisa-rosa",
+        "jeans-rectos"
+      ]
+    },
+    "campaignBanner": {
+      "enabled": true
+    }
+  },
+  "articulos": [
+    {
+      "slug": "armario-capsula",
+      "title": "Un armario capsula que se adapta a ti",
+      "extracto": "Su utilidad esta en reunir piezas que te gusten y que puedas combinar.",
+      "imagen": "blazer.jpg",
+      "categoria": "Estilo diario",
+      "fecha": "2 de diciembre de 2026"
+    },
+    {
+      "slug": "un-vestido-tres-formas",
+      "title": "Un vestido, tres maneras de llevarlo",
+      "extracto": "Un vestido midi puede cambiar de caracter segun las prendas que lo acompanen.",
+      "imagen": "vestido-blanco.jpg",
+      "categoria": "Ideas para combinar",
+      "fecha": "27 de noviembre de 2026"
+    },
+    {
+      "slug": "accesorios-con-intencion",
+      "title": "Pequenos detalles que cambian un conjunto",
+      "extracto": "Los accesorios pueden darle un tono distinto a prendas que ya conoces.",
+      "imagen": "bolso.jpg",
+      "categoria": "Accesorios",
+      "fecha": "21 de noviembre de 2026"
+    }
+  ]
+}

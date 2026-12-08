@@ -401,7 +401,7 @@ function SetNewUserPassword() {
 		.then((resp) => resp.json())
 		.then((resp) => {
 			if (resp.error === "00000") {
-				location.href = "/";
+				location.href = "/login";
 				return;
 			}
 			Swal.fire({

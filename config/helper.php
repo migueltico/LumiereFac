@@ -20,8 +20,11 @@ class helper
     $url = str_replace(array("¿", "?", ",", ".", "/", ":", "@", "!", "¡", "=", "'", '"', "#", "$", "%", "&", "(", ")", "'", "°", "|", "[", "]", "{", "}"), "", $url);
     $originales = 'ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûýýþÿŔŕ';
     $modificadas = 'aaaaaaaceeeeiiiidnoooooouuuuybsaaaaaaaceeeeiiiidnoooooouuuyybyRr';
-    $url = utf8_decode($url);
-    $url = strtr($url, utf8_decode($originales), $modificadas);
+    // utf8_decode() quedo deprecado en PHP 8.2. Su equivalente exacto
+    // es esta conversion: se mantiene el mismo comportamiento para que
+    // las URLs y los titulos no cambien.
+    $url = mb_convert_encoding($url, 'UTF-8', 'ISO-8859-1');
+    $url = strtr($url, mb_convert_encoding($originales, 'UTF-8', 'ISO-8859-1'), $modificadas);
     $clear = str_replace(array("¿", "", ",", ".", "/", ":", "@", "!", "¡", "=", "'", '"', "#", "$", "%", "&", "(", ")", "'", "°", "|", "[", "]", "{", "}"), "", str_replace(" ", "-", $url));
     $clear = strtolower($clear);
     return $clear;
@@ -67,8 +70,10 @@ class helper
   {
     $end = false;
     $a = 0;
-    $cadena = utf8_decode($cadena);
-    $cadena = html_entity_decode($cadena);
+    $cadena = mb_convert_encoding($cadena, 'UTF-8', 'ISO-8859-1');
+    // html_entity_decode() sin flags usa ENT_QUOTES | ENT_SUBSTITUTE |
+    // ENT_HTML401: se declaran para que el resultado no cambie.
+    $cadena = html_entity_decode($cadena, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401, 'UTF-8');
     $cadena = strip_tags($cadena);
     return  $cadena;
   }

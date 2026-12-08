@@ -7,7 +7,7 @@ class HaciendaService
     private $repo;
     private $config;
 
-    public function __construct(HaciendaRepository $repo = null)
+    public function __construct(?HaciendaRepository $repo = null)
     {
         $this->repo = $repo ?: new HaciendaRepository();
         $this->config = $this->repo->config();

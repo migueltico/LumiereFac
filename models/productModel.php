@@ -786,7 +786,7 @@ class productModel
      *
      * @return void
      */
-    public static function getCategory(array $dbs = null): array
+    public static function getCategory(?array $dbs = null): array
     {
         $result = [];
         if ($dbs == null) {
@@ -808,7 +808,7 @@ class productModel
      *
      * @return void
      */
-    public static function getTallas(array $dbs = null): array
+    public static function getTallas(?array $dbs = null): array
     {
         $result = [];
         if ($dbs == null) {

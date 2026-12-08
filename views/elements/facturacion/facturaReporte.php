@@ -1,16 +1,16 @@
 <?php
-function calcIva(float $precio, int $iva, bool $hasIva, string $defaultReturn = null)
+function calcIva(float $precio, int $iva, bool $hasIva, ?string $defaultReturn = null)
 {
     if (!$hasIva || $iva <= 0) return $defaultReturn == null ? 0 : (float) $defaultReturn;
     return round($precio * ($iva / 100), 2);
 }
-function calcIvaFromTotalAmount(float $total, int $iva, bool $hasIva, float $envio = null)
+function calcIvaFromTotalAmount(float $total, int $iva, bool $hasIva, ?float $envio = null)
 {
     if (!$hasIva || $iva <= 0) return 0;
     $base = $total - (float) $envio;
     return round($base - ($base / (1 + ($iva / 100))), 2);
 }
-function calcPrecioSinIva(float $precio, int $iva, bool $hasIva = true, string $defaultReturn = null)
+function calcPrecioSinIva(float $precio, int $iva, bool $hasIva = true, ?string $defaultReturn = null)
 {
     if (!$hasIva || $iva <= 0) return $precio;
     return round($precio / (1 + ($iva / 100)), 2);

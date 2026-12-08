@@ -117,7 +117,6 @@ class HaciendaClient
             if (preg_match('/^Location:\s*(.+)$/mi', $head, $m)) $location = trim($m[1]);
             $raw = substr($raw, $headerSize);
         }
-        curl_close($curl);
         if ($raw === false) throw new \RuntimeException('Error de conexión con Hacienda: ' . $error);
         return array('status' => $status, 'body' => $raw, 'location' => $location);
     }

@@ -251,7 +251,7 @@ class adminModel
         $con = new conexion();
         return $con->SPCALL("SELECT * FROM descuentos WHERE showFac=1");
     }
-    public static function getCategoriaPrecios(array $dbs = null): array
+    public static function getCategoriaPrecios(?array $dbs = null): array
     {
 
         $result = [];

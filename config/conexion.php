@@ -5,6 +5,13 @@ namespace config;
 use PDO;
 use config\config;
 
+// PHP 8.5 depreco las constantes PDO::MYSQL_ATTR_* a favor de la clase
+// Pdo\Mysql. Se usan las nuevas y, si no existieran, se cae a las viejas.
+if (!defined('PDO_MYSQL_INIT_COMMAND')) {
+    define('PDO_MYSQL_INIT_COMMAND', class_exists('Pdo\\Mysql') ? \Pdo\Mysql::ATTR_INIT_COMMAND : PDO_MYSQL_INIT_COMMAND);
+    define('PDO_MYSQL_BUFFERED_QUERY', class_exists('Pdo\\Mysql') ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY : PDO_MYSQL_BUFFERED_QUERY);
+}
+
 class conexion
 {
 
@@ -38,8 +45,8 @@ class conexion
 					array(
 						PDO::ATTR_PERSISTENT => false,
 						PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-						PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES 'utf8mb4' COLLATE 'utf8mb4_0900_ai_ci'",
-						PDO::MYSQL_ATTR_USE_BUFFERED_QUERY => true
+						PDO_MYSQL_INIT_COMMAND => "SET NAMES 'utf8mb4' COLLATE 'utf8mb4_0900_ai_ci'",
+						PDO_MYSQL_BUFFERED_QUERY => true
 					)
 				);
 			} else {
@@ -50,8 +57,8 @@ class conexion
 					array(
 						PDO::ATTR_PERSISTENT => false,
 						PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-						PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES 'utf8mb4' COLLATE 'utf8mb4_0900_ai_ci'",
-						PDO::MYSQL_ATTR_USE_BUFFERED_QUERY => true
+						PDO_MYSQL_INIT_COMMAND => "SET NAMES 'utf8mb4' COLLATE 'utf8mb4_0900_ai_ci'",
+						PDO_MYSQL_BUFFERED_QUERY => true
 					)
 				);
 			}

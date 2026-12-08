@@ -463,7 +463,6 @@ class HaciendaRepository
         $body = curl_exec($curl);
         $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
         $error = curl_error($curl);
-        curl_close($curl);
         if ($body === false) return array('estado' => false, 'error' => 'No se pudo consultar Hacienda: ' . $error);
         $json = json_decode($body, true);
         $items = is_array($json) && isset($json['cabys']) ? $json['cabys'] : (is_array($json) ? $json : array());
@@ -489,7 +488,6 @@ class HaciendaRepository
         curl_setopt_array($curl, array(CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_HTTPHEADER => array('User-Agent: Lumiere/0.1')));
         $body = curl_exec($curl);
         $error = curl_error($curl);
-        curl_close($curl);
         if ($body === false) return array('estado' => false, 'error' => 'No se pudo consultar Hacienda: ' . $error, 'data' => array());
         $json = json_decode($body, true);
         $items = is_array($json) && isset($json['cabys']) ? $json['cabys'] : (isset($json['codigo']) ? array($json) : array());

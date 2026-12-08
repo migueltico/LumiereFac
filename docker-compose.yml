@@ -14,6 +14,9 @@ services:
       MYSQL_USER: "admin_user"
       MYSQL_PASSWORD: "1w25GuVZx@R2NESFJppiW3"
       MYSQL_DATABASE: "maindb"
+      # Token compartido con el front para invalidar su cache.
+      TIENDA_CACHE_TOKEN: "${TIENDA_CACHE_TOKEN:-cambio-de-catalogo-lumiere}"
+      TIENDA_FRONT_URL: "http://lumiere_tienda"
     volumes:
       - .:/var/www/html
     depends_on:
@@ -37,6 +40,37 @@ services:
     networks:
       main_network:
         ipv4_address: 172.19.0.2  # IP estatica
+
+  # Catalogo de la tienda: contenedor propio con Apache y PHP. Sin Node ni
+  # runtime de JavaScript: el HTML lo genera el servidor y el navegador solo
+  # agrega la interactividad. Nginx enruta la raiz del dominio hacia aqui.
+  tienda:
+    build:
+      context: ./catalogo
+      dockerfile: Dockerfile
+    container_name: lumiere_tienda
+    restart: unless-stopped
+    ports:
+      # Solo para Nginx y para herramientas locales: nunca publico.
+      - "127.0.0.1:83:80"
+    environment:
+      # El front pide el catalogo al backend por la red interna y ambos
+      # comparten el token que autoriza la invalidacion de la cache.
+      TIENDA_BACKEND_URL: "http://lumiere_alajuela"
+      TIENDA_FRONT_URL: "http://lumiere_tienda"
+      TIENDA_CACHE_TOKEN: "${TIENDA_CACHE_TOKEN:-cambio-de-catalogo-lumiere}"
+    volumes:
+      - tienda_data:/var/www/html/storage
+    depends_on:
+      - web
+    mem_limit: 96m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - main_network
 
   db:
     image: mysql:8.4.4
@@ -125,5 +159,6 @@ networks:
 
 volumes:
   db_data:
+  tienda_data:
 
 
