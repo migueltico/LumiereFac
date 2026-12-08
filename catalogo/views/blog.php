@@ -73,10 +73,11 @@ $cuerpos = array(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#d8f2e6">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.ico">
   <meta name="description" content="Ideas de estilo y accesorios en lumiere. Blog de demostración.">
   <title>lumiere — Blog</title>
-  <link rel="stylesheet" href="/css/tienda/tienda.css?v=<?= (int) @filemtime(__DIR__ . '/index.php') ?>">
-  <link rel="stylesheet" href="/css/tienda/blog.css?v=<?= (int) @filemtime(__DIR__ . '/blog.php') ?>">
+  <link rel="stylesheet" href="/css/tienda.css?v=<?= (int) @filemtime(__DIR__ . '/index.php') ?>">
+  <link rel="stylesheet" href="/css/blog.css?v=<?= (int) @filemtime(__DIR__ . '/blog.php') ?>">
 </head>
 <body>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -127,7 +128,7 @@ $cuerpos = array(
     <article class="story" id="<?= htmlspecialchars($ancla, ENT_QUOTES, 'UTF-8') ?>" aria-labelledby="<?= htmlspecialchars($cuerpo['ancla'], ENT_QUOTES, 'UTF-8') ?>">
       <div class="shell story-layout">
         <figure class="story-image">
-          <img class="od-media" src="/img/tienda/<?= htmlspecialchars($cuerpo['imagen'], ENT_QUOTES, 'UTF-8') ?>" width="900" height="1350" loading="lazy" alt="<?= htmlspecialchars($cuerpo['alt'], ENT_QUOTES, 'UTF-8') ?>">
+          <img class="od-media" src="/img/<?= htmlspecialchars($cuerpo['imagen'], ENT_QUOTES, 'UTF-8') ?>" width="900" height="1350" loading="lazy" alt="<?= htmlspecialchars($cuerpo['alt'], ENT_QUOTES, 'UTF-8') ?>">
         </figure>
         <div class="story-content">
           <p class="eyebrow"><?= htmlspecialchars($cuerpo['categoria'], ENT_QUOTES, 'UTF-8') ?></p>

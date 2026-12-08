@@ -47,7 +47,8 @@ class TiendaModel
                 'name' => (string) ($producto['name'] ?? ''),
                 'category' => (string) ($producto['category'] ?? ''),
                 'price' => (float) ($producto['price'] ?? 0),
-                'image' => '/img/' . ltrim((string) ($producto['image'] ?? ''), '/'),
+                // El backend ya entrega la ruta completa de la imagen.
+                'image' => (string) ($producto['image'] ?? ''),
                 'width' => (int) ($producto['width'] ?? 900),
                 'height' => (int) ($producto['height'] ?? 1350),
                 'sizes' => array_values((array) ($producto['sizes'] ?? array())),

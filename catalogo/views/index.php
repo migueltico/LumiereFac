@@ -67,9 +67,10 @@ function tiendaMoneda($valor)
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#d8f2e6">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.ico">
   <meta name="description" content="Moda femenina y accesorios en lumiere. Explora la colección de demostración.">
   <title>lumiere — Moda femenina</title>
-  <link rel="stylesheet" href="/css/tienda/tienda.css?v=<?= (int) @filemtime(__DIR__ . '/index.php') ?>">
+  <link rel="stylesheet" href="/css/tienda.css?v=<?= (int) @filemtime(__DIR__ . '/index.php') ?>">
 </head>
 <body>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -136,7 +137,7 @@ function tiendaMoneda($valor)
         <a class="button" id="brandCollectionLink" href="#coleccion">Ver esta selección <?= $iconoFlecha ?></a>
       </div>
       <div class="brand-collection-media">
-        <img class="od-media" src="/img/tienda/blazer.jpg" width="900" height="1350" loading="lazy" alt="Modelo con blazer camel de la selección de ejemplo">
+        <img class="od-media" src="/img/blazer.jpg" width="900" height="1350" loading="lazy" alt="Modelo con blazer camel de la selección de ejemplo">
       </div>
     </section>
     <?php endif; ?>
@@ -207,7 +208,7 @@ function tiendaMoneda($valor)
         <a class="button secondary" href="#coleccion" data-category-link="Accesorios">Explorar accesorios <?= $iconoFlecha ?></a>
       </div>
       <div class="feature-media">
-        <img class="od-media" src="/img/tienda/bolso-estudio.jpg" width="900" height="1329" loading="lazy" alt="Modelo con bolso blanco de cadena">
+        <img class="od-media" src="/img/bolso-estudio.jpg" width="900" height="1329" loading="lazy" alt="Modelo con bolso blanco de cadena">
       </div>
     </section>
     <?php endif; ?>
