@@ -6,3 +6,6 @@ launch.json
 Reporte Total Facturas diarias
 /resource/
 /backups/
+
+# Datos locales de la tienda y archivos de cache.
+/storage/
