@@ -20,21 +20,28 @@ class productModel
         $insertadas = array();
         $combosData = array();
 
+        // El front envia "tienda,categoria,listaPrecio,talla". Se guardan con
+        // nombre para no depender de la posicion: antes se leian 1,2,3 sobre
+        // un arreglo ya reindexado, asi que la talla se guardaba en 0 y el
+        // producto quedaba fuera de la lista (el listado une con tallas).
         foreach ($combos as $combo) {
             $comboArray = explode(",", $combo);
             $dbName = (string) ($comboArray[0] ?? '');
             if ($dbName === '' || count($comboArray) < 4) {
-                return array("data" => null, "error" => 1, "otherdb" => array(), "msg" => "Combinación de categoría/talla incompleta.");
+                return array("data" => null, "error" => 1, "otherdb" => array(), "errorData" => array("errorMsg" => array(0, null, "Combinación de categoría/talla incompleta.")), "msg" => "Combinación de categoría/talla incompleta.");
             }
-            unset($comboArray[0]);
-            $combosData[$dbName] = array_values($comboArray);
+            $combosData[$dbName] = array(
+                "categoria" => (int) ($comboArray[1] ?? 0),
+                "listaPrecio" => (int) ($comboArray[2] ?? 0),
+                "talla" => (int) ($comboArray[3] ?? 0),
+            );
         }
 
         $dbs = array_values(array_unique(array_filter($dbs, function ($db) {
             return is_string($db) && $db !== '';
         })));
         if (empty($dbs)) {
-            return array("data" => null, "error" => 1, "otherdb" => array(), "msg" => "No se seleccionó ninguna tienda.");
+            return array("data" => null, "error" => 1, "otherdb" => array(), "errorData" => array("errorMsg" => array(0, null, "No se seleccionó ninguna tienda.")), "msg" => "No se seleccionó ninguna tienda.");
         }
         $mismaBase = count($dbs) === 1;
         $txStarted = false;
@@ -48,9 +55,14 @@ class productModel
                 if (!isset($combosData[$db])) {
                     throw new \RuntimeException('Falta la categoría/talla para la tienda ' . $db . '.');
                 }
-                $datos[":categoria"] = (int) $combosData[$db][1];
-                $datos[":categoriaPrecio"] = (int) $combosData[$db][2];
-                $datos[":talla"] = (int) $combosData[$db][3];
+                // Sin categoria o sin talla el producto se guarda pero no
+                // aparece en el listado: mejor rechazarlo antes de insertar.
+                if ($combosData[$db]["categoria"] <= 0 || $combosData[$db]["talla"] <= 0) {
+                    throw new \RuntimeException('Seleccioná la categoría y la talla del producto antes de guardarlo.');
+                }
+                $datos[":categoria"] = $combosData[$db]["categoria"];
+                $datos[":categoriaPrecio"] = $combosData[$db]["listaPrecio"];
+                $datos[":talla"] = $combosData[$db]["talla"];
                 $con = new conexion($db);
                 $mainProductOtherDbs = $con->SQ(
                     'INSERT INTO producto (descripcion,descripcion_short,marca,estilo,idcategoria,idtalla,codigo,cabys,iva,activado_iva,creado_por,modificado_por,image_url,estado,categoriaPrecio,isNew)
@@ -87,7 +99,7 @@ class productModel
                     }
                 }
             }
-            return array("data" => null, "error" => 1, "otherdb" => $otherDbResults, "errorData" => $otherDbResults, "msg" => "Error al registrar los datos: " . $e->getMessage());
+            return array("data" => null, "error" => 1, "otherdb" => $otherDbResults, "errorData" => array("errorMsg" => array(0, null, $e->getMessage())), "msg" => "Error al registrar los datos: " . $e->getMessage());
         }
     }
 
@@ -156,7 +168,7 @@ class productModel
              FROM producto AS p
              INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
              LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
-             INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+             LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
              ORDER BY p.idproducto ASC",
             array()
         );
@@ -561,7 +573,7 @@ class productModel
              FROM producto AS p
              INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
              LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
-             INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+             LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
              LEFT OUTER JOIN descuentos AS d ON p.iddescuento = d.iddescuento
              WHERE p.codigo = :codigo AND p.estado = 1
              ORDER BY p.idproducto ASC",
@@ -591,7 +603,7 @@ class productModel
                 "SELECT COUNT(p.idproducto) AS cantidad
                  FROM producto AS p
                  INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
-                 INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+                 LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
                  WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda
                         OR p.estilo LIKE :busqueda OR p.codigo LIKE :busqueda)
                    AND p.estado = 1
@@ -616,7 +628,7 @@ class productModel
                  FROM producto AS p
                  INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
                  LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
-                 INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+                 LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
                  LEFT OUTER JOIN descuentos AS d ON p.iddescuento = d.iddescuento
                  WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda OR p.estilo LIKE :busqueda OR p.codigo LIKE :busqueda)
                    AND p.estado = 1" . $stockSql . "
@@ -649,7 +661,7 @@ class productModel
         FROM producto AS p
         LEFT JOIN categoria AS c ON p.idcategoria = c.idcategoria
         LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
-        INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+        LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
         LEFT OUTER JOIN descuentos AS d ON p.iddescuento = d.iddescuento
         WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda OR p.estilo LIKE :busqueda OR p.codigo LIKE :busqueda)
           AND p.estado = :estado
@@ -683,7 +695,7 @@ class productModel
             $total = $con->SQR_ONEROW_PARAMS(
                 "SELECT COUNT(p.idproducto) AS cantidad
                  FROM producto AS p
-                 INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+                 LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
                  WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda
                         OR p.estilo LIKE :busqueda OR p.codigo LIKE :busqueda)
                    AND p.estado = :estado
@@ -723,7 +735,7 @@ class productModel
         //          FROM producto AS p
         //          INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
         //          LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
-        //          INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+        //          LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
         //          WHERE p.idproducto = :id
         //          ORDER BY p.idproducto ASC",
         //         array(':id' => (int) $data)
@@ -735,7 +747,7 @@ class productModel
         //          FROM producto AS p
         //          INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
         //          LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
-        //          INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+        //          LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
         //          WHERE (p.descripcion LIKE :busqueda OR p.codigo LIKE :busqueda OR p.idproducto LIKE :busqueda)
         //          ORDER BY p.idproducto ASC",
         //         array(':busqueda' => '%' . $data . '%')
@@ -770,7 +782,7 @@ class productModel
              FROM producto AS p
              INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
              LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
-             INNER JOIN tallas AS t ON p.idtalla = t.idtallas
+             LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
              ORDER BY p.idproducto ASC",
             array()
         );
