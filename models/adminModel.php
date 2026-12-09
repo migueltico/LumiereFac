@@ -161,19 +161,19 @@ class adminModel
     {
         $con = new conexion();
         // SP sp_searchCodeProduct migrado a codigo PHP
-        // SELECT p.*, c.descripcion AS categoria, p.estilo, t.talla AS talla,
+        // SELECT p.*, COALESCE(c.descripcion, 'Sin categoria') AS categoria, p.estilo, t.talla AS talla,
         //        d.iddescuento, d.descripcion AS descuento_descripcion, d.descuento
         // FROM producto AS p
-        // INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+        // LEFT JOIN categoria AS c ON p.idcategoria = c.idcategoria
         // LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
         // INNER JOIN tallas AS t ON p.idtalla = t.idtallas
         // LEFT OUTER JOIN descuentos AS d ON p.iddescuento = d.iddescuento
         // WHERE p.codigo = param1 AND p.estado = 1 ORDER BY p.idproducto ASC;
         $result = $con->SQR_ONEROW_PARAMS(
-            "SELECT p.*, c.descripcion AS categoria, p.estilo, t.talla AS talla,
+            "SELECT p.*, COALESCE(c.descripcion, 'Sin categoria') AS categoria, p.estilo, t.talla AS talla,
                     d.iddescuento, d.descripcion AS descuento_descripcion, d.descuento
              FROM producto AS p
-             INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+             LEFT JOIN categoria AS c ON p.idcategoria = c.idcategoria
              LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
              INNER JOIN tallas AS t ON p.idtalla = t.idtallas
              LEFT OUTER JOIN descuentos AS d ON p.iddescuento = d.iddescuento

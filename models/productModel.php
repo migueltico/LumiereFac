@@ -164,9 +164,9 @@ class productModel
         $con = new conexion();
         // SP sp_getAllProduct migrado a codigo PHP
         return $con->SQND_PARAMS(
-            "SELECT p.*, c.descripcion AS categoria,p.estilo, t.talla AS talla
+            "SELECT p.*, COALESCE(c.descripcion, 'Sin categoria') AS categoria,p.estilo, t.talla AS talla
              FROM producto AS p
-             INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+             LEFT JOIN categoria AS c ON p.idcategoria = c.idcategoria
              LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
              LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
              ORDER BY p.idproducto ASC",
@@ -546,7 +546,7 @@ class productModel
     {
         $con = new conexion();
         $result = $con->SQND_PARAMS(
-            "SELECT p.*, t.descripcion AS talla_descripcion,c.descripcion AS categoria,t.talla AS talla
+            "SELECT p.*, t.descripcion AS talla_descripcion,COALESCE(c.descripcion, 'Sin categoria') AS categoria,t.talla AS talla
              FROM producto AS p
              LEFT JOIN categoria AS c ON p.idcategoria = c.idcategoria
              LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
@@ -569,9 +569,9 @@ class productModel
     {
         $con = new conexion();
         $result = $con->SQR_ONEROW_PARAMS(
-            "SELECT p.*, c.descripcion AS categoria,p.estilo, t.talla AS talla, d.iddescuento,d.descripcion AS descuento_descripcion, d.descuento
+            "SELECT p.*, COALESCE(c.descripcion, 'Sin categoria') AS categoria,p.estilo, t.talla AS talla, d.iddescuento,d.descripcion AS descuento_descripcion, d.descuento
              FROM producto AS p
-             INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+             LEFT JOIN categoria AS c ON p.idcategoria = c.idcategoria
              LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
              LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
              LEFT OUTER JOIN descuentos AS d ON p.iddescuento = d.iddescuento
@@ -602,7 +602,7 @@ class productModel
             $total = $con->SQR_ONEROW_PARAMS(
                 "SELECT COUNT(p.idproducto) AS cantidad
                  FROM producto AS p
-                 INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+                 LEFT JOIN categoria AS c ON p.idcategoria = c.idcategoria
                  LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
                  WHERE (p.descripcion LIKE :busqueda OR p.marca LIKE :busqueda
                         OR p.estilo LIKE :busqueda OR p.codigo LIKE :busqueda)
@@ -624,9 +624,9 @@ class productModel
             if ($stockFilter === 'con') $stockSql = " AND p.stock > 0";
             elseif ($stockFilter === 'sin') $stockSql = " AND p.stock <= 0";
             $result = $con->SQND_PARAMS(
-                "SELECT p.*, c.descripcion AS categoria, p.estilo, t.talla AS talla, d.iddescuento, d.descripcion AS descuento_descripcion, d.descuento
+                "SELECT p.*, COALESCE(c.descripcion, 'Sin categoria') AS categoria, p.estilo, t.talla AS talla, d.iddescuento, d.descripcion AS descuento_descripcion, d.descuento
                  FROM producto AS p
-                 INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+                 LEFT JOIN categoria AS c ON p.idcategoria = c.idcategoria
                  LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
                  LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
                  LEFT OUTER JOIN descuentos AS d ON p.iddescuento = d.iddescuento
@@ -657,7 +657,7 @@ class productModel
         $offset = max(0, (int) $offset);
         $limite = max(1, (int) $limite);
         $sql = "
-        SELECT p.*, c.descripcion AS categoria,p.estilo, t.talla AS talla, d.iddescuento,d.descripcion AS descuento_descripcion, d.descuento
+        SELECT p.*, COALESCE(c.descripcion, 'Sin categoria') AS categoria,p.estilo, t.talla AS talla, d.iddescuento,d.descripcion AS descuento_descripcion, d.descuento
         FROM producto AS p
         LEFT JOIN categoria AS c ON p.idcategoria = c.idcategoria
         LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
@@ -731,9 +731,9 @@ class productModel
         // if (strpos($data, 'id-') !== false) {
         //     $data = str_replace('id-', '', $data);
         //     $result = $con->SQND_PARAMS(
-        //         "SELECT p.*, c.descripcion AS categoria,p.estilo, t.talla AS talla
+        //         "SELECT p.*, COALESCE(c.descripcion, 'Sin categoria') AS categoria,p.estilo, t.talla AS talla
         //          FROM producto AS p
-        //          INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+        //          LEFT JOIN categoria AS c ON p.idcategoria = c.idcategoria
         //          LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
         //          LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
         //          WHERE p.idproducto = :id
@@ -743,9 +743,9 @@ class productModel
         // } else {
         //     // SP sp_searchProductLike migrado a codigo PHP
         //     $result = $con->SQND_PARAMS(
-        //         "SELECT p.*, c.descripcion AS categoria,p.estilo, t.talla AS talla
+        //         "SELECT p.*, COALESCE(c.descripcion, 'Sin categoria') AS categoria,p.estilo, t.talla AS talla
         //          FROM producto AS p
-        //          INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+        //          LEFT JOIN categoria AS c ON p.idcategoria = c.idcategoria
         //          LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
         //          LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
         //          WHERE (p.descripcion LIKE :busqueda OR p.codigo LIKE :busqueda OR p.idproducto LIKE :busqueda)
@@ -778,9 +778,9 @@ class productModel
         // fatal. Se usa el cuerpo de sp_getAllProduct, que es el unico que
         // lista todos los productos (sin filtro de estado).
         $result = $con->SQND_PARAMS(
-            "SELECT p.*, c.descripcion AS categoria,p.estilo, t.talla AS talla
+            "SELECT p.*, COALESCE(c.descripcion, 'Sin categoria') AS categoria,p.estilo, t.talla AS talla
              FROM producto AS p
-             INNER JOIN categoria AS c ON p.idcategoria = c.idcategoria
+             LEFT JOIN categoria AS c ON p.idcategoria = c.idcategoria
              LEFT JOIN usuario AS u ON p.modificado_por = u.idusuario
              LEFT JOIN tallas AS t ON p.idtalla = t.idtallas
              ORDER BY p.idproducto ASC",
