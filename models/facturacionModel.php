@@ -23,7 +23,7 @@ class facturacionModel
 
     private static function diasDevolucion()
     {
-        return max(1, min(365, \models\configuracionModel::entero('devolucion_dias', 15)));
+        return max(1, min(365, \models\configuracionModel::entero('devolucion_dias', 21)));
     }
 
     /**
