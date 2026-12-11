@@ -394,6 +394,23 @@ function RefreshCategoriaTallas() {
 //////////////////////////////////////////////////////////////////////
 $("#bodyContent").on("click", "#btnSaveGeneralInfo", SaveGeneralInfo)
 
+// Inserta un tag de ticket en el ultimo mensaje que tuvo el foco.
+let ultimoCampoTicket = null;
+$("#bodyContent").on("focusin", "#generalData input[name=':msj_footer'], #generalData input[name=':msj_info']", function () {
+ultimoCampoTicket = this;
+});
+$("#bodyContent").on("click", ".insertTagTicket", function () {
+const campo = ultimoCampoTicket || document.querySelector("#generalData input[name=':msj_info']");
+if (!campo) return;
+const tag = $(this).attr("data-tag") || "";
+const inicio = campo.selectionStart != null ? campo.selectionStart : campo.value.length;
+const fin = campo.selectionEnd != null ? campo.selectionEnd : campo.value.length;
+campo.value = campo.value.slice(0, inicio) + tag + campo.value.slice(fin);
+const pos = inicio + tag.length;
+campo.setSelectionRange(pos, pos);
+campo.focus();
+});
+
 function SaveGeneralInfo() {
 	let formData = new FormData(document.getElementById("generalData"))
 	fetch("/admin/general/SaveGeneralInfo", {

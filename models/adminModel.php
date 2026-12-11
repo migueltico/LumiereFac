@@ -33,7 +33,14 @@ class adminModel
     public static function  infoSucursal()
     {
         $con = new conexion();
-        return $con->SQR_ONEROW('SELECT * FROM generalinfo WHERE idgeneral = 1');
+        $res = $con->SQR_ONEROW('SELECT * FROM generalinfo WHERE idgeneral = 1');
+        // Los mensajes de los tickets admiten tags como [[dias_devolucion]]:
+        // se reemplazan por el valor configurado antes de llegar a la vista.
+        if (!empty($res['data']) && is_array($res['data'])) {
+            $res['data']['mensaje_footer_fac'] = \config\helper::reemplazarTagsTicket($res['data']['mensaje_footer_fac'] ?? '');
+            $res['data']['mensaje_restricciones'] = \config\helper::reemplazarTagsTicket($res['data']['mensaje_restricciones'] ?? '');
+        }
+        return $res;
     }
 
     /**

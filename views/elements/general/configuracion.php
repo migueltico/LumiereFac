@@ -53,7 +53,7 @@ $esc = function ($valor) {
                         <label class="config-system-field" for="config_<?= $esc($clave) ?>">
                             <span class="config-system-label"><?= $esc($item['etiqueta'] ?? $clave) ?></span>
                             <?php if ($tipo === 'booleano') : ?>
-                                <select class="form-control form-control-sm" id="config_<?= $esc($clave) ?>" name="config[<?= $esc($clave) ?>]" <?= $editable ? '' : 'disabled' ?>>
+                                <select class="form-control" id="config_<?= $esc($clave) ?>" name="config[<?= $esc($clave) ?>]" <?= $editable ? '' : 'disabled' ?>>
                                     <option value="1" <?= $valor === '1' ? 'selected' : '' ?>>Sí</option>
                                     <option value="0" <?= $valor !== '1' ? 'selected' : '' ?>>No</option>
                                 </select>
@@ -61,7 +61,7 @@ $esc = function ($valor) {
                                 <div class="config-system-input-wrap">
                                     <input
                                         type="<?= $tipo === 'entero' || $tipo === 'decimal' ? 'number' : 'text' ?>"
-                                        class="form-control form-control-sm"
+                                        class="form-control"
                                         id="config_<?= $esc($clave) ?>"
                                         name="config[<?= $esc($clave) ?>]"
                                         value="<?= $esc($valor) ?>"

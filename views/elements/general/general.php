@@ -55,13 +55,28 @@
                                 <div class="input-group-prepend tagNameGastos">
                                     <span class="input-group-text " id="">Mensaje pie de pagina ( Tickets )</span>
                                 </div>
-                                <input type="text" class="form-control" name=":msj_footer" value="<?= (!isset($mensaje_footer_fac) ? "" : $mensaje_footer_fac) ?>">
+                                <textarea class="form-control" name=":msj_footer" rows="2" placeholder="Ej: Cambios validos en los proximos [[dias_devolucion]] dias"><?= (!isset($mensaje_footer_fac) ? "" : htmlspecialchars((string) $mensaje_footer_fac, ENT_QUOTES, 'UTF-8')) ?></textarea>
                             </div>
                             <div class="input-group mb-3">
                                 <div class="input-group-prepend tagNameGastos">
                                     <span class="input-group-text " id="">Mensaje informativo ( Tickets )</span>
                                 </div>
-                                <input type="text" class="form-control" name=":msj_info" value="<?= (!isset($mensaje_restricciones) ? "" : $mensaje_restricciones) ?>">
+                                <textarea class="form-control" name=":msj_info" rows="2" placeholder="Ej: Cambios validos en los proximos [[dias_devolucion]] dias"><?= (!isset($mensaje_restricciones) ? "" : htmlspecialchars((string) $mensaje_restricciones, ENT_QUOTES, 'UTF-8')) ?></textarea>
+                            </div>
+                            <div class="alert alert-light border mb-3 tagHelpTicket">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <i class="bi bi-code-square"></i>
+                                    <strong>Tags disponibles en los mensajes de tickets</strong>
+                                </div>
+                                <p class="mb-2 small">Escribí el tag entre corchetes dobles y el sistema lo reemplaza al imprimir la factura o el recibo.</p>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <?php foreach (\config\helper::tagsTicket() as $tag => $descripcion) : ?>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary insertTagTicket" data-tag="[[<?= htmlspecialchars($tag, ENT_QUOTES, 'UTF-8') ?>]]" title="<?= $descripcion ?>">
+                                        <code><?= htmlspecialchars($tag, ENT_QUOTES, 'UTF-8') ?></code>
+                                    </button>
+                                    <?php endforeach; ?>
+                                </div>
+                                <p class="mb-0 mt-2 small text-muted">Ejemplo: <em>Cambios válidos en los próximos [[dias_devolucion]] días después de la compra</em></p>
                             </div>
                             <div class="input-group mb-3">
                                 <div class="input-group-prepend tagNameGastos">

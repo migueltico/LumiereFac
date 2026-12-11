@@ -321,4 +321,61 @@ class helper
     }
     return str_replace($char, 0, $newFormat);
   }
+
+    /**
+     * Tags que se pueden usar en los mensajes de los tickets.
+     *
+     * Se escriben entre corchetes dobles dentro del mensaje, por ejemplo
+     * "Cambios validos en los proximos [[dias_devolucion]] dias".
+     *
+     * @return array clave => descripcion para la ayuda en pantalla.
+     */
+    public static function tagsTicket()
+    {
+        return array(
+            'dias_devolucion' => 'D&iacute;as para devoluci&oacute;n (configuraci&oacute;n del sistema, 15 por defecto)',
+            'dias_apartado' => 'D&iacute;as de vigencia de un apartado',
+            'nombre_local' => 'Nombre del local',
+            'telefono' => 'Tel&eacute;fono del local',
+            'correo_info' => 'Correo informativo',
+        );
+    }
+
+    /**
+     * Reemplaza los tags de los mensajes de tickets por su valor real.
+     *
+     * Si un tag no tiene valor configurado se usa el respaldo; para los dias
+     * de devolucion el respaldo es 15.
+     *
+     * @param string $texto Texto del mensaje.
+     * @return string
+     */
+    public static function reemplazarTagsTicket($texto)
+    {
+        $texto = (string) $texto;
+        if ($texto === '' || strpos($texto, '[[') === false) {
+            return $texto;
+        }
+        $diasDevolucion = 15;
+        $diasApartado = 30;
+        $general = array();
+        try {
+            $diasDevolucion = max(1, (int) \models\configuracionModel::entero('devolucion_dias', 15));
+            $diasApartado = max(1, (int) \models\configuracionModel::entero('apartado_dias', 30));
+            $general = \models\adminModel::getGeneralInfo()['data'] ?? array();
+        } catch (\Throwable $e) {
+            // Sin configuracion disponible se usan los valores por defecto.
+        }
+        $valores = array(
+            'dias_devolucion' => (string) $diasDevolucion,
+            'dias_apartado' => (string) $diasApartado,
+            'nombre_local' => (string) ($general['nombre_local'] ?? ''),
+            'telefono' => (string) ($general['telefono'] ?? ''),
+            'correo_info' => (string) ($general['correo_info'] ?? ''),
+        );
+        foreach ($valores as $clave => $valor) {
+            $texto = str_ireplace('[[' . $clave . ']]', $valor, $texto);
+        }
+        return $texto;
+    }
 }

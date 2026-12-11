@@ -8,3 +8,8 @@
 @import "../css/modal.css?v=20261204-1";
 @import "../css/facturacion.css?v=20261204-1";
 @import "../css/general.css?v=20261204-1";
+
+/* Ayuda de tags en los mensajes de tickets */
+.tagHelpTicket .badge, .tagHelpTicket code { font-size: .82rem; }
+.tagHelpTicket .insertTagTicket { padding: .2rem .6rem; }
+.tagHelpTicket .d-flex { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
