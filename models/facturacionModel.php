@@ -26,6 +26,31 @@ class facturacionModel
         return max(1, min(365, \models\configuracionModel::entero('devolucion_dias', 15)));
     }
 
+    /**
+     * Fecha desde la que corre el plazo de devolucion.
+     *
+     * En una venta normal es la fecha de la factura. En un apartado el
+     * cliente recibe el producto cuando termina de pagarlo, asi que el
+     * plazo corre desde el ultimo abono y no desde que se abrio.
+     *
+     * @param array    $factura Fila de la factura (consecutivo, tipo, fecha).
+     * @param conexion $con     Conexion abierta.
+     * @return string Fecha en formato Y-m-d H:i:s.
+     */
+    private static function fechaBaseDevolucion(array $factura, conexion $con)
+    {
+        $fecha = (string) ($factura['fecha'] ?? '');
+        if ((int) ($factura['tipo'] ?? 0) !== 3) {
+            return $fecha;
+        }
+        $ultimo = $con->SQR_ONEROW_PARAMS(
+            "SELECT MAX(fecha) AS ultima FROM recibos WHERE idfactura = :fac",
+            array(':fac' => (int) ($factura['consecutivo'] ?? 0))
+        );
+        $ultima = $ultimo['data']['ultima'] ?? null;
+        return !empty($ultima) ? (string) $ultima : $fecha;
+    }
+
     private static function diasApartado()
     {
         return max(1, min(365, \models\configuracionModel::entero('apartado_dias', 30)));
@@ -457,8 +482,8 @@ class facturacionModel
         $con = new conexion();
         $fac = (int) $fac;
         $header = $con->SQR_ONEROW_PARAMS(
-            "SELECT *, DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') fechaFormat, DATE_FORMAT(DATE_ADD(f.fecha, INTERVAL " . self::diasDevolucion() . " DAY),'%d-%m-%Y') AS fecha_final
-             FROM facturas f
+            "SELECT *, DATE_FORMAT(f.fecha,'%d-%m-%Y %h:%i %p') fechaFormat
+FROM facturas f
              INNER JOIN cliente c ON c.idcliente = f.idcliente
              WHERE consecutivo = :fac",
             array(':fac' => $fac)
@@ -466,6 +491,14 @@ class facturacionModel
         $data = array();
         if ($header['rows'] > 0) {
             $factura = $header['data'];
+            // El plazo de devolucion de un apartado corre desde su ultimo
+            // abono, no desde que se abrio: la pantalla debe mostrar la
+            // misma fecha que valida el servidor.
+            $zonaCR = new \DateTimeZone('America/Costa_Rica');
+            $fechaBase = new \DateTime(self::fechaBaseDevolucion($factura, $con), $zonaCR);
+            $factura['fecha_final'] = $fechaBase
+                ->modify('+' . self::diasDevolucion() . ' days')
+                ->format('d-m-Y');
             $factura['dateNow'] = date("d-m-Y");
             // $factura['dateNow'] = "12-12-2020";
             $id = (int) $factura['consecutivo'];
@@ -543,7 +576,7 @@ class facturacionModel
             // La fecha máxima se calcula en el servidor; no se confía en la
             // fecha enviada por el navegador. La regla se toma de la configuración del sistema.
             $zonaCR = new \DateTimeZone('America/Costa_Rica');
-            $fechaFactura = new \DateTime((string) $factura['data']['fecha'], $zonaCR);
+            $fechaFactura = new \DateTime(self::fechaBaseDevolucion($factura['data'], $con), $zonaCR);
             $fechaMaxPermitida = (clone $fechaFactura)->modify('+' . self::diasDevolucion() . ' days');
             $hoy = new \DateTime('now', $zonaCR);
             if ($hoy->format('Y-m-d') > $fechaMaxPermitida->format('Y-m-d')) {
