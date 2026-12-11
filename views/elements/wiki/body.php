@@ -40,6 +40,9 @@
                     <div class="wiki-card"><h3><i class="bi bi-truck"></i> Envíos con datos</h3><p>Persona, teléfono, dirección, referencia y notas se guardan y salen impresos después del pago.</p></div>
                     <div class="wiki-card"><h3><i class="bi bi-box-seam"></i> Entregas a mano</h3><p>Marcá enviado y registrá abonos desde el panel de Entregas, sin cambiar de sección.</p></div>
                     <div class="wiki-card"><h3><i class="bi bi-arrow-left-right"></i> Devoluciones y saldo</h3><p>La devolución genera la nota de crédito y deja el saldo a favor listo para la próxima venta.</p></div>
+                    <div class="wiki-card"><h3><i class="bi bi-calendar3"></i> Devoluciones a 3 semanas</h3><p>El plazo pasó a 21 días y es configurable. En apartados cuenta desde el último abono o desde el retiro marcado.</p></div>
+                    <div class="wiki-card"><h3><i class="bi bi-bag-check"></i> Retiro del apartado</h3><p>El botón <strong>Marcar retirado</strong> fija la fecha desde la que corre la devolución.</p></div>
+                    <div class="wiki-card"><h3><i class="bi bi-code-square"></i> Mensajes con tags</h3><p>Los mensajes del ticket aceptan tags como <code>[[dias_devolucion]]</code> y se actualizan solos.</p></div>
                 </div>
             </section>
 
@@ -161,7 +164,15 @@
             </table>
             <p>El plazo se define en <strong>Administración → Configuración del sistema</strong> con los días de vigencia de apartado. Los pendientes que superan el plazo de inconclusos se separan de la cola activa para no mezclarlos con la operación diaria.</p>
 
-            <h3>4. Abono no es lo mismo que saldo a favor</h3>
+            <h3>4. Marcar el retiro del apartado</h3>
+            <p>Cuando el cliente se lleva el producto, abrí <strong>Facturación → Historial → Apartados</strong>, filtrá por <strong>Pagados</strong> y presioná <strong>Marcar retirado</strong>.</p>
+            <div class="wiki-grid">
+                <div class="wiki-card"><h3>Qué registra</h3><p>La fecha y hora en que el cliente retiró. Después el apartado muestra el estado <strong>Retirado</strong> con su fecha, y el botón desaparece.</p></div>
+                <div class="wiki-card"><h3>Para qué sirve</h3><p>Las tres semanas de devolución cuentan desde ese día. Si no se marca, el sistema usa el último abono como respaldo.</p></div>
+            </div>
+            <div class="wiki-callout"><i class="bi bi-info-circle"></i><div>Solo se puede marcar cuando el apartado está pagado completo. Si todavía tiene saldo pendiente, el botón no aparece y el sistema rechaza la operación.</div></div>
+
+            <h3>5. Abono no es lo mismo que saldo a favor</h3>
             <div class="wiki-grid">
                 <div class="wiki-card"><h3>Abono</h3><p>Es dinero que el cliente entrega ahora para pagar una factura pendiente. Se guarda en un recibo y reduce el saldo del apartado o del envío.</p></div>
                 <div class="wiki-card"><h3>Saldo a favor</h3><p>Es un crédito que nace de una devolución de productos. No es dinero entregado por el cliente. Se usa para descontar una compra futura del mismo cliente.</p></div>
@@ -227,7 +238,8 @@
             <table class="wiki-table">
                 <thead><tr><th>Tema</th><th>Cómo funciona</th></tr></thead>
                 <tbody>
-                    <tr><td><strong>Plazo</strong></td><td>La factura se puede devolver dentro de los días configurados en Administración. Por defecto son 15 días. Si el plazo venció, el sistema no acepta la devolución.</td></tr>
+                    <tr><td><strong>Plazo</strong></td><td>La factura se puede devolver dentro de los días configurados en Administración. Por defecto son <strong>21 días</strong> (tres semanas). Si el plazo venció, el sistema no acepta la devolución.</td></tr>
+                    <tr><td><strong>Plazo en apartados</strong></td><td>En un apartado el plazo no corre desde que se abrió, sino desde que el cliente terminó de pagar y retiró el producto. Si la tienda marcó el retiro, cuenta desde esa fecha; si no, desde el último abono.</td></tr>
                     <tr><td><strong>Productos</strong></td><td>Solo se pueden devolver productos que pertenecen a la factura. No se puede devolver una cantidad mayor a la facturada ni repetir unidades que ya fueron devueltas.</td></tr>
                     <tr><td><strong>Devoluciones parciales</strong></td><td>Podés devolver solo algunos productos o algunas unidades. El stock vuelve por la cantidad devuelta y el saldo se calcula proporcionalmente.</td></tr>
                     <tr><td><strong>Dinero</strong></td><td>La devolución no genera un reembolso en efectivo automático. Genera un saldo a favor del mismo cliente.</td></tr>
@@ -315,6 +327,34 @@
                     <div class="wiki-card"><h3>Datos generales</h3><p>Información de contacto, moneda, numeración y preferencias de impresión.</p></div>
                 </div>
                 <div class="wiki-callout"><i class="bi bi-shield-check"></i><div>Los cambios de configuración impactan en todo el sistema. Verificá el rol y el alcance antes de guardar.</div></div>
+
+                <h3>Plazos parametrizables</h3>
+                <p>En <strong>Administración → Configuración del sistema</strong> se definen los días que usan los procesos automáticos. Los cambios se aplican a los procesos nuevos; no modifican registros históricos.</p>
+                <table class="wiki-table">
+                    <thead><tr><th>Parámetro</th><th>Qué controla</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>Días para devolución</strong></td><td>Plazo para devolver una factura. Por defecto 21 días. En apartados cuenta desde el retiro marcado o desde el último abono.</td></tr>
+                        <tr><td><strong>Días de vigencia de apartado</strong></td><td>Días después de la factura para considerar vencido un apartado.</td></tr>
+                        <tr><td><strong>Meses para marcar pendientes inconclusos</strong></td><td>Cuando un envío o apartado pasa este plazo sin cerrar, se mueve a la pestaña Inconclusos.</td></tr>
+                        <tr><td><strong>Meses para inactivar producto sin stock</strong></td><td>Cuánto debe durar un producto en stock cero antes de inhabilitarlo automáticamente.</td></tr>
+                        <tr><td><strong>Redondeo de pagos</strong></td><td>Si se sugiere el pago en efectivo redondeado y con qué múltiplo.</td></tr>
+                    </tbody>
+                </table>
+
+                <h3>Mensajes de tickets con tags</h3>
+                <p>En <strong>Administración → General</strong> están los dos mensajes que salen en las facturas y recibos: <strong>Mensaje pie de página</strong> y <strong>Mensaje informativo</strong>. Los dos aceptan tags entre corchetes dobles, y al imprimir el sistema los reemplaza por su valor real.</p>
+                <table class="wiki-table">
+                    <thead><tr><th>Tag</th><th>Qué muestra</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>[[dias_devolucion]]</code></td><td>Días configurados para devolución. Si no hay configuración usa 15.</td></tr>
+                        <tr><td><code>[[dias_apartado]]</code></td><td>Días de vigencia del apartado.</td></tr>
+                        <tr><td><code>[[nombre_local]]</code></td><td>Nombre del local.</td></tr>
+                        <tr><td><code>[[telefono]]</code></td><td>Teléfono del local.</td></tr>
+                        <tr><td><code>[[correo_info]]</code></td><td>Correo informativo.</td></tr>
+                    </tbody>
+                </table>
+                <p>Ejemplo: si el mensaje dice <em>Cambios válidos en los próximos [[dias_devolucion]] días después de la compra</em>, la factura imprime el plazo real configurado. Los botones de la pantalla insertan el tag en el mensaje donde tengas el cursor.</p>
+                <div class="wiki-callout"><i class="bi bi-info-circle"></i><div>Un tag desconocido se imprime tal cual, sin romper el mensaje. Para cambiar el plazo no hay que editar el mensaje: alcanza con cambiar los días en Configuración del sistema.</div></div>
             </section>
 
             <section class="wiki-section" id="notas">
@@ -356,6 +396,9 @@
                         <tr><td>Usuarios y permisos</td><td>Accesos por rol y administración del equipo.</td></tr>
                     </tbody>
                 </table>
+                <h3>Alta de productos</h3>
+                <p>Para crear un producto hacen falta la <strong>categoría</strong>, la <strong>lista de precio</strong> y la <strong>talla</strong>. Sin categoría o sin talla el sistema no permite guardarlo: muestra un aviso en vez de crearlo.</p>
+                <div class="wiki-callout"><i class="bi bi-exclamation-triangle"></i><div>Si un producto que ya existe no aparece en Stock y precios o no se puede facturar, probablemente quedó sin categoría o sin talla válida. Se corrige abriéndolo con <strong>Editar producto</strong> y eligiendo los valores correctos.</div></div>
                 <div class="wiki-callout"><i class="bi bi-question-circle"></i><div>¿No encontrás una función? Recorré el menú lateral o consultá la sección correspondiente dentro del sistema.</div></div>
             </section>
 
