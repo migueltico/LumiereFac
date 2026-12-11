@@ -1669,11 +1669,20 @@ class facturacionModel
     public static function getSaldoPendienteFactura($fac)
     {
         $con = new conexion();
+        // En un apartado (tipo 3) los pagos viven en recibos. Los montos de
+        // la factura son el reflejo del primer abono: contarlos otra vez
+        // hacia abajo el saldo y bloqueaba abonos que sí correspondian.
+        // El envio (tipo 2) si cobra con los montos de la factura.
         $res = $con->SQR_ONEROW_PARAMS(
             "SELECT f.consecutivo, f.total, f.tipo, f.estado,
                     COALESCE((SELECT SUM(r.abono) FROM recibos r WHERE r.idfactura = f.consecutivo), 0) AS abonado,
-                    (f.total - (f.monto_efectivo + f.monto_tarjeta + f.monto_transferencia + f.monto_sinpe + COALESCE(f.multipago_total, 0)
-                     + COALESCE((SELECT SUM(r.abono) FROM recibos r WHERE r.idfactura = f.consecutivo), 0))) AS saldo
+                    CASE
+                        WHEN f.tipo = 3 THEN
+                            f.total - COALESCE((SELECT SUM(r.abono) FROM recibos r WHERE r.idfactura = f.consecutivo), 0)
+                        ELSE
+                            f.total - (f.monto_efectivo + f.monto_tarjeta + f.monto_transferencia + f.monto_sinpe + COALESCE(f.multipago_total, 0)
+                             + COALESCE((SELECT SUM(r.abono) FROM recibos r WHERE r.idfactura = f.consecutivo), 0))
+                    END AS saldo
              FROM facturas f
              WHERE f.consecutivo = :fac AND f.tipo IN (2, 3) AND f.estado = 0
              LIMIT 1",
