@@ -1961,6 +1961,37 @@ class facturacionController extends view
         }
         return array(["error" => "FAC0001", "errorMsg" => "No existe una caja abierta para el usuario"]);
     }
+    /**
+     * Marca que el cliente retiro el apartado.
+     *
+     * La fecha de retiro es el punto de partida del plazo de devolucion.
+     */
+    public function marcarRetiro()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if (!$this->puedeFacturacion('Apartados_modulo') && !$this->puedeFacturacion('fac_modulo')) {
+            http_response_code(403);
+            echo json_encode(array('ok' => false, 'msg' => 'No tenés permiso para registrar el retiro.'));
+            return;
+        }
+        $fac = (int) ($_POST['idfactura'] ?? 0);
+        $resultado = fac::marcarRetiroApartado($fac, (int) ($_SESSION['id'] ?? 0));
+        if (empty($resultado['ok'])) {
+            http_response_code(422);
+            echo json_encode($resultado);
+            return;
+        }
+        cache::clear();
+        admin::saveLog(
+            'Retiro',
+            'Apartados',
+            'Se registró el retiro del apartado ' . $fac,
+            json_encode(array('idfactura' => $fac)),
+            (int) ($_SESSION['id'] ?? 0)
+        );
+        echo json_encode($resultado);
+    }
+
     public function getApartadosHasClient()
     {
         if (!$this->puedeFacturacion('Apartados_modulo')) {

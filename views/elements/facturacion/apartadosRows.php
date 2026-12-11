@@ -16,8 +16,10 @@ $hoy = new DateTime('today');
             $saldo = max(0, $total - $abonado);
             $fechaFinal = DateTime::createFromFormat('d-m-Y', (string) ($factura['fecha_final'] ?? ''));
             $vencido = $fechaFinal && $fechaFinal < $hoy && $saldo > 0;
-            $estadoBadge = $saldo <= 0 ? 'sec-badge-pagado' : ($vencido ? 'sec-badge-vencido' : 'sec-badge-abierto');
-            $estadoTexto = $saldo <= 0 ? 'Pagado' : ($vencido ? 'Vencido' : 'Abierto');
+            $retirado = !empty($factura['fecha_retiro']);
+            $retiroTexto = $retirado ? date('d-m-Y', strtotime((string) $factura['fecha_retiro'])) : '';
+            $estadoBadge = $retirado ? 'sec-badge-pagado' : ($saldo <= 0 ? 'sec-badge-pagado' : ($vencido ? 'sec-badge-vencido' : 'sec-badge-abierto'));
+            $estadoTexto = $retirado ? 'Retirado' : ($saldo <= 0 ? 'Pagado' : ($vencido ? 'Vencido' : 'Abierto'));
             ?>
             <div class="apartado-card factura-item">
                 <div class="factura-resumen">
@@ -32,6 +34,7 @@ $hoy = new DateTime('today');
                         <span><strong>Vence:</strong> <?= htmlspecialchars((string) ($factura['fecha_final'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
                         <span><strong>Abonado:</strong> ₡<?= number_format($abonado, 2, '.', ',') ?></span>
                         <span class="sec-badge <?= $estadoBadge ?>"><?= $estadoTexto ?></span>
+                        <?php if ($retirado) : ?><span class="text-muted small">Retirado el <?= htmlspecialchars($retiroTexto, ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
                     </div>
                     <div class="text-right">
                         <div class="factura-resumen-total">₡<?= number_format($saldo, 2, '.', ',') ?></div>
@@ -41,6 +44,11 @@ $hoy = new DateTime('today');
                         <button type="button" class="btn btn-sm btn-outline-primary verDetalleFactura">
                             <i class="bi bi-eye"></i> Ver detalle
                         </button>
+                        <?php if ($saldo <= 0 && !$retirado) : ?>
+                        <button type="button" class="btn btn-sm btn-outline-success marcarRetiroApartado" data-factura="<?= $consecutivo ?>" title="Registrar que el cliente retiró el apartado">
+                            <i class="bi bi-bag-check"></i> Marcar retirado
+                        </button>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <div class="factura-detalle-original" aria-hidden="true">

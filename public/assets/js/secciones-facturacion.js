@@ -385,6 +385,63 @@
 		copiarNumeroFactura($(this).attr("data-factura") || $(this).closest(".factura-item").find(".factura-link").text());
 	});
 
+	// Marca que el cliente retiro el apartado: es la fecha desde la que corre
+	// el plazo de devolucion.
+	$("#bodyContent").on("click", ".marcarRetiroApartado", function (event) {
+		event.preventDefault();
+		event.stopPropagation();
+		const boton = $(this);
+		const fac = String(boton.attr("data-factura") || "").trim();
+		if (!fac || typeof Swal === "undefined") return;
+		Swal.fire({
+			position: "top",
+			title: "¿Registrar el retiro?",
+			text: "El plazo de devolución del apartado #" + fac + " va a contar desde hoy.",
+			icon: "question",
+			showCancelButton: true,
+			confirmButtonText: "Si, registrar",
+			cancelButtonText: "Cancelar"
+		}).then((respuesta) => {
+			if (!respuesta.isConfirmed) return;
+			const datos = new FormData();
+			datos.append("idfactura", fac);
+			botonCargando(boton[0], true);
+			fetch("/facturacion/apartados/marcarRetiro", { method: "POST", body: datos })
+				.then((r) => r.json())
+				.then((resp) => {
+					if (resp && resp.ok) {
+						Swal.fire({
+							position: "top",
+							title: "Retiro registrado",
+							text: resp.fecha_retiro ? "Retirado el " + resp.fecha_retiro : "",
+							icon: "success",
+							confirmButtonText: "OK"
+						});
+						cargarApartados(1);
+					} else {
+						Swal.fire({
+							position: "top",
+							title: "No se pudo registrar",
+							text: (resp && resp.msg) || "Error desconocido",
+							icon: "error",
+							confirmButtonText: "OK"
+						});
+					}
+				})
+				.catch(() => {
+					Swal.fire({
+						position: "top",
+						title: "Error de conexión",
+						icon: "error",
+						confirmButtonText: "OK"
+					});
+				})
+				.finally(() => {
+					botonCargando(boton[0], false);
+				});
+		});
+	});
+
 	$("#bodyContent").on("click", "#copiarFacturaDetalle", function () {
 		copiarNumeroFactura($(this).attr("data-factura"));
 	});

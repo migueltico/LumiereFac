@@ -134,6 +134,7 @@ route::post('/pendientes/reactivar', 'facturacionController@reactivarPendienteIn
         route::post('/apartados/getApartadosHasClient', 'facturacionController@getApartadosHasClient');
         route::post('/apartados/getProductsFromApartado', 'facturacionController@getProductsFromApartado');
         route::post('/apartados/setAbono', 'facturacionController@setAbono');
+route::post('/apartados/marcarRetiro', 'facturacionController@marcarRetiro');
         route::post('/historial/diario', 'facturacionController@historialDiario');
         route::post('/historial/historialdiariocontent', 'facturacionController@historialDiarioContent');
         route::post('/historial/apartados', 'facturacionController@apartadosSinCancelar');

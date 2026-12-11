@@ -43,12 +43,74 @@ class facturacionModel
         if ((int) ($factura['tipo'] ?? 0) !== 3) {
             return $fecha;
         }
+        // Si la tienda marco el retiro, esa es la fecha exacta.
+        if (!empty($factura['fecha_retiro'])) {
+            return (string) $factura['fecha_retiro'];
+        }
         $ultimo = $con->SQR_ONEROW_PARAMS(
             "SELECT MAX(fecha) AS ultima FROM recibos WHERE idfactura = :fac",
             array(':fac' => (int) ($factura['consecutivo'] ?? 0))
         );
         $ultima = $ultimo['data']['ultima'] ?? null;
         return !empty($ultima) ? (string) $ultima : $fecha;
+    }
+
+    /**
+     * Marca que el cliente retiro el apartado.
+     *
+     * Solo se permite cuando el apartado ya esta pagado y no fue retirado
+     * antes. La fecha de retiro es la que usa el plazo de devolucion.
+     *
+     * @param int $fac       Consecutivo de la factura.
+     * @param int $usuarioId Usuario que registra el retiro.
+     * @return array
+     */
+    public static function marcarRetiroApartado($fac, $usuarioId = 0)
+    {
+        $fac = (int) $fac;
+        if ($fac <= 0) {
+            return array('ok' => false, 'msg' => 'El apartado no es válido.');
+        }
+        $con = new conexion();
+        $factura = $con->SQR_ONEROW_PARAMS(
+            "SELECT f.consecutivo, f.tipo, f.estado, f.fecha_retiro,
+                    (f.total - COALESCE((SELECT SUM(r.abono) FROM recibos r WHERE r.idfactura = f.consecutivo), 0)) AS saldo
+             FROM facturas f WHERE f.consecutivo = :fac LIMIT 1",
+            array(':fac' => $fac)
+        );
+        if ((int) ($factura['rows'] ?? 0) !== 1) {
+            return array('ok' => false, 'msg' => 'El apartado no existe.');
+        }
+        $fila = $factura['data'];
+        if ((int) $fila['tipo'] !== 3) {
+            return array('ok' => false, 'msg' => 'La factura no es un apartado.');
+        }
+        if ((int) $fila['estado'] === 2) {
+            return array('ok' => false, 'msg' => 'No se puede registrar el retiro de un apartado cancelado.');
+        }
+        if (!empty($fila['fecha_retiro'])) {
+            return array('ok' => false, 'msg' => 'El apartado ya fue marcado como retirado.');
+        }
+        if ((float) ($fila['saldo'] ?? 1) > 0.005) {
+            return array('ok' => false, 'msg' => 'El apartado todavía tiene saldo pendiente.');
+        }
+
+        $update = $con->SQ(
+            "UPDATE facturas SET fecha_retiro = NOW() WHERE consecutivo = :fac AND fecha_retiro IS NULL",
+            array(':fac' => $fac)
+        );
+        if (!self::sentenciaOk($update)) {
+            return array('ok' => false, 'msg' => 'No se pudo registrar el retiro.');
+        }
+        $retiro = $con->SQR_ONEROW_PARAMS(
+            "SELECT DATE_FORMAT(fecha_retiro, '%d-%m-%Y %h:%i %p') AS retiro FROM facturas WHERE consecutivo = :fac",
+            array(':fac' => $fac)
+        );
+        return array(
+            'ok' => true,
+            'msg' => 'Retiro registrado. La devolución corre desde esa fecha.',
+            'fecha_retiro' => $retiro['data']['retiro'] ?? '',
+        );
     }
 
     private static function diasApartado()
@@ -562,7 +624,7 @@ FROM facturas f
         try {
             // Validar contra la factura real, no contra lo que mande el navegador.
             $factura = $con->SQR_ONEROW_PARAMS(
-                "SELECT consecutivo, total, tipo, estado, fecha
+                "SELECT consecutivo, total, tipo, estado, fecha, fecha_retiro
                  FROM facturas WHERE consecutivo = :fac LIMIT 1 FOR UPDATE",
                 array(':fac' => $fac)
             );
