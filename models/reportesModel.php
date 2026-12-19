@@ -40,6 +40,7 @@ class reportesModel
                         f.formatDate AS fecha
                  FROM facturas AS f
                  WHERE f.formatDate BETWEEN :inicio AND :fin AND f.estado <> 2
+  AND f.tipo <> 3
                  UNION ALL
                  SELECT CAST(r.monto_efectivo AS DECIMAL(10,2)),
                         CAST(r.monto_tarjeta AS DECIMAL(10,2)),
@@ -113,6 +114,7 @@ class reportesModel
                         f.numero_tarjeta AS n_tarjeta, f.multipago_string AS n_tarjeta_multi
                  FROM facturas AS f
                  WHERE f.formatDate BETWEEN :inicio AND :fin AND f.estado <> 2
+  AND f.tipo <> 3
                  UNION ALL
                  SELECT r.idrecibo, r.idfactura,
                         CAST(r.monto_efectivo AS DECIMAL(10,2)),
@@ -162,6 +164,7 @@ class reportesModel
                         f.formatDate AS fecha, f.fecha AS fechaTime
                  FROM facturas AS f
                  WHERE f.formatDate BETWEEN :inicio AND :fin AND f.estado <> 2
+  AND f.tipo <> 3
                    AND (CASE
                         WHEN :metodo = 1 THEN f.efectivo = 1
                         WHEN :metodo = 2 THEN f.tarjeta = 1
@@ -204,16 +207,16 @@ class reportesModel
         $sql = "SELECT metodo, COUNT(*) AS operaciones, COALESCE(SUM(monto), 0) AS total
                 FROM (
                     SELECT 'Efectivo' AS metodo, monto_efectivo AS monto
-                    FROM facturas WHERE estado <> 2 AND formatDate BETWEEN :i1 AND :e1
+                    FROM facturas WHERE estado <> 2 AND tipo <> 3 AND formatDate BETWEEN :i1 AND :e1
                     UNION ALL
                     SELECT 'Tarjeta' AS metodo, (monto_tarjeta + COALESCE(multipago_total, 0)) AS monto
-                    FROM facturas WHERE estado <> 2 AND formatDate BETWEEN :i1 AND :e1
+                    FROM facturas WHERE estado <> 2 AND tipo <> 3 AND formatDate BETWEEN :i1 AND :e1
                     UNION ALL
                     SELECT 'Transferencia' AS metodo, monto_transferencia AS monto
-                    FROM facturas WHERE estado <> 2 AND formatDate BETWEEN :i1 AND :e1
+                    FROM facturas WHERE estado <> 2 AND tipo <> 3 AND formatDate BETWEEN :i1 AND :e1
                     UNION ALL
                     SELECT 'SINPE' AS metodo, monto_sinpe AS monto
-                    FROM facturas WHERE estado <> 2 AND formatDate BETWEEN :i1 AND :e1
+                    FROM facturas WHERE estado <> 2 AND tipo <> 3 AND formatDate BETWEEN :i1 AND :e1
                     UNION ALL
                     SELECT 'Efectivo' AS metodo, r.monto_efectivo AS monto
                     FROM recibos r INNER JOIN facturas f ON f.consecutivo = r.idfactura

@@ -1279,11 +1279,11 @@ FROM facturas f
         $recibos_monto_transferencia="(SELECT SUM(monto_transferencia) FROM recibos WHERE idcaja = :idcaja AND idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS recibos_monto_transferencia";
         $recibos_monto_sinpe="(SELECT SUM(monto_sinpe) FROM recibos WHERE idcaja = :idcaja AND idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS recibos_monto_sinpe";
         $recibos_multipago_total="(SELECT SUM(multipago_total) FROM recibos WHERE idcaja = :idcaja AND idfactura IN (SELECT consecutivo FROM facturas WHERE estado <> 2)) AS recibos_multipago_total";
-        $facturas_monto_efectivo="(SELECT SUM(monto_efectivo) FROM facturas WHERE idcaja = :idcaja) AS facturas_monto_efectivo";
-        $facturas_monto_transferencia="(SELECT SUM(monto_transferencia) FROM facturas WHERE idcaja = :idcaja) AS facturas_monto_transferencia";
-        $facturas_monto_sinpe="(SELECT SUM(monto_sinpe) FROM facturas WHERE idcaja = :idcaja) AS facturas_monto_sinpe";
-        $facturas_multipago_total="(SELECT SUM(multipago_total) FROM facturas WHERE idcaja = :idcaja) AS facturas_multipago_total";
-        $facturas_monto_tarjeta="(SELECT SUM(monto_tarjeta) FROM facturas WHERE idcaja = :idcaja) AS facturas_monto_tarjeta";
+        $facturas_monto_efectivo="(SELECT SUM(monto_efectivo) FROM facturas WHERE idcaja = :idcaja AND tipo <> 3) AS facturas_monto_efectivo";
+        $facturas_monto_transferencia="(SELECT SUM(monto_transferencia) FROM facturas WHERE idcaja = :idcaja AND tipo <> 3) AS facturas_monto_transferencia";
+        $facturas_monto_sinpe="(SELECT SUM(monto_sinpe) FROM facturas WHERE idcaja = :idcaja AND tipo <> 3) AS facturas_monto_sinpe";
+        $facturas_multipago_total="(SELECT SUM(multipago_total) FROM facturas WHERE idcaja = :idcaja AND tipo <> 3) AS facturas_multipago_total";
+        $facturas_monto_tarjeta="(SELECT SUM(monto_tarjeta) FROM facturas WHERE idcaja = :idcaja AND tipo <> 3) AS facturas_monto_tarjeta";
 
 
 
