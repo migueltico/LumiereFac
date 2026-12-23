@@ -328,6 +328,15 @@
                 </div>
                 <div class="wiki-callout"><i class="bi bi-shield-check"></i><div>Los cambios de configuración impactan en todo el sistema. Verificá el rol y el alcance antes de guardar.</div></div>
 
+                <h3>Permiso de dashboard y estadísticas</h3>
+                <p>El <strong>Dashboard</strong> (gráficos, resumen de ventas, productos, vendedores y mensuales) solo se ve si el rol tiene activado el permiso <strong>Dashboard y estadísticas</strong>.</p>
+                <ul class="wiki-list">
+                    <li>Se activa por rol en <strong>Permisos → Permisos por rol</strong>, en la categoría <strong>Dashboard</strong>.</li>
+                    <li>El rol <strong>Administrador</strong> siempre lo tiene.</li>
+                    <li>Quien no lo tiene ve un mensaje de bienvenida con su nombre y no ve el menú Dashboard.</li>
+                    <li>Los datos del dashboard tampoco responden para ese usuario: el sistema rechaza las peticiones.</li>
+                </ul>
+
                 <h3>Plazos parametrizables</h3>
                 <p>En <strong>Administración → Configuración del sistema</strong> se definen los días que usan los procesos automáticos. Los cambios se aplican a los procesos nuevos; no modifican registros históricos.</p>
                 <table class="wiki-table">
@@ -385,7 +394,7 @@
                 <table class="wiki-table">
                     <thead><tr><th>Módulo</th><th>Para qué sirve</th></tr></thead>
                     <tbody>
-                        <tr><td>Dashboard</td><td>Resumen de ventas, productos y vendedores.</td></tr>
+                        <tr><td>Dashboard</td><td>Resumen de ventas, productos y vendedores. Requiere el permiso <strong>Dashboard y estadísticas</strong>; sin él se muestra una bienvenida.</td></tr>
                         <tr><td>Inventario</td><td>Productos, stock, precios, compras y etiquetas.</td></tr>
                         <tr><td>Clientes</td><td>Datos de clientes, consultas y cuentas.</td></tr>
                         <tr><td>Cajas</td><td>Apertura, cierre y movimientos de caja.</td></tr>

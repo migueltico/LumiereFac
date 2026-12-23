@@ -14,10 +14,33 @@ class dashboardController extends view
 
 {
 
+    private function puedeDashboard()
+    {
+        return \config\Permissions::can('dashboard_modulo');
+    }
+
+    private function denegarDashboard()
+    {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('ok' => false, 'error' => true, 'msg' => 'No tenés permiso para ver el dashboard ni las estadísticas.'));
+    }
+
+    private function renderBienvenida()
+    {
+        return view::renderElement('dashboard/bienvenida');
+    }
+
     public function index($var)
     {
         $icons = help::icon();
         $var["Variable"] = "NewArr";
+        // Sin el permiso de dashboard el usuario solo ve una bienvenida.
+        if (!$this->puedeDashboard()) {
+            $block = array("dashboard/bienvenida");
+            view::renderT("main", $block, $icons);
+            return;
+        }
         $block = array("dashboard/body");
         //view::renderT("main",  $block, help::icon());
         view::renderT("main",  $block, $icons);
@@ -68,6 +91,7 @@ class dashboardController extends view
 
     public function productos()
     {
+        if (!$this->puedeDashboard()) { echo $this->renderBienvenida(); return; }
         $rango = $this->rangoReporte('', '');
         echo view::renderElement('dashboard/reportes/productos', array(
             'rangoInicio' => $rango['start'],
@@ -77,6 +101,7 @@ class dashboardController extends view
 
     public function vendedores()
     {
+        if (!$this->puedeDashboard()) { echo $this->renderBienvenida(); return; }
         $rango = $this->rangoReporte('', '');
         echo view::renderElement('dashboard/reportes/vendedores', array(
             'rangoInicio' => $rango['start'],
@@ -86,12 +111,14 @@ class dashboardController extends view
 
     public function mensuales()
     {
+        if (!$this->puedeDashboard()) { echo $this->renderBienvenida(); return; }
         $anio = (int) (new \DateTime('now', new \DateTimeZone('America/Costa_Rica')))->format('Y');
         echo view::renderElement('dashboard/reportes/mensuales', array('anio' => $anio));
     }
 
     public function productosData()
     {
+        if (!$this->puedeDashboard()) { $this->denegarDashboard(); return; }
         $rango = $this->rangoReporte($_POST['start'] ?? '', $_POST['end'] ?? '');
         if (!$rango['ok']) {
             http_response_code(422);
@@ -107,6 +134,7 @@ class dashboardController extends view
 
     public function vendedoresData()
     {
+        if (!$this->puedeDashboard()) { $this->denegarDashboard(); return; }
         $rango = $this->rangoReporte($_POST['start'] ?? '', $_POST['end'] ?? '');
         if (!$rango['ok']) {
             http_response_code(422);
@@ -122,6 +150,7 @@ class dashboardController extends view
 
     public function mensualesData()
     {
+        if (!$this->puedeDashboard()) { $this->denegarDashboard(); return; }
         $anio = (int) ($_POST['anio'] ?? 0);
         $anioActual = (int) (new \DateTime('now', new \DateTimeZone('America/Costa_Rica')))->format('Y');
         if ($anio < 2015 || $anio > $anioActual + 1) {
@@ -138,6 +167,7 @@ class dashboardController extends view
 
     public function general($var)
     {
+        if (!$this->puedeDashboard()) { echo $this->renderBienvenida(); return; }
         $icon = help::icon();
         // El dashboard general se carga como sección hash; debe devolver
         // los gráficos y no la tarjeta vacía del shell antiguo.

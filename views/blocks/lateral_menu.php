@@ -39,6 +39,7 @@ $puedeAlgunoMenu = function (array $permisos) use ($esAdminMenu) {
         </div>
     </div>
     <ul class="main_menu" id="main_menu">
+        <?php if ($puedeMenu('dashboard_modulo')) : ?>
         <li>
             <a class="btnSlideDown" href="/dashboard"><span><?= $icons['dashboard'] ?></span><span>Dashboard</span><span class="menu_down"><?= $icons['arrow_down'] ?></span></a>
             <ul class="listitems">
@@ -49,6 +50,7 @@ $puedeAlgunoMenu = function (array $permisos) use ($esAdminMenu) {
                 <li data-functionName="0" data-linkto="/dashboard/mensuales" class="dataLink"><span class="spanStyleMenu"></span><span>Mensuales</span><span></span></li>
             </ul>
         </li>
+        <?php endif; ?>
         <?php if ($esAdminMenu || $puedeAlgunoMenu(array('general_modulo','catpre_modulo','cattalla_modulo','descuento_modulo','descuento_lote_modulo','ofertas_modulo'))) : ?>
         <li>
             <a class="btnSlideDown" href="/dashboard"><span><?= $icons['gear'] ?></span><span>Admin</span><span class="menu_down"><?= $icons['arrow_down'] ?></span></a>

@@ -1,6 +1,18 @@
 <div class="row ml-2" style="max-width: 100%;">
     <form id="permisosForm" class="row">
         <input type="hidden" name="id" value="<?= $id ?>">
+        <div class="col-sm-12 mb-3" style="max-width: 100%;">
+            <div class="card" style="max-width: 100%;">
+                <div class="card-header"><strong style="font-size:1.2rem">Dashboard</strong></div>
+                <div class="card-body row">
+                    <label class="col-lg-3 col-md-6 col-sm-12" for=""><strong>Dashboard y estadísticas</strong>
+                        <div class="card p-3 textcolorhover">
+                            <label class="text-success" for="dashboard_modulo"><input type="checkbox" class="mr-2" name="dashboard_modulo" id="dashboard_modulo">Ver dashboard y estadísticas</label>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </div>
         <div class="col-lg-12 mb-3" style="max-width: 100%;">
             <div class="card" style="max-width: 100%;">
                 <div class="card-header"><strong style="font-size:1.2rem">Admin</strong></div>

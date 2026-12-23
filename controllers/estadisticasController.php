@@ -16,6 +16,18 @@ use config\cache;
 class estadisticasController extends view
 
 {
+    private function puedeDashboard()
+    {
+        return \config\Permissions::can('dashboard_modulo');
+    }
+
+    private function denegarDashboard()
+    {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('ok' => false, 'error' => true, 'msg' => 'No tenés permiso para ver el dashboard ni las estadísticas.'));
+    }
+
     private function claveMasVendidos()
     {
         return 'dashboard:more-sales:' . ($_SESSION['db'] ?? 'default');
@@ -33,6 +45,7 @@ class estadisticasController extends view
 
     public function getMoreSalesPerMonth()
     {
+        if (!$this->puedeDashboard()) { $this->denegarDashboard(); return; }
         // Los datos del dashboard pueden tener hasta 8 h de antigüedad.
         // Evita repetir agregaciones sobre detalle_factura/facturas en cada carga.
         $json = cache::remember(
@@ -56,6 +69,7 @@ class estadisticasController extends view
 
     public function getLastWeekSales()
     {
+        if (!$this->puedeDashboard()) { $this->denegarDashboard(); return; }
         $json = cache::remember(
             $this->claveSemana(),
             cache::DASHBOARD_TTL,
@@ -83,6 +97,7 @@ class estadisticasController extends view
 
     public function resumen()
     {
+        if (!$this->puedeDashboard()) { $this->denegarDashboard(); return; }
         $datos = cache::remember(
             $this->claveResumen(),
             cache::DASHBOARD_RESUMEN_TTL,
@@ -103,6 +118,7 @@ class estadisticasController extends view
      */
     public function cacheStatus()
     {
+        if (!$this->puedeDashboard()) { $this->denegarDashboard(); return; }
         $ttl = cache::DASHBOARD_TTL;
         header('Content-Type: application/json');
         echo json_encode(array(
@@ -118,6 +134,7 @@ class estadisticasController extends view
      */
     public function refreshCache()
     {
+        if (!$this->puedeDashboard()) { $this->denegarDashboard(); return; }
         cache::forget($this->claveMasVendidos());
         cache::forget($this->claveSemana());
         cache::forget($this->claveResumen());

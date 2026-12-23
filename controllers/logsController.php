@@ -8,6 +8,19 @@ use models\logsModel as logs;
 
 class logsController extends view
 {
+    private function puedeHistorial()
+    {
+        return \config\Permissions::can('historial_modulo');
+    }
+
+    private function denegarHistorial()
+    {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('ok' => false, 'error' => true, 'msg' => 'No tenés permiso para ver el historial de cambios.'));
+        return;
+    }
+
     private function leerFiltros()
     {
         $tz = new \DateTimeZone('America/Costa_Rica');
@@ -83,6 +96,7 @@ class logsController extends view
 
     public function index()
     {
+        if (!$this->puedeHistorial()) { $this->denegarHistorial(); return; }
         $hoy = new \DateTime('now', new \DateTimeZone('America/Costa_Rica'));
         $filtros = array(
             'inicio' => (clone $hoy)->modify('-7 days')->format('Y-m-d'),
@@ -107,6 +121,7 @@ class logsController extends view
 
     public function getLogs()
     {
+        if (!$this->puedeHistorial()) { $this->denegarHistorial(); return; }
         $filtros = $this->leerFiltros();
         if (!$filtros) return;
         $data = $this->cargarDatos($filtros);
@@ -115,6 +130,7 @@ class logsController extends view
 
     public function getLogsRows()
     {
+        if (!$this->puedeHistorial()) { $this->denegarHistorial(); return; }
         $filtros = $this->leerFiltros();
         if (!$filtros) return;
         $data = $this->cargarDatos($filtros);
@@ -123,6 +139,7 @@ class logsController extends view
 
     public function getLogDetalle()
     {
+        if (!$this->puedeHistorial()) { $this->denegarHistorial(); return; }
         $id = (int) ($_POST['id'] ?? 0);
         if ($id <= 0) {
             http_response_code(422);
