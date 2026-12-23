@@ -7773,3 +7773,11 @@ small { font-size: 12px; }
 @media (max-width: 768px) {
     .labels-search-field input { height: 40px; }
 }
+
+/* Bienvenida para usuarios sin permiso de dashboard */
+.dash-bienvenida { display: flex; align-items: center; justify-content: center; min-height: 60vh; padding: 2rem 1rem; }
+.dash-bienvenida-card { background: #fff; border: 1px solid #e2eaf2; border-radius: 14px; padding: 2rem 2.2rem; max-width: 560px; text-align: center; box-shadow: 0 6px 24px rgba(21,43,63,.06); }
+.dash-bienvenida-icono { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: #eaf6fd; color: #1f83c4; font-size: 1.7rem; margin-bottom: .9rem; }
+.dash-bienvenida-card h2 { color: #16324a; font-size: 1.5rem; margin: 0 0 .6rem; }
+.dash-bienvenida-texto { color: #355066; font-size: 1rem; margin: 0 0 .5rem; }
+.dash-bienvenida-nota { color: #7b8fa1; font-size: .9rem; margin: 0; }
