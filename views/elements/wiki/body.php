@@ -39,6 +39,7 @@
                     <div class="wiki-card"><h3><i class="bi bi-cash-stack"></i> Total protagonista</h3><p>El total se adapta a montos grandes y muestra envío, descuento y saldo a favor de forma clara.</p></div>
                     <div class="wiki-card"><h3><i class="bi bi-truck"></i> Envíos con datos</h3><p>Persona, teléfono, dirección, referencia y notas se guardan y salen impresos después del pago.</p></div>
                     <div class="wiki-card"><h3><i class="bi bi-box-seam"></i> Entregas a mano</h3><p>Marcá enviado y registrá abonos desde el panel de Entregas, sin cambiar de sección.</p></div>
+                    <div class="wiki-card"><h3><i class="bi bi-arrow-left-right"></i> Cambios con saldo a favor</h3><p>Al usar el saldo en una factura nueva, el resumen muestra el Total de la venta, el saldo aplicado y el Total a pagar. Si el saldo cubre todo, el monto a pagar queda en ₡0 y el efectivo en 0: no se cobra nada.</p></div>
                     <div class="wiki-card"><h3><i class="bi bi-arrow-left-right"></i> Devoluciones y saldo</h3><p>La devolución genera la nota de crédito y deja el saldo a favor listo para la próxima venta.</p></div>
                     <div class="wiki-card"><h3><i class="bi bi-calendar3"></i> Devoluciones a 3 semanas</h3><p>El plazo pasó a 21 días y es configurable. En apartados cuenta desde el último abono o desde el retiro marcado.</p></div>
                     <div class="wiki-card"><h3><i class="bi bi-bag-check"></i> Retiro del apartado</h3><p>El botón <strong>Marcar retirado</strong> fija la fecha desde la que corre la devolución.</p></div>
@@ -257,6 +258,15 @@
                 <div class="wiki-step"><span class="wiki-step-num">3</span><div><h3>Usar saldo</h3><p>Presioná <strong>Usar saldo</strong>. El total a cobrar baja automáticamente. Si el saldo cubre una parte, pagás la diferencia; si cubre todo, no se cobra nada más.</p></div></div>
                 <div class="wiki-step"><span class="wiki-step-num">4</span><div><h3>Confirmar y revisar</h3><p>La revisión muestra el saldo aplicado y el saldo que queda. Si el saldo era mayor que la compra, el sobrante sigue disponible en la factura de origen.</p></div></div>
             </div>
+            <h3>Cambio con producto nuevo</h3>
+            <p>Un cambio es una devolución y una venta nueva del mismo cliente. El orden es: primero la devolución, después usar ese saldo en la factura nueva.</p>
+            <div class="wiki-steps">
+                <div class="wiki-step"><span class="wiki-step-num">1</span><div><h3>Registrá la devolución</h3><p>Con el botón <strong>Registrar devolución</strong> dentro de <strong>Cambio o devoluciones</strong>. Queda la nota de crédito y el saldo a favor del cliente.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">2</span><div><h3>Facturá el producto nuevo</h3><p>Agregá el producto nuevo a la factura y abrí <strong>Cambio o devoluciones</strong>. Buscá al cliente y tocá <strong>Usar saldo</strong> en la factura que tiene saldo.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">3</span><div><h3>Revisá el resumen</h3><p>El sistema selecciona solo al cliente dueño del saldo. El resumen muestra <strong>Total de la venta</strong>, <strong>Saldo a favor aplicado</strong> (con la factura de origen) y el <strong>Total a pagar</strong> ya rebajado. El botón queda como <strong>Saldo aplicado</strong>.</p></div></div>
+                <div class="wiki-step"><span class="wiki-step-num">4</span><div><h3>Facturá y cobrá lo que queda</h3><p>Al presionar <strong>FACTURAR</strong>, el pago muestra la barra verde <strong>Saldo a favor aplicado</strong> y el monto a pagar real. Si el saldo cubre todo, el monto es ₡0 y el efectivo queda en 0: no se cobra nada.</p></div></div>
+            </div>
+            <div class="wiki-callout"><i class="bi bi-exclamation-triangle"></i><div>Si el saldo cubre todo el total, <strong>no cobres en efectivo</strong>. Con el saldo aplicado el sistema deja el monto en ₡0 y guarda la factura pagada con el saldo a favor. Si se cobra igual, ese efectivo va a aparecer de más en la caja.</div></div>
             <div class="wiki-grid">
                 <div class="wiki-card"><h3>Saldo parcial</h3><p>Si el saldo es menor que la compra, se aplica completo y el cliente paga la diferencia con cualquier método.</p></div>
                 <div class="wiki-card"><h3>Saldo mayor</h3><p>Si el saldo supera la compra, se usa solo lo necesario y el resto queda como saldo pendiente en la misma factura de origen.</p></div>
