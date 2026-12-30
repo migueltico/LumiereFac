@@ -2593,56 +2593,82 @@ function removeItemProduct(id, idOferta, rand) {
 	getSubTotalAndTotal();
 }
 //total
-function getSubTotalAndTotal() {
-	let monto_envio = document.getElementById("precioEnvio").value;
-	let inputFacSaldoNow = document.getElementById("inputFacSaldoNow").value;
-	let inputFacNewSaldoNow = document.getElementById("inputFacNewSaldoNow");
-	let total = parseFloat(monto_envio);
-	let cantRow = 0;
-	$(".productRowFac .productRowFac_total").each((i, element) => {
-		let amount = $(element).text();
-		total += parseFloat(amount);
-		cantRow++;
-	});
-	$("#CantidadFooterFact").text(`Cantidad de Lineas: ${cantRow}`);
-	let saldo = parseFloat(inputFacSaldoNow);
-	let totalLessSaldo = 0;
-	let saldoUsed = 0;
-	if (localStorage.saldo != "false" && localStorage.saldo != undefined) {
-		if (saldo < total) {
-			totalLessSaldo = total - saldo;
-			saldoUsed = saldo;
-			inputFacNewSaldoNow.value = "0.00";
-		} else if (saldo > total) {
-			totalLessSaldo = 0;
-			saldoUsed = parseFloat(saldo - (saldo - total));
-			inputFacNewSaldoNow.value = parseFloat(saldo - total).toFixed(2);
-		}
-	}
-	let numRound = roundHundred(total, 5, 5);
-	let newFormat = ConvertLabelFormat(numRound);
-	//console.log(newFormat)
-	$("#totalFactAmount").text(newFormat);
-	$("#totalFactAmount").attr("data-amount", newFormat);
+function pintarResumenSaldo(activo, datos) {
+  const bloque = document.getElementById("facturaSummarySaldo");
+  if (!bloque) return;
+  if (!activo) {
+    bloque.hidden = true;
+    return;
+  }
+  const fc = (v) => "\u20a1" + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  const ref = (document.getElementById("inputSearchFacSaldo")?.value || "").trim();
+  set("facturaSummaryTotalVenta", fc(datos.total));
+  set("facturaSummarySaldoMonto", "\u2212" + fc(datos.saldoUsado));
+  set("facturaSummarySaldoRef", ref ? " \u00b7 Factura #" + ref : "");
+  const filaRestante = document.getElementById("facturaSummaryRestanteFila");
+  if (filaRestante) filaRestante.hidden = !(datos.saldoRestante > 0);
+  set("facturaSummarySaldoRestante", fc(datos.saldoRestante));
+  bloque.hidden = false;
+}
 
-	if (localStorage.saldo != "false" && localStorage.saldo != undefined) {
-		let numRoundSaldo = roundHundred(totalLessSaldo, 5, 5);
-		let newFormatSaldo = ConvertLabelFormat(numRoundSaldo);
-		let saldoData = localStorage.saldo;
-		// Si todavía no hay productos, conservamos el saldo disponible para
-		// que al agregar artículos se pueda usar. Cuando hay total, guardamos
-		// el monto efectivamente aplicado.
-		if (total > 0 || saldoUsed > 0) {
-			saldoData = saldoUsed;
-			localStorage.saldo = parseFloat(saldoData).toFixed(2);
-		}
-		$("#totalFactAmount").attr("data-amountsaldo", newFormatSaldo);
-		$(".lbMontoToPay").val(newFormatSaldo);
-		$("#amountModalTitle").text(newFormatSaldo);
-	} else {
-		$(".lbMontoToPay").val(newFormat);
-		$("#amountModalTitle").text(newFormat);
-	}
+function getSubTotalAndTotal() {
+  let monto_envio = document.getElementById("precioEnvio").value;
+  let inputFacSaldoNow = document.getElementById("inputFacSaldoNow").value;
+  let inputFacNewSaldoNow = document.getElementById("inputFacNewSaldoNow");
+  let total = parseFloat(monto_envio);
+  let cantRow = 0;
+  $(".productRowFac .productRowFac_total").each((i, element) => {
+    let amount = $(element).text();
+    total += parseFloat(amount);
+    cantRow++;
+  });
+  $("#CantidadFooterFact").text(`Cantidad de Lineas: ${cantRow}`);
+
+  let saldoDisponible = parseFloat(inputFacSaldoNow) || 0;
+  let haySaldo = localStorage.saldo != "false" && localStorage.saldo != undefined && saldoDisponible > 0;
+  let totalLessSaldo = total;
+  let saldoUsed = 0;
+  let saldoRestante = 0;
+  if (haySaldo) {
+    // Se aplica como maximo el total de la venta. Antes, cuando el saldo era
+    // igual al total, el monto aplicado quedaba en 0 y no se descontaba.
+    saldoUsed = Math.min(saldoDisponible, total);
+    totalLessSaldo = Math.max(0, total - saldoUsed);
+    saldoRestante = Math.max(0, saldoDisponible - saldoUsed);
+    inputFacNewSaldoNow.value = saldoRestante.toFixed(2);
+    // Con productos guardamos lo realmente aplicado; sin productos se
+    // conserva el saldo disponible para cuando se agreguen.
+    if (total > 0) {
+      localStorage.saldo = saldoUsed.toFixed(2);
+    }
+  } else {
+    inputFacNewSaldoNow.value = "0.00";
+  }
+
+  let numRound = roundHundred(total, 5, 5);
+  let newFormat = ConvertLabelFormat(numRound);
+  let numRoundSaldo = roundHundred(totalLessSaldo, 5, 5);
+  let newFormatSaldo = ConvertLabelFormat(numRoundSaldo);
+
+  // El numero grande muestra lo que realmente paga el cliente.
+  $("#totalFactAmount").text(haySaldo ? newFormatSaldo : newFormat);
+  $("#totalFactAmount").attr("data-amount", newFormat);
+  $("#totalFactAmount").attr("data-amountsaldo", newFormatSaldo);
+
+  if (haySaldo) {
+    $(".lbMontoToPay").val(newFormatSaldo);
+    $("#amountModalTitle").text(newFormatSaldo);
+  } else {
+    $(".lbMontoToPay").val(newFormat);
+    $("#amountModalTitle").text(newFormat);
+  }
+
+  pintarResumenSaldo(haySaldo, {
+    total: numRound,
+    saldoUsado: saldoUsed,
+    saldoRestante: saldoRestante,
+  });
 }
 
 function calcTotalRowPrice(precio, descuento, iva) {

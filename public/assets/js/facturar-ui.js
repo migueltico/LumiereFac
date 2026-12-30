@@ -411,6 +411,26 @@
 			if (agregar) agregar.disabled = activos >= 4;
 		}
 
+
+		function actualizarAvisoSaldoPago() {
+			const aviso = document.getElementById("facPagoSaldoAviso");
+			if (!aviso) return;
+			const totalEl = document.getElementById("totalFactAmount");
+			const saldoGuardado = localStorage.getItem("saldo");
+			const haySaldo = !!totalEl && saldoGuardado != null && saldoGuardado != "false" && saldoGuardado != "undefined";
+			aviso.hidden = !haySaldo;
+			if (!haySaldo) return;
+			const num = (v) => parseFloat(String(v || "0").replace(/,/g, "")) || 0;
+			const fc = (v) => "\u20a1" + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+			const total = num(totalEl.dataset.amount);
+			const aPagar = num(totalEl.dataset.amountsaldo);
+			const usado = Math.max(0, total - aPagar);
+			const monto = document.getElementById("facPagoSaldoMonto");
+			const restante = document.getElementById("facPagoSaldoAPagar");
+			if (monto) monto.textContent = fc(usado);
+			if (restante) restante.textContent = fc(aPagar);
+		}
+
 		function sincronizarMetodosPago() {
 			let activos = metodosPagoActivos();
 			if (activos.length === 0) {
@@ -426,8 +446,16 @@
 			if (activos.length === 1 && modalidadActualPago !== "abono" && modalidadActualPago !== "contra_entrega") {
 				const unico = activos[0].querySelector(".lbMontoToPay");
 				if (unico && !unico.disabled && pagaConNumero(unico.value) <= 0) {
+					// Si hay saldo a favor aplicado, el monto a cobrar es el que queda
+					// despues del saldo (data-amountsaldo), no el total bruto. Antes se
+					// rellenaba con el total y se cobraba en efectivo aunque el saldo
+					// cubriera toda la factura.
 					const totalFactura = pagaConNumero(document.getElementById("totalFactAmount")?.dataset.amount || 0);
-					if (totalFactura > 0) unico.value = totalFactura.toFixed(2);
+					const saldoGuardado = localStorage.getItem("saldo");
+					const haySaldo = saldoGuardado != null && saldoGuardado != "false" && saldoGuardado != "undefined";
+					const montoConSaldo = pagaConNumero(document.getElementById("totalFactAmount")?.dataset.amountsaldo || 0);
+					const monto = haySaldo ? montoConSaldo : totalFactura;
+					if (monto > 0) unico.value = monto.toFixed(2);
 				}
 			}
 			const multi = activos.length > 1;
@@ -447,6 +475,7 @@
 			actualizarMetodosPagoActivos();
 			pintarEstilosPagoMultiple();
 			actualizarAccionesMetodos();
+			actualizarAvisoSaldoPago();
 			window.setTimeout(function () { actualizarVuelto(false); }, 20);
 		}
 
@@ -630,7 +659,12 @@
 			const activo = !!saldo && saldo !== "false" && saldo !== "undefined";
 			boton.classList.toggle("is-active", activo);
 			const estado = boton.querySelector(".factura-option-estado");
-			if (estado) estado.textContent = activo ? "Saldo aplicado" : "Incluye saldo a favor";
+			if (estado) {
+				const montoSaldo = Number(saldo);
+				estado.textContent = activo
+					? "Saldo aplicado: \u20a1" + montoSaldo.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+					: "Incluye saldo a favor";
+			}
 			const quitar = document.getElementById("resetSaldostatus");
 			if (quitar) quitar.style.display = activo ? "inline-flex" : "none";
 			const quitarInline = document.getElementById("quitarSaldoInline");
@@ -678,6 +712,15 @@
 		$(document).on("click", ".cambio-saldo-item", function () {
 			const fac = String(this.dataset.fac || "").trim();
 			if (!fac) return;
+			// El saldo a favor es de un cliente: lo seleccionamos solo en la factura
+			// para que el servidor no rechace el saldo por "pertenece a otro cliente".
+			const idCliente = String(this.dataset.idcliente || "").trim();
+			const nombreCliente = String(this.dataset.cliente || "").trim();
+			const inputCliente = document.getElementById("fac_cliente_input");
+			if (idCliente && inputCliente) {
+				inputCliente.value = nombreCliente;
+				inputCliente.dataset.cliente = idCliente;
+			}
 			const input = document.getElementById("inputSearchFacSaldo");
 			if (input) input.value = fac;
 			if (typeof saldoDevoluciones === "function") saldoDevoluciones(fac);

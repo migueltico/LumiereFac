@@ -7781,3 +7781,31 @@ small { font-size: 12px; }
 .dash-bienvenida-card h2 { color: #16324a; font-size: 1.5rem; margin: 0 0 .6rem; }
 .dash-bienvenida-texto { color: #355066; font-size: 1rem; margin: 0 0 .5rem; }
 .dash-bienvenida-nota { color: #7b8fa1; font-size: .9rem; margin: 0; }
+
+/* Resumen de la factura con saldo a favor aplicado */
+.factura-summary-saldo { margin-top: .85rem; padding: .8rem .95rem; border-radius: 12px; background: rgba(23, 126, 82, .35); border: 1px solid rgba(128, 232, 173, .55); text-align: left; }
+.factura-saldo-tag { display: inline-flex; align-items: center; gap: .4rem; font-size: .74rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #b9f5d0; margin-bottom: .45rem; }
+.factura-saldo-linea { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .16rem 0; font-size: .9rem; color: #f2fcf6; }
+.factura-saldo-linea span { opacity: .92; }
+.factura-saldo-linea strong { white-space: nowrap; font-weight: 700; }
+.factura-saldo-linea small { display: block; font-size: .72rem; opacity: .78; font-weight: 400; }
+.factura-saldo-descuento { margin-top: .25rem; padding-top: .4rem; border-top: 1px dashed rgba(255, 255, 255, .32); }
+.factura-saldo-descuento strong { color: #ffe38a; }
+.factura-saldo-restante { opacity: .92; font-size: .82rem; }
+.factura-summary-saldo[hidden] { display: none !important; }
+
+/* Guia de pasos para cambio o devolucion */
+.cambios-pasos { background: #eef7ff; border: 1px solid #c7e2f7; border-radius: 10px; padding: .7rem .9rem; margin-bottom: .85rem; }
+.cambios-pasos-titulo { font-size: .86rem; font-weight: 700; color: #1b5b86; margin-bottom: .25rem; }
+.cambios-pasos-lista { margin: 0; padding-left: 1.15rem; font-size: .82rem; color: #33566e; line-height: 1.4; }
+.cambios-pasos-lista li { margin-bottom: .12rem; }
+
+/* Aviso de saldo a favor dentro del modal de pago */
+#FacSendModal .modal-body { flex-wrap: wrap; }
+#FacSendModal .modal-body > .fac-pago-saldo-aviso { flex: 0 0 100%; width: 100%; }
+.fac-pago-saldo-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; background: #e8f8ef; border: 1px solid #a8e3c0; border-radius: 10px; padding: .55rem .85rem; margin-bottom: .8rem; font-size: .88rem; color: #145a3a; }
+.fac-pago-saldo-aviso[hidden] { display: none !important; }
+.fac-pago-saldo-tag { font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; }
+.fac-pago-saldo-monto { color: #0e7a48; }
+.fac-pago-saldo-resto { margin-left: auto; }
+.fac-pago-saldo-resto strong { font-size: 1rem; }

@@ -118,7 +118,22 @@
                             <span class="factura-summary-currency">₡</span>
                             <div class="totalFactAmount" data-amount="0.00" id="totalFactAmount">0.00</div>
                         </div>
-                        <div class="factura-summary-foot"><i class="bi bi-info-circle"></i> Se actualiza al agregar productos</div>
+                        <div class="factura-summary-saldo" id="facturaSummarySaldo" hidden>
+                            <div class="factura-saldo-tag"><i class="bi bi-arrow-counterclockwise"></i> Saldo a favor aplicado</div>
+                            <div class="factura-saldo-linea">
+                                <span>Total de la venta</span>
+                                <strong id="facturaSummaryTotalVenta">₡0.00</strong>
+                            </div>
+                            <div class="factura-saldo-linea factura-saldo-descuento">
+                                <span>Saldo a favor<small id="facturaSummarySaldoRef"></small></span>
+                                <strong id="facturaSummarySaldoMonto">−₡0.00</strong>
+                            </div>
+                            <div class="factura-saldo-linea factura-saldo-restante" id="facturaSummaryRestanteFila" hidden>
+                                <span>Saldo a favor restante</span>
+                                <strong id="facturaSummarySaldoRestante">₡0.00</strong>
+                            </div>
+                        </div>
+                        <div class="factura-summary-foot" id="facturaSummaryFoot"><i class="bi bi-info-circle"></i> Se actualiza al agregar productos</div>
                     </aside>
                 </div>
 

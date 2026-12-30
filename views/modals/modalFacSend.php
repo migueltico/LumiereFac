@@ -10,6 +10,11 @@
                 </button>
             </div>
             <div class="modal-body">
+                <div class="fac-pago-saldo-aviso" id="facPagoSaldoAviso" hidden>
+                    <span class="fac-pago-saldo-tag"><i class="bi bi-arrow-counterclockwise"></i> Saldo a favor aplicado</span>
+                    <span class="fac-pago-saldo-monto">−<strong id="facPagoSaldoMonto">₡0.00</strong></span>
+                    <span class="fac-pago-saldo-resto">A pagar <strong id="facPagoSaldoAPagar">₡0.00</strong></span>
+                </div>
                 <div class="fac-pago-layout">
                 <div class="fac-pago-config">
                     <div class="fac-pago-config-head">

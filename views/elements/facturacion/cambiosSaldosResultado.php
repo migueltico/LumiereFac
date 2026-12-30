@@ -52,6 +52,7 @@ $busqueda = trim((string) ($busqueda ?? ''));
                                     class="cambio-saldo-item"
                                     data-fac="<?= (int) $factura['consecutivo'] ?>"
                                     data-saldo="<?= number_format($saldo, 2, '.', '') ?>"
+                                    data-idcliente="<?= (int) ($cliente['idcliente'] ?? 0) ?>"
                                     data-cliente="<?= htmlspecialchars((string) ($cliente['nombre'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                                 <span class="cambio-saldo-tipo"><?= htmlspecialchars($tipoTexto, ENT_QUOTES, 'UTF-8') ?></span>
                                 <span class="cambio-saldo-info">
